@@ -59,9 +59,9 @@ def summary_html(summary):
         lines.append("No important events.")
     if summary.omitted_count:
         lines.append(f"{summary.omitted_count} additional events omitted by the retention limit.")
-    lines.append("<b>Economy — net change</b>")
+    lines.append("<br><b>Economy — net change</b>")
     lines.extend(f"{key.title()}: {value:+g}" for key, value in summary.economy)
-    return "<br><br>".join(lines)
+    return "<br>".join(lines)
 
 
 def current_travel_html(game, player):
@@ -83,16 +83,16 @@ def current_travel_html(game, player):
             break
     if not rows:
         return ''
-    return '<br><br><b>Current travel</b><br>Estimates assume sufficient fuel and unchanged conditions; action time and queued missions add time.<br><br>' + '<br><br>'.join(rows)
+    return '<br><br><b>Current travel</b><br><br>' + '<br><br>'.join(rows)
 
 
 def current_construction_html(game, player):
     rows = current_construction(game, player)
     if not rows:
         return ""
-    return "<br><br><b>Current construction</b><br><br>" + "<br><br>".join(
-        escape(f'{row["builder"]} · {row["design"]} · '
-               f'{row["turns_completed"]}/{row["turns_required"]} turns complete')
+    return "<br><br><b>Current construction</b><br><br>" + "<br>".join(
+        escape(f'{row["builder"]} is constructing {row["design"]}, '
+               f'{row["turns_completed"]}/{row["turns_required"]} turns complete.')
         for row in rows
     )
 
