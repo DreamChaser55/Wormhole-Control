@@ -3,6 +3,7 @@ import logging
 import pygame
 import pygame_gui
 from geometry import Position
+from game_actions.selection_actions import replace_selection
 from game_camera import camera_input_blocked, cancel_camera_drag
 
 logger = logging.getLogger(__name__)
@@ -145,7 +146,7 @@ def handle_key_down(game, gui, event: pygame.event.Event) -> bool:
         game.view_mode = 'system'
         if hasattr(game, 'ensure_system_camera'):
             game.ensure_system_camera()
-        game.selected_objects.clear()
+        replace_selection(game, [])
         game.update_view_specific_labels()
     elif event.key == pygame.K_c and game.game_started:
         gui.toggle_communications_window()

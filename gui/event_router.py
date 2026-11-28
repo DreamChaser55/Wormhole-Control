@@ -296,7 +296,7 @@ def process_event(gui, event: pygame.event.Event) -> typing.Optional[dict]:
             action_id = dropdown_data['action_id']
             target_data = dropdown_data['target_data']
             action_result = dynamic_actions.build_dropdown_payload(gui, action_id, target_data, event.text)
-        else:
+        elif event.ui_element in gui.side_bar_dynamic_elements:
             logger.debug(f"Drop down menu changed (GUI): {event.text}")
             action_result = {'action': 'component_selected', 'component_name': event.text}
 

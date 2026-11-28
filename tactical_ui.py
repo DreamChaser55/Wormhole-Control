@@ -35,7 +35,8 @@ def handle_action(game, action):
     if kind == 'select_deployable':
         obj = find_deployable(game.galaxy, data)
         if obj and game.is_unit_visible(obj):
-            game.selected_objects = [obj]
+            from game_actions.selection_actions import replace_selection
+            replace_selection(game, [obj])
     elif kind == 'choose_catalyst_nebula':
         game.pending_catalyst_body_id = data
     elif kind == 'cancel_tactical_ability':

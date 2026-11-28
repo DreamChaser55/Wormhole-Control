@@ -37,6 +37,7 @@ from visibility import (
 from game_ai.coordinator import AgentTurnCoordinator
 from game_control_protocol import ControlService
 from player_controller import PlayerController
+from game_actions.selection_actions import replace_selection
 from game_actions.turn_presentation import ai_summary_active
 
 # Subsystem modules
@@ -224,10 +225,9 @@ class Game:
     def deselect_object(self, obj_to_deselect: typing.Any):
         """Removes a specific object from the selection."""
         if obj_to_deselect in self.selected_objects:
-            self.selected_objects.remove(obj_to_deselect)
-            self.sidebar_needs_update = True
-            if not any(isinstance(obj, Unit) for obj in self.selected_objects):
-                self.selected_component_name = None
+            selection = self.selected_objects.copy()
+            selection.remove(obj_to_deselect)
+            replace_selection(self, selection)
 
     # --- GUI Action Handling ---
     def handle_gui_action(self, action: typing.Dict[str, typing.Any]):

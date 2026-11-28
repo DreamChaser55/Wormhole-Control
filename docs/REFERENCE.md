@@ -106,6 +106,8 @@ These limits apply to new campaigns. Loading uses the separate
 | E | End Turn |
 | Esc | Open the in-game menu, cancel targeting, or deselect |
 
+When a selection change leaves one unit selected, its sidebar opens on **Basic Info**.
+
 **Galaxy View** shows known systems, wormhole links, disclosed home-system faction markers,
 and a faint tactical grid framed by a subtle coordinate boundary.
 Shared homes have concentric markers. **System View** shows sector hexes, bodies,

@@ -6,6 +6,20 @@ from domain.minefields import Minefield
 logger = logging.getLogger(__name__)
 
 
+def replace_selection(game, selection: list) -> None:
+    """Apply a selection and reset its sidebar controls when it changes."""
+    selection_changed = game.selected_objects != selection
+    game.selected_objects = selection
+    game.sidebar_needs_update = True
+    if selection_changed:
+        game.selected_unit_tab = 'basic_info'
+        game.selected_component_name = None
+        # Invalidate the old controls before any queued widget events are dispatched.
+        clear_sidebar = getattr(getattr(game, 'gui', None), 'clear_side_bar_content', None)
+        if callable(clear_sidebar):
+            clear_sidebar()
+
+
 def handle_select_individual_unit(game, action: dict) -> None:
     unit_id = action.get('unit_id')
     shift_pressed = action.get('shift_pressed', False)
@@ -13,17 +27,16 @@ def handle_select_individual_unit(game, action: dict) -> None:
     if unit:
         if shift_pressed:
             game.deselect_object(unit)
+            game.sidebar_needs_update = True
         else:
-            game.selected_objects = [unit]
-        game.sidebar_needs_update = True
+            replace_selection(game, [unit])
 
 
 def handle_select_minefield(game, action: dict) -> None:
     mf_id = action.get('minefield_id')
     mf = game.galaxy.get_minefield_by_id(mf_id) if (game.galaxy and mf_id is not None) else None
     if mf:
-        game.selected_objects = [mf]
-        game.sidebar_needs_update = True
+        replace_selection(game, [mf])
 
 
 def handle_remove_minefield(game, action: dict) -> None:
@@ -52,7 +65,9 @@ def handle_remove_minefield(game, action: dict) -> None:
     if hasattr(game, 'deselect_object'):
         game.deselect_object(mf)
     elif hasattr(game, 'selected_objects') and mf in game.selected_objects:
-        game.selected_objects.remove(mf)
+        selection = game.selected_objects.copy()
+        selection.remove(mf)
+        replace_selection(game, selection)
 
     if getattr(game, 'hovered_object', None) == mf:
         game.hovered_object = None
@@ -70,8 +85,7 @@ def handle_select_celestial_body(game, action: dict) -> None:
     body_id = action.get('body_id') if action.get('body_id') is not None else action.get('target_data')
     body = game.galaxy.get_celestial_body_by_id(body_id) if (game.galaxy and body_id is not None) else None
     if body:
-        game.selected_objects = [body]
-        game.sidebar_needs_update = True
+        replace_selection(game, [body])
 
 
 def handle_select_construction_job(game, action: dict) -> None:
@@ -85,8 +99,7 @@ def handle_select_construction_job(game, action: dict) -> None:
         return
     job = ConstructionJob(unit)
     if job.is_valid:
-        game.selected_objects = [job]
-        game.sidebar_needs_update = True
+        replace_selection(game, [job])
 
 
 def handle_select_hex(game, action: dict) -> None:
@@ -97,8 +110,7 @@ def handle_select_hex(game, action: dict) -> None:
         if system:
             h_key = tuple(hex_coord) if isinstance(hex_coord, (list, tuple)) else hex_coord
             if h_key in system.hexes:
-                game.selected_objects = [system.hexes[h_key]]
-                game.sidebar_needs_update = True
+                replace_selection(game, [system.hexes[h_key]])
 
 
 def handle_component_selected(game, action: dict) -> None:

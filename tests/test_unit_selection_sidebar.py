@@ -1,3 +1,4 @@
+import pygame
 import pytest
 from display_config import DisplayConfig
 from unittest.mock import MagicMock
@@ -7,6 +8,8 @@ from domain.units import Unit
 from game import Game
 from geometry import Position
 from gui.sidebar.builder import build_sidebar_data
+from input_processor import mouse_handler
+from sector_utils import sector_coords_to_pixels
 from tests.support.campaigns import campaign, ship
 from unit_components.antimatter import AntimatterHarvester, AntimatterStorage
 from unit_components.constructor import Constructor
@@ -246,6 +249,133 @@ def test_single_unit_sidebar_tabs_switch_to_components():
     assert comp_dropdowns[0]['starting_option'] == 'Commander'
     assert comp_dropdowns[0]['options_list'] == ['Commander', 'Antimatter Storage', 'Weapons', 'Engines', 'Sensors']
     assert all(row.get('text') != 'Component Overview:' for row in data_list)
+
+
+def test_switching_units_resets_sidebar_tab_and_component():
+    game = campaign()
+    game.gui = MagicMock()
+    first = ship(game, 'Ship A')
+    second = ship(game, 'Ship B')
+    for unit in (first, second):
+        unit.add_component(Engines(unit, speed=100))
+
+    def select(unit):
+        Game.handle_gui_action(game, {'action': 'select_individual_unit', 'unit_id': unit.id})
+
+    def refresh_sidebar():
+        Game.update_side_bar_content(game)
+        return game.gui.update_side_bar_content.call_args.args[0]
+
+    def displayed_component():
+        return next(row['starting_option'] for row in refresh_sidebar() if row['type'] == 'drop_down_menu')
+
+    select(first)
+    Game.handle_gui_action(game, {'action': 'switch_unit_sidebar_tab', 'tab_name': 'components'})
+    for current, target in ((first, second), (second, first)):
+        Game.handle_gui_action(game, {'action': 'component_selected', 'component_name': 'Engines'})
+        assert displayed_component() == 'Engines'
+
+        game.sidebar_needs_update = True
+        assert displayed_component() == 'Engines'
+        select(current)
+        assert displayed_component() == 'Engines'
+
+        select(target)
+        rows = refresh_sidebar()
+        assert rows[0]['initial_text'] == target.name
+        active_tab = next(row for row in rows if row.get('object_id') == '#sidebar_tab_button_active')
+        assert active_tab['target_data'] == 'basic_info'
+        assert game.selected_component_name is None
+
+        Game.handle_gui_action(game, {'action': 'switch_unit_sidebar_tab', 'tab_name': 'components'})
+        assert displayed_component() == 'Commander'
+
+
+def test_sector_map_and_box_selection_reset_unit_sidebar(monkeypatch):
+    game = campaign()
+    game.sector_zoom = 1.0
+    game.sector_pan_offset = Position(0, 0)
+    game.is_unit_visible = lambda unit: True
+    first = ship(game, 'Ship A')
+    second = ship(game, 'Ship B')
+    second.position = Position(1000, 0)
+    shift_pressed = False
+    monkeypatch.setattr(mouse_handler, '_get_shift_pressed', lambda: shift_pressed)
+
+    def screen_position(position):
+        return sector_coords_to_pixels(position, game.sector_zoom, game.sector_pan_offset,
+                                       display_config=game.display_config)
+
+    def click(unit):
+        game.sector_view_mouse_hover_object = unit
+        position = unit.position if unit else Position(0, 1000)
+        mouse_handler.handle_mouse_click(game, None, 1, screen_position(position))
+
+    def choose_component():
+        Game.handle_gui_action(game, {'action': 'switch_unit_sidebar_tab', 'tab_name': 'components'})
+        Game.handle_gui_action(game, {'action': 'component_selected', 'component_name': 'Sensors'})
+
+    def assert_reset(selection):
+        assert game.selected_objects == selection
+        assert game.selected_unit_tab == 'basic_info'
+        assert game.selected_component_name is None
+
+    click(first)
+    choose_component()
+    click(second)
+    assert_reset([second])
+
+    choose_component()
+    shift_pressed = True
+    click(first)
+    assert_reset([second, first])
+
+    point = screen_position(second.position)
+    game.is_dragging_selection_box = True
+    game.selection_box_start_pos = Position(point.x - 10, point.y - 10)
+    release = pygame.event.Event(pygame.MOUSEBUTTONUP, button=1)
+    mouse_handler.handle_mouse_button_up(game, None, Position(point.x + 10, point.y + 10), release, lambda *_: None)
+    assert_reset([first])
+
+    choose_component()
+    shift_pressed = False
+    click(None)
+    assert_reset([])
+
+
+def test_selection_change_discards_previous_sidebar_events(pygame_context):
+    from pygame_gui import UI_BUTTON_PRESSED, UI_DROP_DOWN_MENU_CHANGED
+    from pygame_gui.elements import UIDropDownMenu
+    from gui.handler import GUI_Handler
+
+    game = campaign()
+    first = ship(game, 'Ship A')
+    second = ship(game, 'Ship B')
+    game.gui = gui = GUI_Handler(game.display_config, game)
+    try:
+        gui.show_game_ui()
+        Game.handle_gui_action(game, {'action': 'select_individual_unit', 'unit_id': first.id})
+        Game.handle_gui_action(game, {'action': 'switch_unit_sidebar_tab', 'tab_name': 'components'})
+        Game.update_side_bar_content(game)
+        tab = next(widget for widget, data in gui.dynamic_button_actions.items()
+                   if data and data['action_id'] == 'switch_unit_sidebar_tab' and data['target_data'] == 'components')
+        dropdown = next(widget for widget in gui.side_bar_dynamic_elements if isinstance(widget, UIDropDownMenu))
+        component_event = pygame.event.Event(UI_DROP_DOWN_MENU_CHANGED, ui_element=dropdown, text='Sensors')
+        action = gui.process_event(component_event)
+        assert action == {'action': 'component_selected', 'component_name': 'Sensors'}
+        Game.handle_gui_action(game, action)
+
+        Game.handle_gui_action(game, {'action': 'select_individual_unit', 'unit_id': second.id})
+        events = (pygame.event.Event(UI_BUTTON_PRESSED, ui_element=tab), component_event)
+        for event in events:
+            action = gui.process_event(event)
+            if action:
+                Game.handle_gui_action(game, action)
+
+        assert game.selected_unit_tab == 'basic_info'
+        assert game.selected_component_name is None
+    finally:
+        gui.clear_and_reset()
 
 
 @pytest.mark.parametrize(('status', 'text', 'style'), [

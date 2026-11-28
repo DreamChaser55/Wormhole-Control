@@ -3,6 +3,7 @@ from sector_utils import is_pixel_in_sector, pixels_to_sector_coords, sector_coo
 from display_config import display_config_for
 import typing
 import logging
+from game_actions.selection_actions import replace_selection
 from game_logging import format_unit_for_log
 import pygame
 from geometry import Position, distance_sq
@@ -129,26 +130,19 @@ def handle_mouse_button_up(game, gui, mouse_pos: Position, event: pygame.event.E
                         if selection_rect.collidepoint(unit_pixel_pos.to_tuple()):
                             selected_units_in_box.append(unit)
 
+            selection = selected_units_in_box
             if shift_pressed:
-                # If shift is pressed, we either add to selection or deselect if all are already selected.
-                all_in_box_are_selected = all(unit in game.selected_objects for unit in selected_units_in_box) if selected_units_in_box else False
-
-                if all_in_box_are_selected:
-                    # Deselect all units in the box
+                selection = game.selected_objects.copy()
+                if all(unit in selection for unit in selected_units_in_box):
                     for unit in selected_units_in_box:
-                        if unit in game.selected_objects:
-                            game.selected_objects.remove(unit)
+                        if unit in selection:
+                            selection.remove(unit)
                 else:
-                    # Add all units in the box to the selection
                     for unit in selected_units_in_box:
-                        if unit not in game.selected_objects:
-                            game.selected_objects.append(unit)
-            else:
-                # No shift, so just select the units in the box
-                game.selected_objects.clear()
-                game.selected_objects.extend(selected_units_in_box)
+                        if unit not in selection:
+                            selection.append(unit)
 
-            game.sidebar_needs_update = True
+            replace_selection(game, selection)
 
 
 def handle_mouse_motion(game, mouse_pos: Position) -> None:
@@ -290,8 +284,7 @@ def handle_mouse_click(game, gui, button: int, position: Position) -> None:
         system_obj = game.galaxy.systems.get(clicked_system_name, None) if game.galaxy else None
         if system_obj:
             if is_left_click:
-                game.selected_objects = [system_obj]
-                game.sidebar_needs_update = True
+                replace_selection(game, [system_obj])
                 logger.debug(f"Selected object: System {system_obj.name}")
             elif is_middle_click:
                 game.view_mode = 'system'
@@ -302,8 +295,7 @@ def handle_mouse_click(game, gui, button: int, position: Position) -> None:
                 game.update_view_specific_labels()
         else:
             if is_left_click:
-                game.selected_objects.clear()
-                game.sidebar_needs_update = True
+                replace_selection(game, [])
                 logger.debug("Selection cleared")
 
     elif game.view_mode == 'system':
@@ -318,8 +310,7 @@ def handle_mouse_click(game, gui, button: int, position: Position) -> None:
             elif is_left_click:
                 if clicked_hex in system.hexes:
                     hex_obj = system.hexes[clicked_hex]
-                    game.selected_objects = [hex_obj]
-                    game.sidebar_needs_update = True
+                    replace_selection(game, [hex_obj])
                     logger.debug(f"Selected object: Hex {clicked_hex} in System {system.name}")
             elif is_middle_click:
                 game.view_mode = 'sector'
@@ -330,8 +321,7 @@ def handle_mouse_click(game, gui, button: int, position: Position) -> None:
                 game.update_view_specific_labels()
         else:
             if is_left_click:
-                game.selected_objects.clear()
-                game.sidebar_needs_update = True
+                replace_selection(game, [])
                 logger.debug("Selection cleared")
             elif is_middle_click:
                 game.view_mode = 'galaxy'
@@ -367,21 +357,19 @@ def handle_mouse_click(game, gui, button: int, position: Position) -> None:
                         from domain.construction_job import ConstructionJob
                         if isinstance(clicked_object, (Unit, ConstructionJob)):
                             log_name = format_unit_for_log(clicked_object) if isinstance(clicked_object, Unit) else clicked_object.name
-                            if clicked_object in game.selected_objects:
-                                game.selected_objects.remove(clicked_object)
+                            selection = game.selected_objects.copy()
+                            if clicked_object in selection:
+                                selection.remove(clicked_object)
                                 logger.debug(f"Deselected object: {log_name}")
                             else:
-                                game.selected_objects.append(clicked_object)
+                                selection.append(clicked_object)
                                 logger.debug(f"Added object to selection: {log_name}")
-                            game.sidebar_needs_update = True
+                            replace_selection(game, selection)
                     else:
-                        game.selected_objects = [clicked_object]
+                        replace_selection(game, [clicked_object])
                         obj_type = clicked_object.__class__.__name__
                         obj_name = format_unit_for_log(clicked_object) if isinstance(clicked_object, Unit) else getattr(clicked_object, 'name', 'Unnamed')
-                        game.sidebar_needs_update = True
                         logger.debug(f"Selected object: {obj_type} {obj_name}")
-                else:
-                    if not shift_pressed:
-                        game.selected_objects.clear()
-                        game.sidebar_needs_update = True
-                        logger.debug("Selection cleared")
+                elif not shift_pressed:
+                    replace_selection(game, [])
+                    logger.debug("Selection cleared")

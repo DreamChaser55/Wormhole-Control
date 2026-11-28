@@ -5,6 +5,7 @@ from game_logging import format_unit_for_log
 import pygame
 import typing
 
+from .selection_actions import replace_selection
 from domain.units import Unit
 from events import CancelOrdersEvent, LayMinefieldEvent, UseAbilityEvent, EnterGasGiantEvent, LeaveGasGiantEvent
 from geometry import distance, hex_distance
@@ -491,8 +492,7 @@ def handle_select_constructor_unit(game, action: dict) -> None:
     if unit_id is not None and getattr(game, 'galaxy', None):
         unit = game.galaxy.get_unit_by_id(unit_id)
         if unit:
-            game.selected_objects = [unit]
-            game.sidebar_needs_update = True
+            replace_selection(game, [unit])
 
 
 def handle_cancel_construction_job(game, action: dict) -> None:
@@ -506,8 +506,7 @@ def handle_cancel_construction_job(game, action: dict) -> None:
                 order.cancel()
             else:
                 constructor.cancel_construction()
-            game.selected_objects = [unit]
-            game.sidebar_needs_update = True
+            replace_selection(game, [unit])
 
 
 def handle_dismantling(game, action):

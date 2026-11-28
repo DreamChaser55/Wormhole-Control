@@ -1,6 +1,7 @@
 """Context menu action execution and game event bus dispatch."""
 import typing
 import logging
+from game_actions.selection_actions import replace_selection
 from game_logging import format_unit_for_log
 import pygame
 from geometry import Position
@@ -131,8 +132,7 @@ def handle_context_menu_action(game, action_id: str, target: typing.Any, *, loca
         if extracted_action_id == "select_constructor_unit":
             builder = getattr(target, 'constructor_unit', None)
             if builder:
-                game.selected_objects = [builder]
-                game.sidebar_needs_update = True
+                replace_selection(game, [builder])
             return
 
         elif extracted_action_id == "cancel_construction_job":
@@ -143,8 +143,7 @@ def handle_context_menu_action(game, action_id: str, target: typing.Any, *, loca
                     order.cancel()
                 else:
                     builder.constructor_component.cancel_construction()
-                game.selected_objects = [builder]
-                game.sidebar_needs_update = True
+                replace_selection(game, [builder])
             return
 
         elif extracted_action_id == "cancel_orders":
