@@ -368,15 +368,21 @@ separate from a wait. Loading/harvesting and any remaining wait appear after arr
 
 | Logistics design | Hull | AM capacity | Hull used | Credits | Build turns |
 |---|---|---:|---:|---:|---:|
+| Antimatter Harvester | Medium | 300 | 48.25/50 | 1948 | 20 |
+| Local Antimatter Harvester | Medium | 300 | 41.5/50 | 1745 | 18 |
 | Antimatter Transporter | Medium | 600 | 49/50 | 1970 | 20 |
+| Local Antimatter Transporter | Medium | 600 | 41.5/50 | 1745 | 18 |
 | Antimatter Storage Station | Large | 1600 | 90/100 | 3700 | 29 |
 | Antimatter Cache Station | **Small** | **460** | 25/25 | 1000 | 12 |
 
-The transporter has speed 100 and Advanced Hyperdrive range 5. Both stations are stationary. These designs have storage, sensors and defenses, with no harvester or special ability, and start with full tanks under the normal construction rules.
+The Antimatter Harvester and Antimatter Transporter have five-hex Advanced
+Hyperdrives and base speeds of 175 and 100, respectively. Both local variants have
+speed 150, five-hex Basic Hyperdrives for travel within one system, and the default
+200-unit short-range coverage. The two storage stations are stationary. All these
+designs start with full tanks when built.
 
-The built-in Colonizer and Antimatter Harvester have a base speed of 175,
-and the Small Mining Ship 145. Faster engines use more antimatter per movement
-turn.
+The built-in Colonizer has a base speed of 175 and the Small Mining Ship 145.
+Faster engines use more antimatter per movement turn.
 
 **Continuous Mine** fills cargo, unloads at a compatible refinery and repeats.
 Its root progress and sidebar identify approaching the mine, mining, waiting for
@@ -688,18 +694,21 @@ report mandatory returns and endurance losses.
 | Hazard Escort | Combat | MEDIUM ship | 48.00/50 | 1940 | 73 | 24 | 20 | 0.48 | Hazard Shielding reduces hull damage from plasma storms, black holes, pulsars and debris by 75% while enabled. Costs 2 AM each owner turn and requires functional Abilities and Antimatter Storage. Inter-system travel. Protection starts disabled. |
 | Siege Frigate | Combat | MEDIUM ship | 48.00/50 | 1940 | 73 | 24 | 20 | 0.48 | Dedicated planetary bombardment ship. Inter-system travel. |
 | Troop Transport | Combat | MEDIUM ship | 48.00/50 | 1940 | 73 | 24 | 20 | 0.48 | Dedicated planetary invasion ship. Inter-system travel. |
-| Artillery Frigate | Combat | MEDIUM ship | 49.02/50 | 1971 | 75 | 25 | 20 | 0.49 | Dedicated missile artillery frigate for mobile fire support. Inter-system travel. |
+| Artillery Frigate | Combat | MEDIUM ship | 49.02/50 | 1971 | 75 | 25 | 20 | 0.49 | Long-range mass driver frigate for mobile fire support. Inter-system travel. |
+| Ranged Missile Frigate | Combat | MEDIUM ship | 49.02/50 | 1971 | 75 | 25 | 20 | 0.49 | Long-range missile frigate for mobile fire support. Inter-system travel. |
 | Flak Escort | Combat | MEDIUM ship | 49.80/50 | 1994 | 75 | 25 | 20 | 0.50 | Designed for fleet air defense. Inter-system travel. |
-| Artillery Battery | Combat | MEDIUM station | 49.92/50 | 1998 | 75 | 25 | 20 | 0.50 | Fortified stationary long-range artillery platform for perimeter and chokepoint defense. Stationary installation. |
+| Artillery Battery | Combat | MEDIUM station | 49.92/50 | 1998 | 75 | 25 | 20 | 0.50 | Fortified long-range mass driver platform for perimeter and chokepoint defense. Stationary installation. |
+| Ranged Missile Battery | Combat | MEDIUM station | 49.92/50 | 1998 | 75 | 25 | 20 | 0.50 | Fortified long-range missile platform for perimeter and chokepoint defense. Stationary installation. |
 | Flak Battery | Combat | MEDIUM station | 50.00/50 | 2000 | 75 | 25 | 20 | 0.50 | Designed for stationary air defense. Stationary installation. |
 | Interdiction Station | Combat | MEDIUM station | 50.00/50 | 2000 | 75 | 25 | 20 | 0.50 | Lightly armed hyperspace interdiction specialist with a 900-radius field for 9 AM per owner turn. Stationary installation. Activate clear of natural or artificial inhibition zones and sector boundaries. Use escorts and fuel deliveries for sustained interdiction; the field also blocks friendly ships. |
-| Assault Cruiser | Combat | LARGE ship | 90.17/100 | 3705 | 141 | 46 | 29 | 0.90 | Designed for direct assault. Inter-system travel. |
-| Artillery Cruiser | Combat | LARGE ship | 90.24/100 | 3707 | 141 | 46 | 29 | 0.90 | Designed for ranged fire support. Inter-system travel. |
+| Assault Cruiser | Combat | LARGE ship | 90.17/100 | 3705 | 141 | 46 | 29 | 0.90 | Standard-range mass drivers, a beam and a missile for direct assault. Inter-system travel. |
 | Lance Cruiser | Combat | LARGE ship | 90.24/100 | 3707 | 141 | 46 | 29 | 0.90 | Dedicated beam sniper cruiser with long-range energy lances. Inter-system travel. |
 | Railgun Cruiser | Combat | LARGE ship | 90.24/100 | 3707 | 141 | 46 | 29 | 0.90 | Dedicated kinetic sniper cruiser with long-range railguns. Inter-system travel. |
+| Ranged Missile Cruiser | Combat | LARGE ship | 90.24/100 | 3707 | 141 | 46 | 29 | 0.90 | Long-range missiles provide fleet fire support. Inter-system travel. |
 | Orbital Bastion | Combat | LARGE station | 95.50/100 | 3865 | 146 | 48 | 29 | 0.96 | Designed for colony defense. Stationary installation. Requires a friendly or allied colony and an available colony support slot. |
-| Battleship | Combat | HUGE ship | 183.93/200 | 7518 | 284 | 92 | 38 | 1.84 | Designed for fleet anchor. Inter-system travel. |
+| Kinetic Battleship | Combat | HUGE ship | 183.93/200 | 7518 | 284 | 92 | 38 | 1.84 | Fleet anchor with standard-range mass drivers and a kinetic anti-strikecraft screen. Inter-system travel. |
 | Siege Dreadnought | Combat | HUGE ship | 185.49/200 | 7565 | 286 | 93 | 39 | 1.85 | Dedicated planetary bombardment with a Siege Battery and long-range fleet weapons. Inter-system travel. |
+| Combined Battleship | Combat | HUGE ship | 190.73/200 | 7722 | 291 | 96 | 39 | 1.91 | Fleet anchor with standard-range mass drivers, beams and missiles. Each weapon type also has an anti-strikecraft mount. Inter-system travel. |
 | Interdiction Fortress | Combat | HUGE station | 194.40/200 | 7832 | 295 | 98 | 39 | 1.94 | Fortified stationary jump denial with a 2000-radius field for 20 AM per owner turn. Deploy in clear sectors away from natural inhibition zones and sector boundaries. Support with escorts and fuel deliveries; the field also blocks friendly ships. |
 | Artillery Dreadnought | Combat | HUGE ship | 194.93/200 | 7848 | 295 | 98 | 39 | 1.95 | Dedicated long-range fleet bombardment dreadnought featuring tri-weapon artillery batteries. Inter-system travel. |
 | Titan Citadel | Combat | TITAN station | 700.40/800 | 41012 | 1101 | 351 | 113 | 120.04 | Unique strategic station with a Titan Core, heavy battery, repair base, and 1500-radius inhibition field for 15 AM per owner turn. Deploy clear of natural inhibition zones and sector boundaries. Support with escorts and fuel deliveries for its field and abilities; inhibition also blocks friendly ships. |
@@ -719,6 +728,8 @@ report mandatory returns and endurance losses.
 | Local Constructor | Logistics | SMALL ship | 24.88/25 | 996 | 38 | 13 | 12 | 0.25 | Low-cost mobile constructor for outposts and refits. Basic Hyperdrive permits travel within one system. |
 | Antimatter Cache Station | Logistics | SMALL station | 25.00/25 | 1000 | 38 | 13 | 12 | 0.25 | Small stationary fuel reserve with 460 AM storage. Accept deliveries and supply local friendly ships through Give Antimatter or Take Antimatter. |
 | Constructor | Logistics | MEDIUM ship | 36.50/50 | 1595 | 62 | 19 | 17 | 0.36 | Designed for mobile construction and refitting. Inter-system travel. |
+| Local Antimatter Harvester | Logistics | MEDIUM ship | 41.50/50 | 1745 | 67 | 21 | 18 | 0.42 | Collect fuel near stars or inside hydrogen nebulae. Basic Hyperdrive supports intra-system travel. |
+| Local Antimatter Transporter | Logistics | MEDIUM ship | 41.50/50 | 1745 | 67 | 21 | 18 | 0.42 | Basic Hyperdrive supports intra-system depot shuttles. Take Antimatter loads from friendly units. Continuous Antimatter Transport reserves fuel for the return trip. |
 | Small Repair Station | Logistics | MEDIUM station | 41.99/50 | 1760 | 67 | 21 | 18 | 0.42 | Designed for stationary repair. Stationary installation. |
 | Wormhole Destabilizer Station | Logistics | MEDIUM station | 42.50/50 | 1775 | 68 | 22 | 18 | 0.42 | Maintain one wormhole within 500 units for 5 AM per owner turn. Reduces stability by 30 points for every faction in both directions. Powered stabilizers restore natural stability. Fuel shortages wait for resupply. |
 | Wormhole Stabilizer Station | Logistics | MEDIUM station | 42.50/50 | 1775 | 68 | 22 | 18 | 0.42 | Maintain one wormhole within 500 units for 5 AM per owner turn. An uncontested stabilizer makes both directions safe for everyone. Powered destabilizers restore natural stability. Fuel shortages wait for resupply. |

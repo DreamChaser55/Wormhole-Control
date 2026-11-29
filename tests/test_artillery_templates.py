@@ -1,30 +1,12 @@
 """Tests for dedicated long-range (artillery) unit designs."""
+import pytest
+
 from constants import HullSize
 from geometry import Position
-from unit_components.enums import TurretVariant
+from unit_components.enums import HyperdriveType, TurretVariant
 from unit_templates import UNIT_TEMPLATES
 from unit_components.constructor import instantiate_unit_from_template
 from tests.support.commands import world
-
-
-ARTILLERY_KEYS = [
-    "ARTILLERY_FRIGATE",
-    "RAILGUN_CRUISER",
-    "LANCE_CRUISER",
-    "ARTILLERY_BATTERY",
-    "ARTILLERY_DREADNOUGHT",
-]
-
-
-def test_artillery_templates_exist_and_have_long_range_turrets():
-    """All 5 dedicated artillery templates must be registered and contain LONG_RANGE turrets."""
-    for key in ARTILLERY_KEYS:
-        assert key in UNIT_TEMPLATES, f"Template {key} not found in UNIT_TEMPLATES"
-        template = UNIT_TEMPLATES[key]
-        assert template.get("has_weapon_bays") is True
-        turrets = template.get("turrets", [])
-        long_range_turrets = [t for t in turrets if t.get("variant") == "LONG_RANGE"]
-        assert len(long_range_turrets) >= 1, f"{key} must have at least one LONG_RANGE turret"
 
 
 def test_artillery_dreadnought_tri_weapon_composition():
@@ -62,40 +44,48 @@ def test_lance_cruiser_energy_focus():
     assert template["roles"] == ["ranged energy fire support"]
 
 
-def test_artillery_battery_station_attributes():
-    """Artillery Battery must be a stationary installation without engines or hyperdrive."""
-    template = UNIT_TEMPLATES["ARTILLERY_BATTERY"]
-    assert template["hull_size"] == HullSize.MEDIUM
-    assert template.get("has_engine") is False
-    assert template.get("has_hyperdrive") is False
-    assert template["roles"] == ["stationary fire support"]
-    assert "Stationary installation" in template["description"]
-
-
-def test_artillery_frigate_mobile_fire_support():
-    """Artillery Frigate must be a mobile medium warship with long-range missile capability."""
-    template = UNIT_TEMPLATES["ARTILLERY_FRIGATE"]
-    assert template["hull_size"] == HullSize.MEDIUM
-    assert template.get("has_engine") is True
-    assert template.get("has_hyperdrive") is True
-    turrets = template.get("turrets", [])
-    lr_types = {t["type"] for t in turrets if t.get("variant") == "LONG_RANGE"}
-    assert "MISSILE" in lr_types
-
-
-def test_instantiate_and_long_range_capabilities():
-    """Units instantiated in a live game must initialize turrets with 3x effective range."""
+@pytest.mark.parametrize("key,name,main_type,main_range,screen_range,mobile", [
+    ("ARTILLERY_FRIGATE", "Artillery Frigate", "MASS_DRIVER", 1200, 300, True),
+    ("RANGED_MISSILE_FRIGATE", "Ranged Missile Frigate", "MISSILE", 1200, 300, True),
+    ("ARTILLERY_BATTERY", "Artillery Battery", "MASS_DRIVER", 1560, 390, False),
+    ("RANGED_MISSILE_BATTERY", "Ranged Missile Battery", "MISSILE", 1560, 390, False),
+])
+def test_medium_artillery_loadouts(key, name, main_type, main_range, screen_range, mobile):
     game, player, _, _ = world()
-    for key in ARTILLERY_KEYS:
-        unit = instantiate_unit_from_template(
-            key, player, "Sol", (0, 0), Position(100, 100), game.galaxy, game
-        )
-        assert unit is not None
-        assert unit.weapons_component is not None
-        lr_turrets = [t for t in unit.weapons_component.turrets if t.variant == TurretVariant.LONG_RANGE]
-        assert len(lr_turrets) >= 1
-        for t in lr_turrets:
-            # The fixed battery starts with a higher base range than the mobile designs.
-            assert t.range == (1560.0 if key == 'ARTILLERY_BATTERY' else 1200.0)
-            # Effective cooldown is 3x base cooldown (base 3 -> 9)
-            assert t.cooldown == 9
+    unit = instantiate_unit_from_template(
+        key, player, "Sol", (0, 0), Position(100, 100), game.galaxy, game
+    )
+    assert unit is not None and unit.name == name
+    assert unit.hull_size is HullSize.MEDIUM
+    if mobile:
+        assert unit.engines_component is not None
+        assert unit.hyperdrive_component.drive_type is HyperdriveType.ADVANCED
+    else:
+        assert unit.engines_component is unit.hyperdrive_component is None
+        assert "stationary fire support" in UNIT_TEMPLATES[key]["roles"]
+    main, screen = unit.weapons_component.turrets
+    assert main.turret_type.name == main_type
+    assert main.variant is TurretVariant.LONG_RANGE
+    assert (main.damage, main.range, main.cooldown) == (20, main_range, 9)
+    assert screen.turret_type.name == "MASS_DRIVER"
+    assert screen.variant is TurretVariant.ANTI_STRIKECRAFT
+    assert (screen.damage, screen.range, screen.cooldown) == (4, screen_range, 1)
+
+
+@pytest.mark.parametrize("key", [
+    "ARTILLERY_CRUISER", "RAILGUN_CRUISER", "LANCE_CRUISER", "ARTILLERY_DREADNOUGHT",
+])
+def test_instantiate_and_long_range_capabilities(key):
+    game, player, _, _ = world()
+    unit = instantiate_unit_from_template(
+        key, player, "Sol", (0, 0), Position(100, 100), game.galaxy, game
+    )
+    assert unit is not None and unit.weapons_component is not None
+    lr_turrets = [t for t in unit.weapons_component.turrets if t.variant is TurretVariant.LONG_RANGE]
+    assert lr_turrets
+    assert all((t.range, t.cooldown) == (1200, 9) for t in lr_turrets)
+    if key == "ARTILLERY_CRUISER":
+        assert unit.name == "Ranged Missile Cruiser"
+        assert [t.turret_type.name for t in lr_turrets] == ["MISSILE", "MISSILE"]
+        screen, = [t for t in unit.weapons_component.turrets if t.variant is TurretVariant.ANTI_STRIKECRAFT]
+        assert (screen.turret_type.name, screen.damage, screen.range, screen.cooldown) == ("MASS_DRIVER", 4, 300, 1)

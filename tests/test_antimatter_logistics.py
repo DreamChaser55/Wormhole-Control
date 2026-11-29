@@ -413,16 +413,9 @@ def test_route_public_view_redacts_both_endpoints_and_children():
     assert str(target.id) not in json.dumps(hidden["parameters"])
 
 
-@pytest.mark.parametrize('automatic', [False, True])
-def test_wormhole_route_estimate_and_actual_delivery(automatic):
+def connect_sol_and_beta(game):
     from domain.celestials import Wormhole
 
-    game, actor, source, target, command = route_scenario()
-    if automatic:
-        command['target_id'] = None
-    game.galaxy.systems["Sol"].hexes[(0, 0)].units.remove(target)
-    target.in_system = "Beta"
-    game.galaxy.systems["Beta"].hexes[(0, 0)].units.append(target)
     entry = Wormhole((0, 0), "Sol", "Beta")
     exit_ = Wormhole((0, 0), "Beta", "Sol")
     entry.exit_wormhole_id, exit_.exit_wormhole_id = exit_.id, entry.id
@@ -433,6 +426,17 @@ def test_wormhole_route_estimate_and_actual_delivery(automatic):
         "Sol": {"Beta": HullSize.HUGE},
         "Beta": {"Sol": HullSize.HUGE},
     }
+
+
+@pytest.mark.parametrize('automatic', [False, True])
+def test_wormhole_route_estimate_and_actual_delivery(automatic):
+    game, actor, source, target, command = route_scenario()
+    if automatic:
+        command['target_id'] = None
+    game.galaxy.systems["Sol"].hexes[(0, 0)].units.remove(target)
+    target.in_system = "Beta"
+    game.galaxy.systems["Beta"].hexes[(0, 0)].units.append(target)
+    connect_sol_and_beta(game)
     assert estimate_approach(actor, game.galaxy, target) is not None
     result = issue(game, command)
     assert result.accepted, result.errors
@@ -568,6 +572,73 @@ def test_dedicated_designs_assemble_as_quoted(key, hull, capacity, cost, turns):
     )
     assert description["credit_cost"] == cost and description["turns"] == turns
     assert unit.harvester_component is None and unit.ability_component is None
+
+
+@pytest.mark.parametrize("key,capacity,harvesting", [
+    ("LOCAL_ANTIMATTER_HARVESTER", 300, True),
+    ("LOCAL_ANTIMATTER_TRANSPORTER", 600, False),
+])
+def test_local_antimatter_design_fits_and_delivers_within_one_system(key, capacity, harvesting):
+    from constants import StarType
+    from domain.celestials import Star
+    from unit_catalog import describe_template
+    from unit_components.constructor import instantiate_unit_from_template
+    from unit_templates import UNIT_TEMPLATES
+
+    game = campaign()
+    position = Position(2500 if harvesting else 100, 0)
+    actor = instantiate_unit_from_template(
+        key, game.players[0], "Sol", (0, 0), position, game.galaxy, game
+    )
+    assert actor.hull_size is HullSize.MEDIUM
+    assert (actor.current_hull_usage, actor.hull_capacity) == (41.5, 50)
+    assert actor.engines_component.speed == 150
+    assert actor.hyperdrive_component.drive_type is HyperdriveType.BASIC
+    assert actor.hyperdrive_component.jump_range == 5
+    assert actor.antimatter_component.current_amount == actor.antimatter_component.max_capacity == capacity
+    assert (actor.sensors_component.short_range_radius, actor.sensors_component.long_range_hexes,
+            actor.sensors_component.hull_cost) == (200, 0, 0)
+    equipment = {"Commander", "AntimatterStorage", "Engines", "Hyperdrive", "Sensors"}
+    if harvesting:
+        equipment.add("AntimatterHarvester")
+    assert {component.__name__ for component in actor.components} == equipment
+
+    entry = describe_template(key, UNIT_TEMPLATES[key])
+    assert entry["turns"] == 18
+    assert entry["resource_cost"] == {"credits": 1745, "metal": 67, "crystal": 21}
+    advanced = key.removeprefix("LOCAL_")
+    advanced_price = describe_template(advanced, UNIT_TEMPLATES[advanced])["resource_cost"]
+    assert all(price < advanced_price[resource] for resource, price in entry["resource_cost"].items())
+
+    if harvesting:
+        source = Star("Sol", StarType.G_TYPE)
+        game.galaxy.systems["Sol"].add_celestial_body(source)
+        kind = "continuous_resupply"
+    else:
+        source = vessel(game, "source", amount=1600, capacity=1600)
+        kind = "continuous_antimatter_transport"
+    actor.antimatter_component.current_amount = 100
+    target = vessel(game, "destination", amount=0, capacity=150, position=(1900, 0), sector=(1, 0))
+    command = dict(type=kind, unit_ids=(actor.id,), source_id=source.id, target_id=target.id)
+    result = issue(game, command)
+    assert result.accepted, result.errors
+    order = actor.commander_component.current_order
+    for _ in range(180):
+        tick(game, actor)
+        assert order.status is OrderStatus.IN_PROGRESS, order.failure_reason
+        if target.antimatter_component.current_amount:
+            break
+    assert target.antimatter_component.current_amount > 0
+    assert actor.in_hex == target.in_hex
+
+    connect_sol_and_beta(game)
+    remote = ship(game, "remote depot", system="Beta", hull=HullSize.MEDIUM)
+    remote.add_component(AntimatterStorage(remote))
+    remote.antimatter_component.current_amount = 0
+    result = issue(game, dict(command, target_id=remote.id))
+    assert not result.accepted
+    assert result.errors[0].code == "path_unavailable"
+    assert actor.commander_component.current_order is order
 
 
 def select_endpoint(window, picker, field, value):

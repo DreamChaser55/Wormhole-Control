@@ -12,6 +12,7 @@ from game_ai.command_spec import CONTRACT_VERSION
 from game_ai.contracts import Command
 from game_ai.observation import build_observation
 from geometry import Circle, Position, Vector
+from player_controller import PlayerController
 from tests.support.campaigns import campaign
 from tests.support.commands import issue
 from unit_catalog import describe_template, validate_builtin_catalog
@@ -30,7 +31,7 @@ def create(game, key, owner=0):
 def test_catalog_coverage_and_canonical_values():
     from scripts.generate_reference import component_rows
     from unit_components.enums import AbilityType
-    assert len(BUILTINS) == 85
+    assert len(BUILTINS) == 90
     assert validate_builtin_catalog(BUILTINS) == {}
     assert {a.value for a in AbilityType} == {a for t in BUILTINS.values() for a in t['abilities']}
     assert all(any(t[row['key']] for t in BUILTINS.values()) for row in component_rows())
@@ -70,6 +71,23 @@ def test_runtime_equipment_matches_description(key):
     if unit.cloaking_component:
         assert unit.cloaking_component.area_radius == entry['support']['cloaking_device']['cloaking_radius']
         assert unit.cloaking_component.get_antimatter_cost_per_turn() == pytest.approx(entry['support']['cloaking_device']['antimatter_cost_per_turn'])
+
+
+@pytest.mark.parametrize('key,name,standard,screen', [
+    ('ASSAULT_CRUISER', 'Assault Cruiser', ['MASS_DRIVER', 'MASS_DRIVER', 'BEAM', 'MISSILE'], []),
+    ('BATTLESHIP', 'Kinetic Battleship', ['MASS_DRIVER'] * 8, ['MASS_DRIVER'] * 2),
+    ('COMBINED_BATTLESHIP', 'Combined Battleship',
+     ['MASS_DRIVER', 'BEAM', 'MISSILE', 'MASS_DRIVER', 'BEAM', 'MISSILE', 'MASS_DRIVER', 'BEAM'],
+     ['MASS_DRIVER', 'BEAM', 'MISSILE']),
+])
+def test_standard_combat_loadouts(key, name, standard, screen):
+    unit = create(campaign(), key)
+    assert unit.name == name
+    assert [(t.turret_type.name, t.variant.name, t.damage, t.range, t.cooldown)
+            for t in unit.weapons_component.turrets] == (
+        [(kind, 'STANDARD', 20, 400, 3) for kind in standard] +
+        [(kind, 'ANTI_STRIKECRAFT', 4, 300, 1) for kind in screen]
+    )
 
 
 def test_orbital_bastion_aura_matches_catalogue():
@@ -292,6 +310,8 @@ def test_normal_start_builds_economy_escort_and_bomber_carrier():
     commit_campaign(game, prepare_new_campaign(settings_for(game.galaxy)))
     player = game.players[0]
     builder = next(u for u, _ in iter_units(game.galaxy) if u.owner is player and u.constructor_component)
+    harvester, = [u for u, _ in iter_units(game.galaxy) if u.owner is player and u.harvester_component]
+    assert harvester.hyperdrive_component.drive_type.name == 'ADVANCED'
     constructed = {}
     for key in ('CIVILIAN_HABITAT', 'MINING_SHIP_SMALL', 'METAL_REFINERY_STATION',
                 'CRYSTAL_REFINERY_STATION', 'KINETIC_FRIGATE', 'FLEET_CARRIER'):
@@ -354,7 +374,6 @@ def test_general_intelligence_performs_both_roles():
     ('WORMHOLE_DESTABILIZER_STATION', 42.5, 1775, 18, 400, False),
 ])
 def test_destabilizer_designs_build_and_refit(key, hull_used, credits, turns, fuel, mobile):
-    from player_controller import PlayerController
     from refit_validation import evaluate_refit
     from resource_costs import resource_balances
     from unit_orders.base import OrderStatus
@@ -426,6 +445,43 @@ def test_observation_catalog_deduplicates_builders_and_exposes_bomber_choices():
     assert observation['command_catalog']['version'] == CONTRACT_VERSION
 
 
+@pytest.mark.parametrize('controller', [PlayerController.OPENAI, PlayerController.CODEX])
+def test_catalogue_updates_are_visible_and_buildable_for_automated_players(controller):
+    game = campaign()
+    builder = create(game, 'CONSTRUCTOR_MK1')
+    owner = builder.owner
+    owner.controller = controller
+    owner.credits = owner.metal = owner.crystal = 10000
+    catalogue = build_observation(game, owner)['action_catalogs']['construction_templates']
+    entries = {entry['template_name']: entry for entry in catalogue}
+    names = {
+        'ASSAULT_CRUISER': 'Assault Cruiser',
+        'ARTILLERY_CRUISER': 'Ranged Missile Cruiser',
+        'BATTLESHIP': 'Kinetic Battleship',
+        'COMBINED_BATTLESHIP': 'Combined Battleship',
+        'ARTILLERY_FRIGATE': 'Artillery Frigate',
+        'ARTILLERY_BATTERY': 'Artillery Battery',
+        'RANGED_MISSILE_FRIGATE': 'Ranged Missile Frigate',
+        'RANGED_MISSILE_BATTERY': 'Ranged Missile Battery',
+        'LOCAL_ANTIMATTER_HARVESTER': 'Local Antimatter Harvester',
+        'LOCAL_ANTIMATTER_TRANSPORTER': 'Local Antimatter Transporter',
+    }
+    assert {key: entries[key]['name'] for key in names} == names
+
+    key = 'COMBINED_BATTLESHIP'
+    entry = entries[key]
+    assert entry['resource_cost'] == {'credits': 7722, 'metal': 291, 'crystal': 96}
+    result = issue(game, owner, Command('construct', (builder.id,), template_name=key,
+                                       system_name='Sol', hex_coord=(0, 0), position=(200, 100)))
+    assert result.accepted, result.errors
+    assert (owner.credits, owner.metal, owner.crystal) == (2278, 9709, 9904)
+    for _ in range(entry['turns']):
+        builder.constructor_component.update(game.galaxy)
+    built, = [unit for unit in game.galaxy.systems['Sol'].hexes[(0, 0)].units if unit is not builder]
+    assert built.name == 'Combined Battleship'
+    assert built.hull_size is HullSize.HUGE
+
+
 def test_catalog_window_filters_build_dispatch_and_stale_context(pygame_context):
     import pygame
     import pygame_gui
@@ -442,6 +498,10 @@ def test_catalog_window_filters_build_dispatch_and_stale_context(pygame_context)
     window = UnitCatalogWindow(gui, [builder], Position(200, 200), system_name=([builder])[0].in_system, hex_coord=([builder])[0].in_hex)
     try:
         assert [e['template_name'] for e in catalog_entries(UNIT_TEMPLATES, search='counter-intelligence')] == ['INTELLIGENCE_SHIP']
+        missile_support = catalog_entries(UNIT_TEMPLATES, search='ranged missile fire support')
+        assert {entry['name'] for entry in missile_support} == {
+            'Ranged Missile Cruiser', 'Ranged Missile Frigate', 'Ranged Missile Battery',
+        }
         rows = catalog_entries(UNIT_TEMPLATES, affordable=True, budget={'credits': 1000, 'metal': 1000, 'crystal': 500})
         assert rows and all(e['credit_cost'] <= 1000 for e in rows)
         assert not catalog_entries(UNIT_TEMPLATES, affordable=True, budget={'credits': 1000, 'metal': 0, 'crystal': 0})
@@ -553,13 +613,21 @@ def test_catalog_queue_and_build_orders_close_window(construction_catalog):
     from gui.unit_catalog_window import UnitCatalogWindow
     window2 = UnitCatalogWindow(game.gui, builders, Position(200, 200), system_name=(builders)[0].in_system, hex_coord=(builders)[0].in_hex)
     try:
-        window2.show_entry(describe_template('MINELAYER', UNIT_TEMPLATES['MINELAYER']))
+        key = 'LOCAL_ANTIMATTER_TRANSPORTER'
+        window2.search.set_text('local antimatter transport')
+        window2.refresh()
+        label = 'Medium · Local Antimatter Transporter (1745c / 67m / 21x)'
+        window2.show_entry(window2.entries[label])
         press_catalog(window2, window2.build_button)
         assert not window2.window.alive()
         assert len(events) == 2 and events[-1].shift_pressed is False
         for builder in builders:
-            assert builder.commander_component.current_order.parameters['unit_template_name'] == 'MINELAYER'
+            assert builder.commander_component.current_order.parameters['unit_template_name'] == key
             assert not builder.commander_component.orders_queue
+            for _ in range(18):
+                builder.constructor_component.update(game.galaxy)
+        built = [unit for unit in game.galaxy.systems['Sol'].hexes[(0, 0)].units if unit not in builders]
+        assert [unit.name for unit in built] == ['Local Antimatter Transporter'] * 2
     finally:
         window2.kill()
 

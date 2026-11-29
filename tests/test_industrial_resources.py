@@ -17,7 +17,7 @@ from resource_costs import ResourceCost, construction_cost, installation_cost, t
 from save_manager import serialize_game_state, deserialize_game_state
 from tests.support.campaigns import campaign, ship
 from tests.support.commands import issue
-from unit_components.constructor import Constructor, instantiate_component_for_unit
+from unit_components.constructor import Constructor, instantiate_component_for_unit, instantiate_unit_from_template
 from unit_components.mining import MiningComponent, MetalRefineryComponent, CrystalRefineryComponent
 from unit_components.movement import Engines
 from unit_components.strikecraft import StrikecraftBayComponent
@@ -46,7 +46,8 @@ def fund(player, cost):
 @pytest.mark.parametrize('name,expected', [
     ('Small Mining Ship', (1000, 38, 13)), ('Metal Refinery Station', (2060, 5, 0)),
     ('Crystal Refinery Station', (2060, 0, 5)), ('Kinetic Frigate', (1865, 71, 23)),
-    ('Battleship', (7518, 284, 92)), ('Fighter Wing', (260, 11, 4)),
+    ('Kinetic Battleship', (7518, 284, 92)), ('Combined Battleship', (7722, 291, 96)),
+    ('Fighter Wing', (260, 11, 4)),
 ])
 def test_catalogue_prices(name, expected):
     raw = next(t for t in UNIT_TEMPLATES.values() if t['name'] == name)
@@ -114,6 +115,59 @@ def test_exact_payment_and_saved_refund_once_to_original_payer():
     order.cancel()
     assert resource_balances(payer) == cost.to_dict()
     assert resource_balances(new_owner) == before_other
+
+
+def test_renamed_templates_finish_saved_builds_and_preserve_built_artillery(monkeypatch):
+    game = campaign()
+    actor = builder(game)
+    owner = actor.owner
+    old_artillery = dict(UNIT_TEMPLATES['RANGED_MISSILE_FRIGATE'], name='Artillery Frigate')
+    artillery = instantiate_unit_from_template(
+        'ARTILLERY_FRIGATE', owner, 'Sol', (0, 0), Position(500, 0), game.galaxy, game,
+        templates={'ARTILLERY_FRIGATE': old_artillery},
+    )
+    artillery.name = 'Original Missile Frigate'
+
+    paid_key, queued_key = 'BATTLESHIP', 'ARTILLERY_CRUISER'
+    paid_cost, queued_cost = (template_cost(UNIT_TEMPLATES[key]) for key in (paid_key, queued_key))
+    fund(owner, paid_cost + queued_cost)
+    with monkeypatch.context() as old_catalogue:
+        for key, name in ((paid_key, 'Battleship'), (queued_key, 'Artillery Cruiser')):
+            old_catalogue.setitem(UNIT_TEMPLATES, key, dict(UNIT_TEMPLATES[key], name=name))
+        paid = replace(build(actor), template_name=paid_key)
+        queued = replace(build(actor, queue=True), template_name=queued_key)
+        assert issue(game, owner, paid, queued).accepted
+        actor.constructor_component.update(game.galaxy)
+        saved = serialize_game_state(game)
+
+    assert deserialize_game_state(game, saved)
+    artillery = find_unit(game.galaxy, artillery.id)
+    assert artillery.name == 'Original Missile Frigate'
+    main = artillery.weapons_component.turrets[0]
+    assert (main.turret_type.name, main.variant.name, main.range) == ('MISSILE', 'LONG_RANGE', 1200)
+
+    actor = find_unit(game.galaxy, actor.id)
+    constructor = actor.constructor_component
+    commander = actor.commander_component
+    assert constructor.current_construction_target['template_name'] == paid_key
+    assert constructor.construction_progress == 1
+    assert commander.current_order.charged_resources == paid_cost
+    assert [order.parameters['unit_template_name'] for order in commander.orders_queue] == [queued_key]
+    assert resource_balances(actor.owner) == queued_cost.to_dict()
+    for _ in range(constructor.time_to_build - 1):
+        constructor.update(game.galaxy)
+    assert commander.current_order.charged_resources == ResourceCost()
+    assert resource_balances(actor.owner) == queued_cost.to_dict()
+
+    commander.update()
+    assert constructor.current_construction_target['template_name'] == queued_key
+    assert commander.current_order.charged_resources == queued_cost
+    for _ in range(constructor.time_to_build):
+        constructor.update(game.galaxy)
+    assert commander.current_order.charged_resources == ResourceCost()
+    assert resource_balances(actor.owner) == ResourceCost().to_dict()
+    units = game.galaxy.systems['Sol'].hexes[(0, 0)].units
+    assert {'Kinetic Battleship', 'Ranged Missile Cruiser'} <= {unit.name for unit in units}
 
 
 def test_approaching_and_queued_construction_reserve_all_resources():
