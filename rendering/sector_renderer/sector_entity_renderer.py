@@ -27,6 +27,9 @@ from geometry import Position
 from unit_components.enums import MinefieldType
 
 
+_SECTOR_NAME_LABEL_MIN_ZOOM = 1.5
+
+
 class SectorEntityRenderer:
     """Handles rendering of sector entities: Ships, Stations, Strikecraft,
     Minefields, and Inhibition Field overlays.
@@ -187,7 +190,7 @@ class SectorEntityRenderer:
                     dot_x = start_x + dot_i * icon_dot_spacing_px
                     draw_shape(self.screen, 'circle', obj_color, Position(dot_x, dot_base_y), icon_dot_radius_px)
 
-        if self.game.sector_zoom >= 1.5:
+        if self.game.sector_zoom >= _SECTOR_NAME_LABEL_MIN_ZOOM:
             # Draw Unit Name
             bottom_y = icon_bottom
 
@@ -248,7 +251,7 @@ class SectorEntityRenderer:
         return obj_radius_logical
 
     def draw_construction_job(self, job: ConstructionJob, obj_pixel_pos, dynamic_radius: float) -> float:
-        """Draws an active construction site with blueprint scaffolding, progress bar, and label."""
+        """Draws a construction site's marker, progress bar, and zoomed-in label."""
         shape_type = 'square' if job.is_station else 'triangle'
         scale_factor = HULL_BASE_ICON_SCALES.get(job.hull_size, 1.0)
         current_icon_base_size_logical = SECTOR_VIEW_BASE_ICON_SIZE * scale_factor
@@ -310,16 +313,20 @@ class SectorEntityRenderer:
         pygame.draw.rect(self.screen, (80, 80, 80), (bar_x, bar_y, bar_width, bar_height), 1)
 
         # 5. Label
-        viewer = self.game.players[self.game.current_player_index] if (self.game and self.game.players) else None
-        display_label = f"{job.get_display_name(viewer)} ({job.progress}/{job.time_to_build}t)"
-        name_font_size = max(1, int(10 * display_config_for(self.game).text_scale))
-        if name_font_size not in self.parent._font_cache:
-            self.parent._font_cache[name_font_size] = pygame.font.Font(None, name_font_size)
-        name_font = self.parent._font_cache[name_font_size]
-        name_surface = name_font.render(display_label, True, accent_color)
-        name_rect = name_surface.get_rect()
-        name_rect.midtop = (obj_pixel_pos.x, bar_y + bar_height + 3)
-        self.screen.blit(name_surface, name_rect)
+        if self.game.sector_zoom >= _SECTOR_NAME_LABEL_MIN_ZOOM:
+            viewer = (
+                self.game.players[self.game.current_player_index]
+                if self.game and self.game.players else None
+            )
+            display_label = f"{job.get_display_name(viewer)} ({job.progress}/{job.time_to_build}t)"
+            name_font_size = max(1, int(10 * display_config_for(self.game).text_scale))
+            if name_font_size not in self.parent._font_cache:
+                self.parent._font_cache[name_font_size] = pygame.font.Font(None, name_font_size)
+            name_font = self.parent._font_cache[name_font_size]
+            name_surface = name_font.render(display_label, True, accent_color)
+            name_rect = name_surface.get_rect()
+            name_rect.midtop = (obj_pixel_pos.x, bar_y + bar_height + 3)
+            self.screen.blit(name_surface, name_rect)
 
         return obj_radius_logical
 

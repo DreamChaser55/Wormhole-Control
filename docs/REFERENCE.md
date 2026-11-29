@@ -116,7 +116,10 @@ have a grey background, while in-range hexes retain a black background. Newly op
 systems fit the available map area. Unit icons fit inside their hex and leave space
 around solid bodies. Crowded hexes use smaller icons and a **+N** badge for additional
 visible units. A **+** marks additional units when space is too tight for the count.
-**Sector View** shows individual units, weapon ranges, minefields, hyperspace inhibition fields, tactical movement, and a circular-clipped tactical grid. Unit names appear at 1.5× zoom and above.
+**Sector View** shows individual units, weapon ranges, minefields, hyperspace
+inhibition fields, tactical movement, and a circular-clipped tactical grid.
+Unit names and construction site labels appear at 1.5× zoom and above. Site labels
+include the build-turn count, and progress bars are visible at every zoom level.
 All three views have independent zoom and pan controls. Middle-click a system in
 Galaxy View to enter it. Middle-click a hex in System View to inspect its individual
 units in Sector View. Drag with the middle button to pan.

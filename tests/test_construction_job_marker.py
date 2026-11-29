@@ -1,8 +1,9 @@
 """Tests for the visible construction job marker domain, visibility, UI and rendering."""
 import pygame
-from unittest.mock import MagicMock
+import pytest
+from unittest.mock import MagicMock, patch
 from display_config import DisplayConfig
-from constants import HullSize
+from constants import CONSTRUCTOR_RANGE_RING_COLOR, HullSize
 from geometry import Position
 from domain.construction_job import ConstructionJob, get_sector_construction_jobs
 from unit_components.constructor import Constructor
@@ -229,9 +230,10 @@ def test_drawing_utils_wireframe_and_scaffold():
     draw_scaffold_brackets(surface, (255, 200, 50), Position(100, 100), 20)
 
 
-def test_sector_entity_renderer_methods():
-    pygame.init()
-    surface = pygame.Surface((400, 400))
+@pytest.mark.parametrize(("zoom", "show_label"), [(1.49, False), (1.50, True), (1.51, True)])
+def test_sector_construction_job_label_follows_zoom(pygame_context, zoom, show_label):
+    display = DisplayConfig(960, 720, False)
+    surface = pygame.Surface((display.width, display.height), pygame.SRCALPHA)
 
     mock_parent = MagicMock()
     mock_parent.screen = surface
@@ -239,16 +241,33 @@ def test_sector_entity_renderer_methods():
     mock_parent.grid_renderer.coords_to_pixels.side_effect = lambda pos: pos
 
     from rendering.sector_renderer.sector_entity_renderer import SectorEntityRenderer
-    unit, constructor = _create_constructing_unit("Missile Frigate", Position(100, 100), progress=2, time_to_build=8)
-    mock_parent.game = MagicMock(display_config=DisplayConfig(), players=[unit.owner], current_player_index=0)
+    unit, _ = _create_constructing_unit("Missile Frigate", Position(100, 100), progress=2, time_to_build=8)
+    mock_parent.game = MagicMock(
+        display_config=display, players=[unit.owner], current_player_index=0, sector_zoom=zoom,
+    )
     renderer = SectorEntityRenderer(mock_parent)
-
     job = ConstructionJob(unit)
+    dynamic_radius = display.sector_radius * zoom
+    font = MagicMock(wraps=pygame.font.Font(None, 10))
 
-    # Test draw_construction_job
-    radius = renderer.draw_construction_job(job, Position(100, 100), dynamic_radius=500.0)
+    with patch.object(pygame.font, "Font", return_value=font), \
+         patch.object(pygame.draw, "rect", wraps=pygame.draw.rect) as rectangles:
+        radius = renderer.draw_construction_job(job, job.position, dynamic_radius)
     assert radius > 0
 
-    # Test draw_construction_beam
-    renderer.draw_construction_beam(job, dynamic_radius=500.0)
+    if show_label:
+        font.render.assert_called_once_with("Missile Frigate (2/8t)", True, CONSTRUCTOR_RANGE_RING_COLOR)
+    else:
+        font.render.assert_not_called()
+
+    progress_fill = next(
+        (pygame.Rect(call.args[2]) for call in rectangles.call_args_list
+         if call.args[1] == CONSTRUCTOR_RANGE_RING_COLOR),
+        None,
+    )
+    assert progress_fill is not None
+    assert surface.get_at((progress_fill.left + 1, progress_fill.centery))[:3] == CONSTRUCTOR_RANGE_RING_COLOR
+    assert (surface.get_bounding_rect().bottom > progress_fill.bottom) is show_label
+
+    renderer.draw_construction_beam(job, dynamic_radius)
 
