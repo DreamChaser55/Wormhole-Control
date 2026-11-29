@@ -32,7 +32,7 @@ from component_visibility import public_components
 from order_history import history_view
 from turn_briefing import summary_view
 
-OBSERVATION_SCHEMA_VERSION = 61
+OBSERVATION_SCHEMA_VERSION = 62
 COMMAND_HELP = {name: spec.description for name, spec in COMMAND_SPECS.items()}
 
 
@@ -178,6 +178,8 @@ def build_observation(game: Any, player: Any) -> dict[str, Any]:
     economy = recurring_economy(galaxy, player)
     history = history_view(player)
     from .logistics_view import logistics_view
+    homeworld_id = getattr(player, "homeworld_id", None)
+    homeworld = galaxy.get_celestial_body_by_id(homeworld_id) if homeworld_id is not None else None
     return {
         "schema_version": OBSERVATION_SCHEMA_VERSION,
         "turn_number": turn,
@@ -186,6 +188,7 @@ def build_observation(game: Any, player: Any) -> dict[str, Any]:
             "id": int(player.id),
             "name": str(player.name),
             "team_id": int(player.team_id),
+            "home_system_name": homeworld.in_system if homeworld is not None else None,
             "total_population": total_population(galaxy, player),
             "resources": {
                 "credits": _rounded(player.credits),

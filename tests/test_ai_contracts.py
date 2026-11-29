@@ -163,6 +163,12 @@ class TestContracts(unittest.TestCase):
             "construct automatically approaches out-of-range build coordinates",
             "prioritize immediate\nmobilization",
             "Avoid building only light escorts",
+            "Build Antimatter Harvesters early",
+            "active_player.home_system_name",
+            "at least 6 active harvesters at 0.3× and at least 3 at 1.0×",
+            "Above 1.0×, 2 can suffice",
+            "Build Antimatter Transporters",
+            "Antimatter Storage Stations",
             "stays fuel-stalled for more than\n3 turns",
             "Do not record turn-by-turn repeats",
         ):
@@ -407,7 +413,6 @@ class TestMemory(unittest.TestCase):
         from geometry import Position
         from tests.support.campaigns import campaign, ship
         from unit_components.abilities import AbilityComponent
-        from unit_components.cloaking import CloakingDevice
         from unit_components.defenses import Defenses
         from unit_components.enums import AbilityType, TurretType
         from unit_components.repair import RepairComponent

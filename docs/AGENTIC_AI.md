@@ -79,8 +79,9 @@ persistent writes; load reconciliation and selected tactical/deployable checks u
 that mode. Other target checks retain the recording default, as described in the
 [preflight guarantees](#commit-guarantees-and-lifecycle-feedback). The observation includes:
 
-- the active player's economy and total population across owned colonies. Public
-  player records include a `defeated` flag.
+- the active player's home system, economy, and total population across owned
+  colonies. `active_player.home_system_name` comes from the campaign homeworld
+  and is `null` when it cannot be resolved. Public player records include a `defeated` flag.
   `resources.income_breakdown` itemizes credits and passive mineral yields for
   owned colonies, credits for active habitats, and aggregate siphoned credits.
   Each owned colony row reports `moon_bonus_credits`, zero when no bonus applies.
@@ -956,6 +957,12 @@ galaxy-wide caps. Immediate multiplication projects recipient gains and shared
 recipient deadlines before the next command. A queued pulse reserves only its
 caster cost: recipients are determined at execution. Pending pickup, delivery or
 travel never finances an immediate cast.
+
+The built-in prompt prioritizes building an antimatter network early. The home
+star's `harvest_multiplier` sets the initial harvester target. The prompt accounts
+for active routes and pending builds, assigns transporters to stocked sources, and
+places depots at protected sites with recurring demand. Persistent shortages guide
+additions to harvesting or delivery capacity. See the [system instructions](../game_ai/prompts.py).
 
 `give_antimatter` and `take_antimatter` require functional storage, friendly
 endpoints, and normal approach capability. Queued pickup/delivery may depend on

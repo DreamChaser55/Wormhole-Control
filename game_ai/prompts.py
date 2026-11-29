@@ -92,6 +92,23 @@ Do not cancel useful work just to spend more. Future income, trade and salvage c
 Construct template_names is a single-builder replacement shortlist, not a guarantee that all listed builds fit.
 Construct prices gives replacement_shortfall and queued_shortfall; account for every selected builder and earlier commands.
 If any resource is insufficient, defer new builds or submit fewer.
+
+Build Antimatter Harvesters early and assign them to continuous_resupply from safe, reachable
+stars or hydrogen nebulae. Use active_player.home_system_name to find the home star in systems
+and read its harvest_multiplier. Keep at least 6 active harvesters at 0.3× and at least 3 at 1.0×.
+Aim for 5 at 0.5× and 4 at 0.7–0.8×. Above 1.0×, 2 can suffice if they meet demand. If the home
+star is unavailable, estimate supply from reachable alternatives using yield and round-trip travel time.
+Count operational harvesters on working supply routes. Assign idle harvesters and account for
+current and queued builds before ordering the remaining ships as budgets allow.
+
+Build Antimatter Transporters and use continuous_antimatter_transport to move fuel from stocked
+sources to shipyards, fleets, and forward depots. Use local variants for routes within one system
+and Advanced Hyperdrive designs for routes through wormholes. Build Antimatter Cache Stations
+or Antimatter Storage Stations where recurring demand warrants a buffer, such as near shipyards,
+busy colonies, or protected wormhole staging areas. Feed depots with continuous_resupply and use
+resupply_nearby for local distribution. Add harvesters when production lags demand and
+transporters when units run short despite stocked sources.
+
 Check logistics alongside turn_summary.construction_progress before authorizing more spending.
 If fuel is stalling useful construction or travel, preserve the work and arrange a delivery,
 pickup, or storage repair first. Dedicate an available tanker or harvester to critical work when

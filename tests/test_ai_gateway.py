@@ -567,6 +567,34 @@ class TestInformationBoundaryAndGateway(unittest.TestCase):
         self.assertGreater(loaded['capability_details']['colony']['population_cargo'], 0)
         self.assertNotIn('settlement_blocker', loaded['capability_details']['colony'])
 
+    def test_observation_resolves_the_active_players_home_system(self):
+        from constants import PlanetType, StarType
+        from domain.celestials import Planet, Star
+        from tests.support.campaigns import campaign
+
+        game = campaign()
+        player, rival = game.players
+        game.galaxy.systems["Sol"].add_celestial_body(Star("Sol", StarType.G_TYPE))
+        game.galaxy.systems["Beta"].add_celestial_body(Star("Beta", StarType.BROWN_DWARF))
+        for owner, name in ((player, "Beta"), (rival, "Sol")):
+            world = Planet((1, 0), name, PlanetType.TERRAN)
+            world.owner = owner
+            world.population = 20
+            owner.homeworld_id = world.id
+            game.galaxy.systems[name].add_celestial_body(world)
+
+        observation = build_observation(game, player)
+        home_system = observation["active_player"]["home_system_name"]
+        self.assertEqual(home_system, "Beta")
+        system = next(system for system in observation["systems"] if system["name"] == home_system)
+        star = next(body for body in system["notable_bodies"] if body["type"] == "Star")
+        self.assertEqual(star["harvest_multiplier"], 0.3)
+        for public_player in observation["players"]:
+            self.assertNotIn("home_system_name", public_player)
+
+        player.homeworld_id = None
+        self.assertIsNone(build_observation(game, player)["active_player"]["home_system_name"])
+
     def test_hybrid_observation_summarizes_remote_neutral_bodies(self):
         from domain.celestials import Moon, Planet, Star
         from constants import PlanetType, StarType
