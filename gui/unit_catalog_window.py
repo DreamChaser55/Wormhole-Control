@@ -4,11 +4,12 @@ import pygame
 import pygame_gui
 from pygame_gui import elements
 
-from constants import CONSTRUCTION_AM_PER_OWNER_TURN, HullSize
+from constants import HullSize
 from display_config import display_config_for
 from events import ConstructEvent
-from unit_catalog import CATEGORIES, describe_template
-from unit_templates import get_all_templates_for_player
+from unit_catalog import CATEGORIES, describe_template, describe_template_details
+from unit_template_details import DetailRows, TemplateDetails
+from unit_templates import get_all_templates_for_player, get_template
 from resource_costs import ResourceCost, resource_balances
 from game_ai.commands import construction_budget
 
@@ -30,43 +31,25 @@ def catalog_entries(templates, *, search='', category='All roles', hull='All hul
                   key=lambda entry: (entry['category'], entry['credit_cost'], entry['name']))
 
 
-def details_html(entry):
-    def label(value):
-        names = {'intelligence_agents_count': 'Agents', 'has_counter_intelligence': 'Counter-Intelligence',
-                 'cloaking_type': 'Cloak', 'cloaking_radius': 'Area radius', 'max_mining_cargo': 'Cargo capacity',
-                 'hyperdrive': 'Hyperdrive', 'jump_range': 'Jump range (hexes)'}
-        return escape(names.get(value, str(value).replace('_', ' ').title()))
-    def values(data):
-        def display(value):
-            if isinstance(value, bool):
-                return 'Enabled' if value else 'Disabled'
-            if value is None:
-                return 'None'
-            return escape(str(value))
-        return ', '.join(f'{label(k)}: {display(v)}' for k, v in data.items()
-                         if not (k == 'cloaking_radius' and not v))
-    lines = [f"<b>{escape(entry['name'])}</b>", escape(entry['description']),
-             f"Initial unit name: {escape(entry['default_unit_name'])}",
-             f"{label(entry['hull_size'])} {entry['kind']} · {entry['turns']} turns",
-             f"<b>Cost:</b> {ResourceCost.from_dict(entry['resource_cost']).describe()}",
-             f"Builder fuel: {CONSTRUCTION_AM_PER_OWNER_TURN:g} AM per work turn",
-             f"Hull: {entry['hull_used']:.2f}/{entry['hull_capacity']:g} · HP: {entry['hit_points']} · Upkeep: {entry['upkeep']:.2f}",
-             '<b>Movement</b><br>' + values(entry['movement']),
-             f"Fuel capacity: {entry['fuel_capacity']:g}",
-             '<b>Sensors</b><br>' + values(entry['sensors']),
-             '<b>Defenses</b><br>' + values(entry['defenses'])]
-    if entry['weapons']:
-        lines.append('<b>Weapons</b>')
-        for weapon in entry['weapons']:
-            lines.append(f"{label(weapon['type'])} ({label(weapon['variant'])}): "
-                         f"{weapon['damage']:g} damage, {weapon['range']:g} range, {weapon['cooldown']} turns")
-    if entry['abilities']:
-        lines.append('<b>Abilities</b><br>' + ', '.join(label(a) for a in entry['abilities']))
-    if entry['support']:
-        lines.append('<b>Equipment</b>')
-        for name, data in entry['support'].items():
-            lines.append(label(name.removesuffix('_component')) + (': ' + values(data) if data else ''))
-    return '<br><br>'.join(lines)
+def details_html(details: TemplateDetails, construction_context: DetailRows = ()) -> str:
+    intro = f"<b>{escape(details.name)}</b><br>{escape(details.summary)}"
+    if details.roles:
+        intro += f'<br><b>Roles:</b> {escape(", ".join(details.roles))}'
+    parts = [intro]
+    for index, (title, rows) in enumerate(details.sections):
+        if index == 0:
+            rows += construction_context
+        if not rows:
+            continue
+        lines = [f"<b>{escape(title)}</b>"]
+        for label, value in rows:
+            text = escape(value).replace('\n', '<br>')
+            if '\n' in value:
+                lines.append(f"<br><b>{escape(label)}</b><br>{text}")
+            else:
+                lines.append(f"<b>{escape(label)}:</b> {text}")
+        parts.append('<br>'.join(lines))
+    return '<br><br>'.join(parts)
 
 
 class UnitCatalogWindow:
@@ -175,13 +158,11 @@ class UnitCatalogWindow:
 
     def show_entry(self, entry):
         previous_key = self.selected_key
-        self.selected_key = entry['template_name'] if entry else None
+        raw = get_template(entry['template_name'], self.player) if entry else None
+        self.selected_key = entry['template_name'] if raw is not None else None
         self.build_button.disable()
         self.queue_button.disable()
         self.price_label.set_text('Select a design')
-        html = details_html(entry) if entry else 'Select a design to inspect its equipment.'
-        from location_validation import format_location
-        html = f"<b>Construction site:</b> {escape(format_location(self.system_name, self.hex_coord, self.position))}<br><br>" + html
         # SelectionList has no public selection setter; restore its item state after a rebuild.
         for item in self.list.item_list:
             selected = self.entries[item['text']]['template_name'] == self.selected_key
@@ -189,7 +170,8 @@ class UnitCatalogWindow:
             button = item['button_element']
             if button is not None:
                 button.select() if selected else button.unselect()
-        if entry:
+        if raw is not None:
+            context = []
             from titan_acquisition import construction_blocker
             titan_build_block = construction_blocker(self.game, self.player, self.units, queue=False) if entry["hull_size"] == "TITAN" and self.valid_context() else None
             titan_queue_block = construction_blocker(self.game, self.player, self.units, queue=True) if entry["hull_size"] == "TITAN" and self.valid_context() else None
@@ -206,17 +188,21 @@ class UnitCatalogWindow:
                 if affordable and not titan_build_block:
                     self.build_button.enable()
             if titan_build_block:
-                html += "<br><b>Build unavailable:</b> Titan limit reached."
+                context.append(('Build unavailable', 'Titan limit reached.'))
             elif not affordable:
-                html += f"<br><b>Build requires:</b> {cost.shortfall(build_budget).describe()} more."
+                context.append(('Build requires', f'{cost.shortfall(build_budget).describe()} more.'))
             if titan_queue_block:
-                html += "<br><b>Queue unavailable:</b> Titan limit reached."
+                context.append(('Queue unavailable', 'Titan limit reached.'))
             elif not cost.affordable(queue_budget):
-                html += f"<br><b>Queue requires:</b> {cost.shortfall(queue_budget).describe()} more after reservations."
+                context.append(('Queue requires', f'{cost.shortfall(queue_budget).describe()} more after reservations.'))
+            html = details_html(describe_template_details(self.selected_key, raw), tuple(context))
+        else:
+            html = 'Select a design to inspect its equipment.'
         if html != self._details_html:
-            scroll = self.details.scroll_bar.start_percentage if self.details.scroll_bar else 0
+            scroll = (self.details.scroll_bar.start_percentage
+                      if previous_key == self.selected_key and self.details.scroll_bar else 0)
             self.details.set_text(html)
-            if previous_key == self.selected_key and self.details.scroll_bar:
+            if self.details.scroll_bar:
                 self.details.scroll_bar.set_scroll_from_start_percentage(scroll)
             self._details_html = html
 

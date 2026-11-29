@@ -1,6 +1,7 @@
 """Pure catalog descriptions shared by players, controllers and reference tables."""
 from custom_unit_templates import template_from_dict, template_to_dict
 from unit_naming import initial_unit_name, normalize_unit_name
+from unit_template_details import TemplateDetails, build_template_details
 from resource_costs import design_resources
 from constants import (
     DEFAULT_ANTIMATTER_HARVEST_RATE, DEFAULT_SENSOR_SHORT_RANGE, REPAIR_AM_PER_HP, CONSTRUCTION_AM_PER_OWNER_TURN,
@@ -18,12 +19,27 @@ def wing_template_names():
                   if template.get('hull_size') in (HullSize.STRIKECRAFT_WING, 'STRIKECRAFT_WING'))
 
 
-def describe_template(key, raw):
+def _normalized_template(key, raw):
     source = dict(raw)
     if hasattr(source.get('hull_size'), 'name'):
         source['hull_size'] = source['hull_size'].name
     design = template_from_dict(key, source)
-    data = template_to_dict(design)
+    return design, template_to_dict(design)
+
+
+def describe_template(key, raw):
+    """Return the shared catalogue entry used by the AI and reference."""
+    design, data = _normalized_template(key, raw)
+    return _catalog_entry(key, raw, design, data)
+
+
+def describe_template_details(key, raw) -> TemplateDetails:
+    """Return the player-facing summary and build specifications for one design."""
+    design, data = _normalized_template(key, raw)
+    return build_template_details(_catalog_entry(key, raw, design, data), raw, data)
+
+
+def _catalog_entry(key, raw, design, data):
     kind = ('wing' if design.hull_size.name == 'STRIKECRAFT_WING' else
             'ship' if data['has_engine'] or data['has_hyperdrive'] else 'station')
     weapons = []
@@ -79,7 +95,7 @@ def describe_template(key, raw):
         support['antimatter_harvester'] = {'harvest_rate': raw.get('antimatter_harvest_rate', DEFAULT_ANTIMATTER_HARVEST_RATE)}
     return {
         'template_name': key, 'name': data['name'], 'category': raw.get('category', 'Custom'),
-        'default_unit_name': initial_unit_name(dict(source, name=data['name'])),
+        'default_unit_name': initial_unit_name(dict(raw, name=data['name'])),
         'roles': raw.get('roles', list(support) or [kind]),
         'description': raw.get('description', 'Player design.' if raw.get('is_custom') else 'Testing design.'),
         'kind': kind, 'hull_size': design.hull_size.name,

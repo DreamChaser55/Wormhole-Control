@@ -402,6 +402,13 @@ def test_picker_starts_unselected_and_applies_presets_without_affordability_gate
     window.process_event(pygame.event.Event(pygame_gui.UI_SELECTION_LIST_NEW_SELECTION, ui_element=window.list, text=label))
     assert window.select_button.is_enabled
     assert '292.5' in window._details_html and '0.3' in window._details_html
+    html = window.details.html_text
+    assert html.startswith('<b>Long Range Bomber Wing</b><br>')
+    assert '<br><b>Roles:</b> long-range bomber strike<br><br><b>Hull and construction</b>' in html
+    assert '<b>Strikecraft Wing:</b>' not in html
+    for default in ('<b>Upkeep:</b>', '<b>Hyperdrive:</b>', '<b>Antimatter Storage:</b>', 'Long range 0 hexes'):
+        assert default not in html
+    assert html.index('Build price') < html.index('Production requires') < html.index('Movement, fuel and sensors')
     window.process_event(pygame.event.Event(pygame_gui.UI_BUTTON_PRESSED, ui_element=window.select_button))
     assert not window.window.alive() and bay.slots[0]['production_template_name'] == 'LONG_RANGE_BOMBER_WING'
     assert bay.slots[0]['turret_type_override'] is None and bay.slots[0]['defense_type_override'] is None
@@ -428,6 +435,28 @@ def apply_picker(window):
     import pygame_gui
     window.process_event(pygame.event.Event(pygame_gui.UI_BUTTON_PRESSED,
                                            ui_element=window.select_button))
+
+
+def test_picker_preserves_scroll_on_preview_refresh_and_resets_on_new_design(picker):
+    game, carrier, _, window = picker
+    width, height = window.details.rect.size
+    window.details.set_dimensions((width, height // 2))
+    choose_design(window, 'LONG_RANGE_BOMBER_WING')
+    scroll = (1 - window.details.scroll_bar.visible_percentage) / 3
+    window.details.scroll_bar.set_scroll_from_start_percentage(scroll)
+    game.gui.manager.update(.1)
+    scroll = window.details.scroll_bar.start_percentage
+    assert scroll > 0
+
+    carrier.owner.credits = 0
+    window.update()
+    game.gui.manager.update(.1)
+    assert 'Production requires' in window.details.html_text
+    assert window.details.scroll_bar.start_percentage == pytest.approx(scroll)
+    choose_design(window, 'FIGHTER_WING')
+    game.gui.manager.update(.1)
+    assert window.details.html_text.startswith('<b>Fighter Wing</b><br>')
+    assert window.details.scroll_bar.start_percentage == 0
 
 
 @pytest.mark.parametrize('reason', ['cancel', 'escape', 'close'])
@@ -467,7 +496,7 @@ def test_picker_restores_existing_command_configuration(picker):
         assert reopened.turret_dropdown.selected_option[0] == 'Beam'
         assert reopened.defense_dropdown.selected_option[0] == 'Armor'
         assert 'Beam (Long Range)' in reopened._details_html
-        assert 'Armor: 0.3' in reopened._details_html
+        assert 'Armor 0.3' in reopened._details_html
         apply_picker(reopened)
         assert not reopened.window.alive()
         assert bay.slots[0]['turret_type_override'] == 'beam' and bay.slots[0]['defense_type_override'] == 'armor'
@@ -493,8 +522,8 @@ def test_picker_preview_and_production_match_after_switching_design(picker, turr
     assert (bay.to_state(), carrier.owner.credits) == before
     assert window.turret_type_override == turret and window.defense_type_override == defense
     preview = window._details_html
-    assert '292.5 range, 9 turns' in preview
-    assert '260 credits' in preview and '2 turns' in preview and 'Hull: 7.00/7' in preview
+    assert 'Range 292.5 units' in preview and 'Cooldown 9 owner turns' in preview
+    assert '260 credits' in preview and '2 owner turns' in preview and '7.00/7 hull used' in preview
     apply_picker(window)
     assert not window.window.alive()
     assert bay.slots[0]['turret_type_override'] == turret and bay.slots[0]['defense_type_override'] == defense
@@ -509,7 +538,7 @@ def test_picker_preview_and_production_match_after_switching_design(picker, turr
         assert weapon.range == 292.5 and weapon.cooldown == 9
     for field in DEFENSE_TYPES:
         strength = getattr(wing.get_component(Defenses), field)
-        assert f"{field.replace('_', ' ').title()}: {strength}" in preview
+        assert f"{field.replace('_', ' ').title()} {strength:g}" in preview
     assert UNIT_TEMPLATES == templates
 
 

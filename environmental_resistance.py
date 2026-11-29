@@ -107,9 +107,11 @@ def details(kind):
             'clock': 'before_environmental_hazards_each_owner_turn'}
 
 
-def description(kind):
+def description(kind, *, include_cost_and_requirements=True):
     spec = SPECS[kind]
     hazards = ', '.join(h.replace('_', ' ') for h in spec.hazards)
-    return (f'Reduces {hazards} hazards by {spec.reduction:.0%} for this unit while enabled. '
-            f'Costs {spec.upkeep:g} AM each owner turn, including safe space. '
-            'Requires functional Abilities and Antimatter Storage. Protection does not change terrain access, sensors or movement.')
+    text = f'Reduces {hazards} hazards by {spec.reduction:.0%} for this unit while enabled.'
+    if include_cost_and_requirements:
+        text += (f' Costs {spec.upkeep:g} AM each owner turn, including safe space.'
+                 ' Requires functional Abilities and Antimatter Storage.')
+    return text + ' Protection does not change terrain access, sensors or movement.'

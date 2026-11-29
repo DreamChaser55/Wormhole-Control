@@ -581,14 +581,19 @@ Constructors can build ordinary ships and stations from the catalogue below.
 Select a Constructor, right-click a location, and choose **Construct...**. Each
 row shows the design's hull size, name and price in credits, metal and crystal.
 Search by name, role or ability and filter by category, hull, unit kind or price.
-Details show equipment, effective weapon ranges, fuel, abilities, costs and upkeep.
+Select a design to read its summary and any role tags, then scroll through its
+hull and construction costs, movement, fuel, sensors, weapons, defenses, support
+equipment and abilities.
+The specifications show installed components, their hull usage and settings, and
+the effects, requirements and costs of equipped abilities.
 
 **Build** replaces current orders and closes the catalogue. **Queue after existing
 orders** appends one build per selected builder and also closes the catalogue. These
 buttons work independently of Shift. Queued builds reserve resources and pay when
 they start; idle builders start immediately. Multiple builders show their combined
-credit, metal and crystal price. The details panel shows shortages after existing
-reservations and refunds from work replaced by Build.
+credit, metal and crystal price. The window title shows the construction site.
+The details panel shows any Build or Queue restrictions with the price, accounting
+for existing reservations and refunds from work replaced by Build.
 
 Wings are produced in Strikecraft Bays aboard mobile carriers and strikecraft
 stations and are not listed in the Constructor catalogue. Each bay slot has its
@@ -602,9 +607,10 @@ The bay sidebar groups each wing, its condition, production and available
 actions under its slot. Bay-wide launch and production controls sit above
 the slots.
 
-The picker shows combat role, speed, effective weapons, fractional defenses, hull
-use, price and duration. Turret choices are Mass Driver, Beam or Missile; defense
-choices are Armor, Shields or Point Defense. **Template Default** restores that
+The picker shows each wing's summary and the same grouped specifications, including
+its combat role, effective weapon ranges and fractional defenses. Turret choices
+are Mass Driver, Beam or Missile. Defense choices are Armor, Shields or Point
+Defense. **Template Default** restores that
 part of the design's presets. Turret overrides affect every turret; defense overrides
 pool total strength into one type. Statistics, variants, role, hull use, costs and
 build duration are preserved. The equipment preview updates immediately.
@@ -671,96 +677,96 @@ report mandatory returns and endurance losses.
 <!-- BEGIN GENERATED: unit-catalog -->
 | Design | Category | Hull / kind | Hull used | Credits | Metal | Crystal | Turns | Upkeep | Role and operation |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Bomber Wing | Carriers | STRIKECRAFT_WING wing | 6.97/7 | 259 | 11 | 4 | 2 | 0.00 | Close-range bomber wing for sustained attacks on ships and stations; eligible for carrier Attack Run. Built and replenished in a strikecraft bay; requires a carrier for transport between sectors. |
-| Interceptor Wing | Carriers | STRIKECRAFT_WING wing | 6.97/7 | 259 | 11 | 4 | 2 | 0.00 | Fast fighter wing trading firepower and protection for interception speed. Built and replenished in a strikecraft bay; requires a carrier for transport between sectors. |
-| Recon Wing | Carriers | STRIKECRAFT_WING wing | 6.97/7 | 259 | 11 | 4 | 2 | 0.00 | High-speed reconnaissance fighter wing with extended tactical sensors for scouting sectors and screening friendly carriers. Built and replenished in a strikecraft bay; requires a carrier for transport between sectors. |
-| Fighter Wing | Carriers | STRIKECRAFT_WING wing | 7.00/7 | 260 | 11 | 4 | 2 | 0.00 | Balanced fighter wing for intercepting enemy strikecraft. Built and replenished in a strikecraft bay; requires a carrier for transport between sectors. |
-| Long Range Bomber Wing | Carriers | STRIKECRAFT_WING wing | 7.00/7 | 260 | 11 | 4 | 2 | 0.00 | Lightly protected bomber wing with 292.5 effective weapon range and a nine-turn cooldown; eligible for carrier Attack Run. Built and replenished in a strikecraft bay; requires a carrier for transport between sectors. |
-| Light Strikecraft Station | Carriers | MEDIUM station | 27.70/50 | 1331 | 53 | 14 | 16 | 0.28 | Low-cost stationary two-wing base. Builds and replenishes strikecraft wings; select production separately for each slot. |
-| Medium Strikecraft Station | Carriers | MEDIUM station | 47.70/50 | 1931 | 73 | 24 | 20 | 0.48 | Economical stationary four-wing base for local-sector defense. Builds and replenishes strikecraft wings; select production separately for each slot. |
-| Escort Carrier | Carriers | MEDIUM ship | 49.30/50 | 1979 | 75 | 25 | 20 | 0.49 | Designed for light carrier. Inter-system travel. Select a built-in strikecraft wing design using the production picker. |
-| Large Strikecraft Station | Carriers | LARGE station | 87.20/100 | 3616 | 138 | 44 | 28 | 0.87 | Large stationary eight-wing base for local-sector defense. Builds and replenishes strikecraft wings; select production separately for each slot. |
-| Fleet Carrier | Carriers | HUGE ship | 166.60/200 | 6998 | 267 | 84 | 37 | 1.67 | Designed for carrier command. Inter-system travel. Select a built-in strikecraft wing design using the production picker. |
-| Patrol Cutter | Combat | TINY ship | 9.88/10 | 396 | 15 | 5 | 6 | 0.10 | Designed for local patrol. Local-sector operations; Tiny craft can travel aboard a hangar transport. |
-| Missile Platform | Combat | SMALL station | 12.40/25 | 622 | 25 | 7 | 9 | 0.12 | Designed for local missile defense. Stationary installation. |
-| Kinetic Emplacement | Combat | SMALL station | 19.93/25 | 848 | 33 | 10 | 11 | 0.20 | Compact armored defense station with an extended-range mass driver. |
-| System Defense Craft | Combat | SMALL ship | 23.20/25 | 946 | 36 | 12 | 12 | 0.23 | Affordable armed defense craft for single-system policing and convoy protection. Basic Hyperdrive allows intra-system travel only. |
-| Interceptor | Combat | SMALL ship | 24.20/25 | 976 | 37 | 13 | 12 | 0.24 | Designed for strikecraft interception. Inter-system travel. |
-| Patrol Escort | Combat | MEDIUM ship | 33.00/50 | 1490 | 58 | 17 | 17 | 0.33 | Economical armed escort for patrol and convoy protection. Inter-system travel. |
-| Beam Redoubt | Combat | MEDIUM station | 40.82/50 | 1725 | 66 | 21 | 18 | 0.41 | Shielded defensive station with a beam battery and a long-range lance. |
-| Beam Frigate | Combat | MEDIUM ship | 45.00/50 | 1850 | 70 | 23 | 19 | 0.45 | Designed for beam combat. Inter-system travel. |
-| Missile Frigate | Combat | MEDIUM ship | 45.00/50 | 1850 | 70 | 23 | 19 | 0.45 | Designed for missile combat. Inter-system travel. |
-| Kinetic Frigate | Combat | MEDIUM ship | 45.50/50 | 1865 | 71 | 23 | 19 | 0.46 | Designed for kinetic combat. Inter-system travel. |
-| Hazard Escort | Combat | MEDIUM ship | 48.00/50 | 1940 | 73 | 24 | 20 | 0.48 | Hazard Shielding reduces hull damage from plasma storms, black holes, pulsars and debris by 75% while enabled. Costs 2 AM each owner turn and requires functional Abilities and Antimatter Storage. Inter-system travel. Protection starts disabled. |
-| Siege Frigate | Combat | MEDIUM ship | 48.00/50 | 1940 | 73 | 24 | 20 | 0.48 | Dedicated planetary bombardment ship. Inter-system travel. |
-| Troop Transport | Combat | MEDIUM ship | 48.00/50 | 1940 | 73 | 24 | 20 | 0.48 | Dedicated planetary invasion ship. Inter-system travel. |
-| Artillery Frigate | Combat | MEDIUM ship | 49.02/50 | 1971 | 75 | 25 | 20 | 0.49 | Long-range mass driver frigate for mobile fire support. Inter-system travel. |
-| Ranged Missile Frigate | Combat | MEDIUM ship | 49.02/50 | 1971 | 75 | 25 | 20 | 0.49 | Long-range missile frigate for mobile fire support. Inter-system travel. |
-| Flak Escort | Combat | MEDIUM ship | 49.80/50 | 1994 | 75 | 25 | 20 | 0.50 | Designed for fleet air defense. Inter-system travel. |
-| Artillery Battery | Combat | MEDIUM station | 49.92/50 | 1998 | 75 | 25 | 20 | 0.50 | Fortified long-range mass driver platform for perimeter and chokepoint defense. Stationary installation. |
-| Ranged Missile Battery | Combat | MEDIUM station | 49.92/50 | 1998 | 75 | 25 | 20 | 0.50 | Fortified long-range missile platform for perimeter and chokepoint defense. Stationary installation. |
-| Flak Battery | Combat | MEDIUM station | 50.00/50 | 2000 | 75 | 25 | 20 | 0.50 | Designed for stationary air defense. Stationary installation. |
-| Interdiction Station | Combat | MEDIUM station | 50.00/50 | 2000 | 75 | 25 | 20 | 0.50 | Lightly armed hyperspace interdiction specialist with a 900-radius field for 9 AM per owner turn. Stationary installation. Activate clear of natural or artificial inhibition zones and sector boundaries. Use escorts and fuel deliveries for sustained interdiction; the field also blocks friendly ships. |
-| Assault Cruiser | Combat | LARGE ship | 90.17/100 | 3705 | 141 | 46 | 29 | 0.90 | Standard-range mass drivers, a beam and a missile for direct assault. Inter-system travel. |
-| Lance Cruiser | Combat | LARGE ship | 90.24/100 | 3707 | 141 | 46 | 29 | 0.90 | Dedicated beam sniper cruiser with long-range energy lances. Inter-system travel. |
-| Railgun Cruiser | Combat | LARGE ship | 90.24/100 | 3707 | 141 | 46 | 29 | 0.90 | Dedicated kinetic sniper cruiser with long-range railguns. Inter-system travel. |
-| Ranged Missile Cruiser | Combat | LARGE ship | 90.24/100 | 3707 | 141 | 46 | 29 | 0.90 | Long-range missiles provide fleet fire support. Inter-system travel. |
-| Orbital Bastion | Combat | LARGE station | 95.50/100 | 3865 | 146 | 48 | 29 | 0.96 | Designed for colony defense. Stationary installation. Requires a friendly or allied colony and an available colony support slot. |
-| Kinetic Battleship | Combat | HUGE ship | 183.93/200 | 7518 | 284 | 92 | 38 | 1.84 | Fleet anchor with standard-range mass drivers and a kinetic anti-strikecraft screen. Inter-system travel. |
-| Siege Dreadnought | Combat | HUGE ship | 185.49/200 | 7565 | 286 | 93 | 39 | 1.85 | Dedicated planetary bombardment with a Siege Battery and long-range fleet weapons. Inter-system travel. |
-| Combined Battleship | Combat | HUGE ship | 190.73/200 | 7722 | 291 | 96 | 39 | 1.91 | Fleet anchor with standard-range mass drivers, beams and missiles. Each weapon type also has an anti-strikecraft mount. Inter-system travel. |
-| Interdiction Fortress | Combat | HUGE station | 194.40/200 | 7832 | 295 | 98 | 39 | 1.94 | Fortified stationary jump denial with a 2000-radius field for 20 AM per owner turn. Deploy in clear sectors away from natural inhibition zones and sector boundaries. Support with escorts and fuel deliveries; the field also blocks friendly ships. |
-| Artillery Dreadnought | Combat | HUGE ship | 194.93/200 | 7848 | 295 | 98 | 39 | 1.95 | Dedicated long-range fleet bombardment dreadnought featuring tri-weapon artillery batteries. Inter-system travel. |
-| Titan Citadel | Combat | TITAN station | 700.40/800 | 41012 | 1101 | 351 | 113 | 120.04 | Unique strategic station with a Titan Core, heavy battery, repair base, and 1500-radius inhibition field for 15 AM per owner turn. Deploy clear of natural inhibition zones and sector boundaries. Support with escorts and fuel deliveries for its field and abilities; inhibition also blocks friendly ships. |
-| Titan Flagship | Combat | TITAN ship | 744.80/800 | 42344 | 1145 | 373 | 116 | 124.48 | Unique strategic flagship with a Titan Core, heavy battery, extended sensors, and fleet support. |
-| Mining Drone | Economy | TINY ship | 9.78/10 | 393 | 15 | 5 | 6 | 0.10 | Designed for transportable mining. Local-sector operations; Tiny craft can travel aboard a hangar transport. Mine metal asteroids or comets and unload at the matching refinery. |
-| Civilian Habitat | Economy | SMALL station | 24.00/25 | 970 | 37 | 12 | 12 | 0.24 | Adds 12 credits per owner turn when supported by a populated colony you own in the same sector. An active habitat is also a trade destination. |
-| Small Mining Ship | Economy | SMALL ship | 25.00/25 | 1000 | 38 | 13 | 12 | 0.25 | Designed for local mining. Intra-system travel only. Mine metal asteroids or comets and unload at the matching refinery. |
-| Colonizer | Economy | MEDIUM ship | 36.12/50 | 1584 | 62 | 19 | 17 | 0.36 | Designed for colonization. Inter-system travel. |
-| Trade Freighter | Economy | MEDIUM ship | 37.00/50 | 1610 | 62 | 19 | 17 | 0.37 | Designed for local trade. Intra-system travel only. Needs active habitats in different sectors. |
-| Blockade Runner | Economy | MEDIUM ship | 49.00/50 | 1970 | 74 | 25 | 20 | 0.49 | Designed for covert inter-system trade. Inter-system travel. Needs active habitats in different sectors. |
-| Expedition Miner | Economy | MEDIUM ship | 49.00/50 | 1970 | 74 | 25 | 20 | 0.49 | Designed for expedition mining. Inter-system travel. Mine metal asteroids or comets and unload at the matching refinery. |
-| Crystal Refinery Station | Economy | MEDIUM station | 32.00/50 | 2060 | 0 | 5 | 16 | 0.32 | Designed for crystal refining. Stationary installation. |
-| Metal Refinery Station | Economy | MEDIUM station | 32.00/50 | 2060 | 5 | 0 | 16 | 0.32 | Designed for metal refining. Stationary installation. |
-| Industrial Hub | Economy | LARGE station | 92.99/100 | 4990 | 108 | 32 | 29 | 0.93 | Designed for industrial support. Stationary installation. |
-| Shipyard | Logistics | SMALL station | 20.00/25 | 850 | 33 | 10 | 11 | 0.20 | Designed for stationary construction. Stationary installation. |
-| Small Repair Ship | Logistics | SMALL ship | 23.94/25 | 968 | 37 | 12 | 12 | 0.24 | Designed for local repair. Intra-system travel only. |
-| Local Constructor | Logistics | SMALL ship | 24.88/25 | 996 | 38 | 13 | 12 | 0.25 | Low-cost mobile constructor for outposts and refits. Basic Hyperdrive permits travel within one system. |
-| Antimatter Cache Station | Logistics | SMALL station | 25.00/25 | 1000 | 38 | 13 | 12 | 0.25 | Small stationary fuel reserve with 460 AM storage. Accept deliveries and supply local friendly ships through Give Antimatter or Take Antimatter. |
-| Constructor | Logistics | MEDIUM ship | 36.50/50 | 1595 | 62 | 19 | 17 | 0.36 | Designed for mobile construction and refitting. Inter-system travel. |
-| Local Antimatter Harvester | Logistics | MEDIUM ship | 41.50/50 | 1745 | 67 | 21 | 18 | 0.42 | Collect fuel near stars or inside hydrogen nebulae. Basic Hyperdrive supports intra-system travel. |
-| Local Antimatter Transporter | Logistics | MEDIUM ship | 41.50/50 | 1745 | 67 | 21 | 18 | 0.42 | Basic Hyperdrive supports intra-system depot shuttles. Take Antimatter loads from friendly units. Continuous Antimatter Transport reserves fuel for the return trip. |
-| Small Repair Station | Logistics | MEDIUM station | 41.99/50 | 1760 | 67 | 21 | 18 | 0.42 | Designed for stationary repair. Stationary installation. |
-| Wormhole Destabilizer Station | Logistics | MEDIUM station | 42.50/50 | 1775 | 68 | 22 | 18 | 0.42 | Maintain one wormhole within 500 units for 5 AM per owner turn. Reduces stability by 30 points for every faction in both directions. Powered stabilizers restore natural stability. Fuel shortages wait for resupply. |
-| Wormhole Stabilizer Station | Logistics | MEDIUM station | 42.50/50 | 1775 | 68 | 22 | 18 | 0.42 | Maintain one wormhole within 500 units for 5 AM per owner turn. An uncontested stabilizer makes both directions safe for everyone. Powered destabilizers restore natural stability. Fuel shortages wait for resupply. |
-| Fuel Depot | Logistics | MEDIUM station | 43.00/50 | 1790 | 68 | 22 | 19 | 0.43 | Designed for stationary fuel collection. Stationary installation. Harvest near stars or inside hydrogen nebulae. |
-| Wormhole Destabilizer Tender | Logistics | MEDIUM ship | 43.00/50 | 1790 | 68 | 22 | 19 | 0.43 | Maintain one wormhole within 500 units for 5 AM per owner turn. Reduces stability by 30 points for every faction in both directions. Powered stabilizers restore natural stability. Fuel shortages wait for resupply. |
-| Wormhole Stabilizer Tender | Logistics | MEDIUM ship | 43.00/50 | 1790 | 68 | 22 | 19 | 0.43 | Maintain one wormhole within 500 units for 5 AM per owner turn. An uncontested stabilizer makes both directions safe for everyone. Powered destabilizers restore natural stability. Fuel shortages wait for resupply. |
-| Antimatter Harvester | Logistics | MEDIUM ship | 48.25/50 | 1948 | 74 | 25 | 20 | 0.48 | Designed for fuel collection. Inter-system travel. Harvest near stars or inside hydrogen nebulae. |
-| Antimatter Transporter | Logistics | MEDIUM ship | 49.00/50 | 1970 | 74 | 25 | 20 | 0.49 | Dedicated antimatter transport. Inter-system travel. Take Antimatter loads from friendly units; Continuous Antimatter Transport repeats deliveries with an automatic return reserve. |
-| Pulsar Harvester | Logistics | LARGE ship | 70.25/100 | 3108 | 121 | 36 | 26 | 0.70 | Pulsar harvesting specialist. Hazard Shielding reduces hull damage from pulsars, plasma storms, black holes and debris by 75% for 2 AM per owner turn while enabled. Inter-system travel. |
-| Utility Transport | Logistics | LARGE ship | 76.50/100 | 3295 | 127 | 39 | 26 | 0.77 | Designed for Tiny vessel transport. Inter-system travel. Hangar accepts Tiny vessels, not strikecraft wings. |
-| Fleet Repair Ship | Logistics | LARGE ship | 87.99/100 | 3640 | 138 | 44 | 28 | 0.88 | Designed for fleet repair. Inter-system travel. |
-| Nebula Tender | Logistics | LARGE ship | 88.75/100 | 3662 | 139 | 45 | 28 | 0.89 | Fuel and nebula support ship with Nebula Catalyst. Antimatter Containment reduces magnetic-storm and dust-nebula fuel drain. |
-| Heavy Shipyard | Logistics | LARGE station | 89.69/100 | 3691 | 140 | 45 | 28 | 0.90 | Designed for construction and repair base. Stationary installation. Hangar accepts Tiny vessels, not strikecraft wings. Support facilities do not accelerate construction. |
-| Antimatter Storage Station | Logistics | LARGE station | 90.00/100 | 3700 | 140 | 45 | 29 | 0.90 | Stationary bulk antimatter reservoir. Accept deliveries and supply friendly ships through Give Antimatter or receiver-issued Take Antimatter. |
-| Fleet Tanker | Logistics | LARGE ship | 100.00/100 | 4000 | 150 | 50 | 30 | 1.00 | Fleet resupply ship with 775 AM storage. Inter-system travel. Harvest near stars or inside hydrogen nebulae. |
-| Sensor Outpost | Reconnaissance | SMALL station | 22.20/25 | 916 | 35 | 12 | 11 | 0.22 | Small stationary outpost with three-hex radar. The Medium Sensor Station covers six hexes. |
-| Scout | Reconnaissance | SMALL ship | 24.40/25 | 982 | 37 | 13 | 12 | 0.24 | Designed for exploration. Inter-system travel. |
-| System Surveyor | Reconnaissance | SMALL ship | 24.68/25 | 990 | 38 | 13 | 12 | 0.25 | Small sensor ship for scouting a single system with Basic Hyperdrive. |
-| Radiation Surveyor | Reconnaissance | MEDIUM ship | 42.25/50 | 1768 | 68 | 22 | 18 | 0.42 | Reduces radiation hazards by 75% for this unit while enabled. Costs 1 AM each owner turn, including safe space. Requires functional Abilities and Antimatter Storage. Protection does not change terrain access, sensors or movement. Inter-system travel. Protection starts disabled. |
-| Deep Survey Ship | Reconnaissance | MEDIUM ship | 43.65/50 | 1810 | 69 | 22 | 19 | 0.44 | Medium long-range sensor ship with Advanced Hyperdrive and four-hex radar. |
-| Sensor Station | Reconnaissance | MEDIUM station | 46.00/50 | 1880 | 71 | 23 | 19 | 0.46 | Designed for long-range reconnaissance. Stationary installation. |
-| Covert Intelligence Ship | Special Operations | MEDIUM ship | 48.00/50 | 1940 | 73 | 24 | 20 | 0.48 | Externally identical to the Patrol Escort, with two hidden intelligence agents. Constructed under the cover name â€˜Patrol Escortâ€™. After construction, you may rename it to another generic warship name; avoid names that reveal its intelligence role. Inter-system travel. |
-| Minelayer | Special Operations | MEDIUM ship | 49.50/50 | 1985 | 75 | 25 | 20 | 0.49 | Designed for mine deployment. Inter-system travel. |
-| Interdiction Frigate | Special Operations | MEDIUM ship | 50.00/50 | 2000 | 75 | 25 | 20 | 0.50 | Lightly armed hyperspace interdiction specialist with a 600-radius field for 6 AM per owner turn. Inter-system travel; deactivate before jumping. Activate clear of natural or artificial inhibition zones and sector boundaries. Use escorts and fuel deliveries for sustained interdiction; the field also blocks friendly ships. |
-| Intelligence Ship | Special Operations | LARGE ship | 75.00/100 | 3250 | 125 | 38 | 26 | 0.75 | Designed for espionage and counter-intelligence. Inter-system travel. |
-| Boarding Cruiser | Special Operations | LARGE ship | 82.00/100 | 3460 | 132 | 41 | 27 | 0.82 | Designed for boarding and capture. Inter-system travel. |
-| Minesweeper | Special Operations | LARGE ship | 87.80/100 | 3634 | 138 | 44 | 28 | 0.88 | Designed for mine detection and clearance. Inter-system travel. |
-| Command Cruiser | Special Operations | LARGE ship | 88.00/100 | 3640 | 138 | 44 | 28 | 0.88 | Designed for target designation and protection. Inter-system travel. |
-| Raider | Special Operations | LARGE ship | 93.50/100 | 3805 | 144 | 47 | 29 | 0.94 | Designed for covert raiding. Inter-system travel. |
-| Stealth Tender | Special Operations | LARGE ship | 97.50/100 | 3925 | 148 | 49 | 30 | 0.97 | Designed for fleet concealment and decoys. Inter-system travel. |
-| Interdictor | Special Operations | LARGE ship | 100.00/100 | 4000 | 150 | 50 | 30 | 1.00 | Mobile fleet interdiction with a 1500-radius field for 15 AM per owner turn. Inter-system travel. Deploy in clear space, use escorts against trapped enemies, and maintain fuel deliveries. Deactivate before jumping; the field also blocks friendly ships. |
+| Bomber Wing | Carriers | STRIKECRAFT_WING wing | 6.97/7 | 259 | 11 | 4 | 2 | 0.00 | Closes with ships and stations to deliver repeated strikes. A carrier can commit it to an Attack Run and recover it in a Strikecraft Bay. |
+| Interceptor Wing | Carriers | STRIKECRAFT_WING wing | 6.97/7 | 259 | 11 | 4 | 2 | 0.00 | A fast-response fighter wing that rushes hostile strikecraft and screens nearby carriers. It uses a Strikecraft Bay for service and transport. |
+| Recon Wing | Carriers | STRIKECRAFT_WING wing | 6.97/7 | 259 | 11 | 4 | 2 | 0.00 | A fast wing with extended tactical sensors for scouting a sector and screening its carrier. Its fighters can engage enemy wings they encounter. |
+| Fighter Wing | Carriers | STRIKECRAFT_WING wing | 7.00/7 | 260 | 11 | 4 | 2 | 0.00 | A carrier-based fighter screen for intercepting enemy strikecraft around the fleet. Return it to a Strikecraft Bay for transport and replenishment. |
+| Long Range Bomber Wing | Carriers | STRIKECRAFT_WING wing | 7.00/7 | 260 | 11 | 4 | 2 | 0.00 | A stand-off bomber wing for striking ships and stations with deliberate, widely spaced salvos. It qualifies for carrier Attack Run. |
+| Light Strikecraft Station | Carriers | MEDIUM station | 27.70/50 | 1331 | 53 | 14 | 16 | 0.28 | A low-cost fixed base for a small wing detachment. It builds and replenishes strikecraft for local defense. |
+| Medium Strikecraft Station | Carriers | MEDIUM station | 47.70/50 | 1931 | 73 | 24 | 20 | 0.48 | A fixed strikecraft base for maintaining a local patrol screen or bomber group. Its bays build and replenish wings on site. |
+| Escort Carrier | Carriers | MEDIUM ship | 49.30/50 | 1979 | 75 | 25 | 20 | 0.49 | A compact mobile base that produces and replenishes wings for a patrol or escort group. Its own gun helps screen it against hostile strikecraft. |
+| Large Strikecraft Station | Carriers | LARGE station | 87.20/100 | 3616 | 138 | 44 | 28 | 0.87 | A large fixed base for sustaining multiple strikecraft groups over an important sector. Its bays can support a mix of bomber and fighter production. |
+| Fleet Carrier | Carriers | HUGE ship | 166.60/200 | 6998 | 267 | 84 | 37 | 1.67 | A fleet command carrier that produces and replenishes wings. It coordinates bomber runs, helps individual wings evade fire and recalls them at speed. |
+| Patrol Cutter | Combat | TINY ship | 9.88/10 | 396 | 15 | 5 | 6 | 0.10 | A Tiny gunboat for local patrols and convoy work. A Hangar transport can carry it to another sector. |
+| Missile Platform | Combat | SMALL station | 12.40/25 | 622 | 25 | 7 | 9 | 0.12 | A compact fixed battery that covers local approaches with guided missiles. Its fire is best aimed at ships and stations. |
+| Kinetic Emplacement | Combat | SMALL station | 19.93/25 | 848 | 33 | 10 | 11 | 0.20 | A compact armored gun position for protecting a local approach or convoy route. Its extended-range mass driver covers ships and stations. |
+| System Defense Craft | Combat | SMALL ship | 23.20/25 | 946 | 36 | 12 | 12 | 0.23 | A compact armed patrol ship for policing trade lanes and protecting convoys. Its Basic Hyperdrive serves sectors within one system. |
+| Interceptor | Combat | SMALL ship | 24.20/25 | 976 | 37 | 13 | 12 | 0.24 | A fast picket that tracks down hostile strikecraft with a specialized mass driver. Its Advanced Hyperdrive lets it redeploy with an inter-system fleet. |
+| Patrol Escort | Combat | MEDIUM ship | 33.00/50 | 1490 | 58 | 17 | 17 | 0.33 | An economical armed escort for patrols and convoys. It can follow inter-system routes and engage ships or stations with its mass driver. |
+| Beam Redoubt | Combat | MEDIUM station | 40.82/50 | 1725 | 66 | 21 | 18 | 0.41 | A shielded fixed position that covers approaches with a long-range beam lance. A standard beam adds fire when ships close in. |
+| Beam Frigate | Combat | MEDIUM ship | 45.00/50 | 1850 | 70 | 23 | 19 | 0.45 | A shield-heavy line frigate that concentrates beam fire on ships and stations. Its own shields help it withstand comparable beam batteries. |
+| Missile Frigate | Combat | MEDIUM ship | 45.00/50 | 1850 | 70 | 23 | 19 | 0.45 | A guided-missile frigate for ship and station engagements. Strong point defense helps it withstand return missile fire. |
+| Kinetic Frigate | Combat | MEDIUM ship | 45.50/50 | 1865 | 71 | 23 | 19 | 0.46 | A line frigate whose paired mass drivers put steady kinetic fire on ships and stations. Its armor helps it hold up under return mass-driver fire. |
+| Hazard Escort | Combat | MEDIUM ship | 48.00/50 | 1940 | 73 | 24 | 20 | 0.48 | An armed convoy escort for routes through dangerous sectors. Enable Hazard Shielding before exposure to plasma storms, debris, pulsars or black holes. |
+| Siege Frigate | Combat | MEDIUM ship | 48.00/50 | 1940 | 73 | 24 | 20 | 0.48 | A dedicated bombardment ship that wears down a colony's defenses. Use it to prepare a landing for a separate troop transport. |
+| Troop Transport | Combat | MEDIUM ship | 48.00/50 | 1940 | 73 | 24 | 20 | 0.48 | Carries troops for planetary invasions. Recruit at an owned colony before sending it against an enemy world. |
+| Artillery Frigate | Combat | MEDIUM ship | 49.02/50 | 1971 | 75 | 25 | 20 | 0.49 | An economical mobile gun platform for long-range kinetic fire. A separate anti-strikecraft mount covers it against nearby wings. |
+| Ranged Missile Frigate | Combat | MEDIUM ship | 49.02/50 | 1971 | 75 | 25 | 20 | 0.49 | A mobile missile platform for bringing stand-off fire to a small fleet. An anti-strikecraft mount gives it a close screen. |
+| Flak Escort | Combat | MEDIUM ship | 49.80/50 | 1994 | 75 | 25 | 20 | 0.50 | Screens a moving fleet from hostile wings. Use Tracking Lock against a priority attacker or Flak Barrage to cover the space around the escort. |
+| Artillery Battery | Combat | MEDIUM station | 49.92/50 | 1998 | 75 | 25 | 20 | 0.50 | A fixed long-range mass-driver platform for covering a perimeter or chokepoint. A separate anti-strikecraft weapon covers nearby wings. |
+| Ranged Missile Battery | Combat | MEDIUM station | 49.92/50 | 1998 | 75 | 25 | 20 | 0.50 | A fixed missile battery that puts long-range guided fire over an approach. It also carries a dedicated mount for hostile strikecraft. |
+| Flak Battery | Combat | MEDIUM station | 50.00/50 | 2000 | 75 | 25 | 20 | 0.50 | A fixed anti-strikecraft screen for assets and approaches. Tracking Lock focuses fire on one wing, and Flak Barrage covers nearby space. |
+| Interdiction Station | Combat | MEDIUM station | 50.00/50 | 2000 | 75 | 25 | 20 | 0.50 | A fixed jump-denial post that can cover a local engagement from a prepared site. Plan fuel deliveries and room for its field, which also catches friendly jump traffic. |
+| Assault Cruiser | Combat | LARGE ship | 90.17/100 | 3705 | 141 | 46 | 29 | 0.90 | A direct-assault ship with mass drivers, a beam and missiles. Its mixed battery can pressure opponents across all three defense types. |
+| Lance Cruiser | Combat | LARGE ship | 90.24/100 | 3707 | 141 | 46 | 29 | 0.90 | A shielded long-range cruiser whose beam lances engage ships and stations from a distance. An anti-strikecraft mount helps it hold its firing position. |
+| Railgun Cruiser | Combat | LARGE ship | 90.24/100 | 3707 | 141 | 46 | 29 | 0.90 | A long-range kinetic cruiser that concentrates railgun fire on ships or stations. Armor and an anti-strikecraft mount help protect its firing position. |
+| Ranged Missile Cruiser | Combat | LARGE ship | 90.24/100 | 3707 | 141 | 46 | 29 | 0.90 | Supports a fleet from long range with guided missiles. An anti-strikecraft mount covers the cruiser against wings that reach its position. |
+| Orbital Bastion | Combat | LARGE station | 95.50/100 | 3865 | 146 | 48 | 29 | 0.96 | Protects a colony sector with turrets, flak and an aura that strengthens nearby allies. It needs a friendly or allied colony with a free support slot. |
+| Kinetic Battleship | Combat | HUGE ship | 183.93/200 | 7518 | 284 | 92 | 38 | 1.84 | Anchors the battle line with a heavy mass-driver battery and an anti-strikecraft screen. Adaptive Forcefield helps it weather concentrated return fire. |
+| Siege Dreadnought | Combat | HUGE ship | 185.49/200 | 7565 | 286 | 93 | 39 | 1.85 | Bombards planetary defenses with a Siege Battery and supports the fleet with long-range missiles. It can also strike an area or deploy temporary missile platforms. |
+| Combined Battleship | Combat | HUGE ship | 190.73/200 | 7722 | 291 | 96 | 39 | 1.91 | Anchors a fleet with kinetic, beam and missile batteries, plus anti-strikecraft mounts of all three types. Adaptive Forcefield helps it hold its position under heavy fire. |
+| Interdiction Fortress | Combat | HUGE station | 194.40/200 | 7832 | 295 | 98 | 39 | 1.94 | Fortifies a clear sector with a wide jump-denial field, mines and heavy guns. Keep it supplied with fuel and leave space for its field, which also blocks friendly jumps. |
+| Artillery Dreadnought | Combat | HUGE ship | 194.93/200 | 7848 | 295 | 98 | 39 | 1.95 | Delivers fleet-scale bombardment with long-range kinetic, beam and missile batteries. An anti-strikecraft screen helps it keep firing under wing attack. |
+| Titan Citadel | Combat | TITAN station | 700.40/800 | 41012 | 1101 | 351 | 113 | 120.04 | A fixed Titan that anchors a fortified sector with heavy guns, wing production and strategic defenses. Keep it fueled and place its inhibition field clear of nearby fields and boundaries. |
+| Titan Flagship | Combat | TITAN ship | 744.80/800 | 42344 | 1145 | 373 | 116 | 124.48 | A mobile Titan that leads fleet redeployments with Fleet Jump and protects allies with strategic powers. It also carries heavy guns, wings and repair equipment. |
+| Mining Drone | Economy | TINY ship | 9.78/10 | 393 | 15 | 5 | 6 | 0.10 | A Tiny miner for deposits in its current sector. A Hangar transport can move it to another mining site, and a matching refinery turns its cargo into usable resources. |
+| Civilian Habitat | Economy | SMALL station | 24.00/25 | 970 | 37 | 12 | 12 | 0.24 | Adds income when supported by a populated colony of your own in the same sector. An active habitat also gives freighters a trade destination. |
+| Small Mining Ship | Economy | SMALL ship | 25.00/25 | 1000 | 38 | 13 | 12 | 0.25 | A miner for local asteroid and comet routes. Its Basic Hyperdrive lets it haul raw metal or crystal to the matching refinery within the system. |
+| Colonizer | Economy | MEDIUM ship | 36.12/50 | 1584 | 62 | 19 | 17 | 0.36 | Carries colonists to habitable planets, moons and asteroids to establish settlements. Load colonists before sending it on an expedition. |
+| Trade Freighter | Economy | MEDIUM ship | 37.00/50 | 1610 | 62 | 19 | 17 | 0.37 | Earns income hauling between active Civilian Habitats in different sectors. Its Basic Hyperdrive suits trade routes within one system. |
+| Blockade Runner | Economy | MEDIUM ship | 49.00/50 | 1970 | 74 | 25 | 20 | 0.49 | A cloaked freighter for trade between active Civilian Habitats across systems. Cloaking helps it evade long-range detection along exposed routes. |
+| Expedition Miner | Economy | MEDIUM ship | 49.00/50 | 1970 | 74 | 25 | 20 | 0.49 | A protected miner for distant asteroid and comet routes. Its Advanced Hyperdrive connects remote deposits to compatible refineries across wormhole routes. |
+| Crystal Refinery Station | Economy | MEDIUM station | 32.00/50 | 2060 | 0 | 5 | 16 | 0.32 | A fixed refinery that turns comet cargo into spendable crystal. It gives miners a dedicated unloading point near their harvesting routes. |
+| Metal Refinery Station | Economy | MEDIUM station | 32.00/50 | 2060 | 5 | 0 | 16 | 0.32 | A fixed delivery point that turns raw ore from metal asteroids into spendable metal. Place it along a route your miners can reach. |
+| Industrial Hub | Economy | LARGE station | 92.99/100 | 4990 | 108 | 32 | 29 | 0.93 | Combines a yard, repair facilities and both refineries at one site. Use it to turn incoming ore and comet cargo into materials for local construction. |
+| Shipyard | Logistics | SMALL station | 20.00/25 | 850 | 33 | 10 | 11 | 0.20 | A compact fixed yard for local construction and refitting. Place it within reach of the sites and ships it will service. |
+| Small Repair Ship | Logistics | SMALL ship | 23.94/25 | 968 | 37 | 12 | 12 | 0.24 | A mobile repair crew for ships operating in one system. Its Basic Hyperdrive lets it move between sectors to reach damaged units. |
+| Local Constructor | Logistics | SMALL ship | 24.88/25 | 996 | 38 | 13 | 12 | 0.25 | A mobile builder for outposts and field refits. Its Basic Hyperdrive lets it work across sectors within one system. |
+| Antimatter Cache Station | Logistics | SMALL station | 25.00/25 | 1000 | 38 | 13 | 12 | 0.25 | A compact forward fuel cache for local refueling. Stock it ahead of fleet movements to shorten trips back to a main depot. |
+| Constructor | Logistics | MEDIUM ship | 36.50/50 | 1595 | 62 | 19 | 17 | 0.36 | Builds ships and stations at remote sites and refits friendly or allied units in the field. Its Advanced Hyperdrive lets it take those services through wormholes. |
+| Local Antimatter Harvester | Logistics | MEDIUM ship | 41.50/50 | 1745 | 67 | 21 | 18 | 0.42 | Collects fuel from stars and hydrogen nebulae for local depots and ships. Its Basic Hyperdrive serves routes within a single system. |
+| Local Antimatter Transporter | Logistics | MEDIUM ship | 41.50/50 | 1745 | 67 | 21 | 18 | 0.42 | Shuttles fuel from a stocked depot to local ships. Its Basic Hyperdrive takes continuous delivery routes between sectors within one system. |
+| Small Repair Station | Logistics | MEDIUM station | 41.99/50 | 1760 | 67 | 21 | 18 | 0.42 | A fixed maintenance station for fleets that can return to a repair point. Repair Cloud lets it restore several nearby friendly or allied units at once. |
+| Wormhole Destabilizer Station | Logistics | MEDIUM station | 42.50/50 | 1775 | 68 | 22 | 18 | 0.42 | A fixed installation for keeping pressure on a nearby wormhole route. Its powered field destabilizes travel for every faction when uncontested. |
+| Wormhole Stabilizer Station | Logistics | MEDIUM station | 42.50/50 | 1775 | 68 | 22 | 18 | 0.42 | A fixed support post for keeping a critical crossing stable. Build within reach of an endpoint and keep it fueled for continuous coverage. |
+| Fuel Depot | Logistics | MEDIUM station | 43.00/50 | 1790 | 68 | 22 | 19 | 0.43 | A stationary depot that harvests antimatter near a star or hydrogen source. Place it where nearby ships can draw regularly from its reserves. |
+| Wormhole Destabilizer Tender | Logistics | MEDIUM ship | 43.00/50 | 1790 | 68 | 22 | 19 | 0.43 | Moves between crossings to make a chosen wormhole costlier and riskier for every faction. Keep it supplied with antimatter while it maintains the effect. |
+| Wormhole Stabilizer Tender | Logistics | MEDIUM ship | 43.00/50 | 1790 | 68 | 22 | 19 | 0.43 | A mobile support ship that keeps a chosen wormhole safe for everyone while powered and uncontested. It can redeploy through wormholes as fleet routes change. |
+| Antimatter Harvester | Logistics | MEDIUM ship | 48.25/50 | 1948 | 74 | 25 | 20 | 0.48 | A mobile fuel collector for stars and hydrogen nebulae. It can take a harvesting or resupply route through wormholes. |
+| Antimatter Transporter | Logistics | MEDIUM ship | 49.00/50 | 1970 | 74 | 25 | 20 | 0.49 | Carries fuel between depots and fleets across wormholes. Continuous Antimatter Transport runs repeated deliveries while reserving fuel for the return trip. |
+| Pulsar Harvester | Logistics | LARGE ship | 70.25/100 | 3108 | 121 | 36 | 26 | 0.70 | A fuel collector built to work near pulsars and other damaging harvest sites. Hazard Shielding helps it withstand hull damage while gathering antimatter. |
+| Utility Transport | Logistics | LARGE ship | 76.50/100 | 3295 | 127 | 39 | 26 | 0.77 | Ferries Tiny service craft and escorts through wormholes aboard a Hangar. Use it to deploy cutters and mining drones beyond their home sector. |
+| Fleet Repair Ship | Logistics | LARGE ship | 87.99/100 | 3640 | 138 | 44 | 28 | 0.88 | A mobile maintenance ship that follows fleets through wormholes. It can repair a chosen unit or use Repair Cloud to restore several nearby allies. |
+| Nebula Tender | Logistics | LARGE ship | 88.75/100 | 3662 | 139 | 45 | 28 | 0.89 | Harvests antimatter and uses Nebula Catalyst to shape local conditions for allies and enemies. Antimatter Containment helps it work in fuel-draining terrain. |
+| Heavy Shipyard | Logistics | LARGE station | 89.69/100 | 3691 | 140 | 45 | 28 | 0.90 | A fortified base for building, refitting and repairing ships. Its Hangar shelters Tiny craft, and its anti-strikecraft mount helps defend the yard. |
+| Antimatter Storage Station | Logistics | LARGE station | 90.00/100 | 3700 | 140 | 45 | 29 | 0.90 | A bulk fuel reservoir for a logistics base. Stock it with deliveries so friendly or allied ships can draw antimatter as needed. |
+| Fleet Tanker | Logistics | LARGE ship | 100.00/100 | 4000 | 150 | 50 | 30 | 1.00 | A mobile fuel reserve that can harvest its own supply. Use it to refuel fleet groups and amplify available antimatter in nearby friendly tanks. |
+| Sensor Outpost | Reconnaissance | SMALL station | 22.20/25 | 916 | 35 | 12 | 11 | 0.22 | A low-cost radar outpost for watching nearby sectors from a fixed position. Use it to extend early warning along a local approach. |
+| Scout | Reconnaissance | SMALL ship | 24.40/25 | 982 | 37 | 13 | 12 | 0.24 | An unarmed explorer with an Advanced Hyperdrive and sensors for surveying beyond the home system. Use it to discover routes and track activity ahead of the fleet. |
+| System Surveyor | Reconnaissance | SMALL ship | 24.68/25 | 990 | 38 | 13 | 12 | 0.25 | A small sensor ship for surveying several sectors within a system. Its Basic Hyperdrive lets it make successive local scouting jumps. |
+| Radiation Surveyor | Reconnaissance | MEDIUM ship | 42.25/50 | 1768 | 68 | 22 | 18 | 0.42 | A scout for scanning and charting routes through radiation hazards. Activate Radiation Hardening to protect components while surveying. |
+| Deep Survey Ship | Reconnaissance | MEDIUM ship | 43.65/50 | 1810 | 69 | 22 | 19 | 0.44 | Carries long-range radar into other systems to scout approaches and support fleet movements. Its Advanced Hyperdrive travels through wormholes. |
+| Sensor Station | Reconnaissance | MEDIUM station | 46.00/50 | 1880 | 71 | 23 | 19 | 0.46 | A fixed long-range radar station for watching multiple approaches from one sector. Its coverage suits a permanent early-warning network. |
+| Covert Intelligence Ship | Special Operations | MEDIUM ship | 48.00/50 | 1940 | 73 | 24 | 20 | 0.48 | An escort fitted with covert agents for infiltrating ships and colonies. It enters service as Patrol Escort to conceal its intelligence role. |
+| Minelayer | Special Operations | MEDIUM ship | 49.50/50 | 1985 | 75 | 25 | 20 | 0.49 | Seeds approaches with anti-ship or anti-strikecraft minefields. An Advanced Hyperdrive lets it lay defenses across multiple systems. |
+| Interdiction Frigate | Special Operations | MEDIUM ship | 50.00/50 | 2000 | 75 | 25 | 20 | 0.50 | A light mobile specialist for placing a focused jump-denial field near a battle. Deploy it in clear space and drop the field before moving by hyperdrive. |
+| Intelligence Ship | Special Operations | LARGE ship | 75.00/100 | 3250 | 125 | 38 | 26 | 0.75 | A cloaked espionage platform that deploys agents against ships and colonies. Its Counter-Intelligence equipment also sweeps friendly assets for hostile agents. |
+| Boarding Cruiser | Special Operations | LARGE ship | 82.00/100 | 3460 | 132 | 41 | 27 | 0.82 | Carries marines and tools for controlling the boarding approach. Use Ion Bolt and Tractor Tether to pin a target, then board once its required systems are disabled or destroyed. |
+| Minesweeper | Special Operations | LARGE ship | 87.80/100 | 3634 | 138 | 44 | 28 | 0.88 | Reveals enemy minefields and clears a limited path through them. It can also lay friendly mines and engage hostile wings with an anti-strikecraft mount. |
+| Command Cruiser | Special Operations | LARGE ship | 88.00/100 | 3640 | 138 | 44 | 28 | 0.88 | Directs allied fire onto a designated enemy and protects a nearby unit with Guardian Link. Its own mass drivers keep it useful in a battle line. |
+| Raider | Special Operations | LARGE ship | 93.50/100 | 3805 | 144 | 47 | 29 | 0.94 | A cloaked raider with mass drivers and tools for short strikes. Drain Antimatter takes fuel from enemy tanks, and Microjump repositions it within the sector. |
+| Stealth Tender | Special Operations | LARGE ship | 97.50/100 | 3925 | 148 | 49 | 30 | 0.97 | Conceals nearby allies from long-range sensors with an Advanced Cloaking Device. Ghost Fleet adds a persistent radar decoy to misdirect enemy scouts. |
+| Interdictor | Special Operations | LARGE ship | 100.00/100 | 4000 | 150 | 50 | 30 | 1.00 | A mobile fleet ship that can lock down a broad area around an engagement. Activate its fuel-fed field in clear space and drop it before jumping because it also blocks friendly ships. |
 <!-- END GENERATED: unit-catalog -->
 
 ### Automated construction customization

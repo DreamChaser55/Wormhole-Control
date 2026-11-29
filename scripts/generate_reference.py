@@ -44,12 +44,9 @@ def table(headers, rows):
 
 
 def component_rows():
-    """Read the literal designer catalogue without importing GUI widget modules."""
-    tree = ast.parse((ROOT / 'gui/unit_editor_gui/catalog.py').read_text(encoding='utf-8'))
-    for node in tree.body:
-        if isinstance(node, ast.AnnAssign) and isinstance(node.target, ast.Name) and node.target.id == 'COMPONENT_ROWS':
-            return ast.literal_eval(node.value)
-    raise ValueError('COMPONENT_ROWS catalogue was not found')
+    """Read the shared designer catalogue without importing GUI widgets."""
+    from unit_template_details import COMPONENT_ROWS
+    return [row.copy() for row in COMPONENT_ROWS]
 
 
 def literal_constant(path, qualified_name):

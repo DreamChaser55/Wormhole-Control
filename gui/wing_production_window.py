@@ -7,7 +7,7 @@ from pygame_gui import elements
 
 from construction_customization import TURRET_TYPES, DEFENSE_TYPES, customize_template
 from display_config import display_config_for
-from unit_catalog import describe_template, wing_template_names
+from unit_catalog import describe_template, describe_template_details, wing_template_names
 from resource_costs import ResourceCost, resource_balances
 from unit_templates import UNIT_TEMPLATES
 from .unit_catalog_window import details_html
@@ -103,7 +103,7 @@ class WingProductionWindow:
         self.list.set_item_list(list(self.labels))
         self.show_selection()
 
-    def show_selection(self):
+    def show_selection(self, *, reset_scroll=False):
         entry = self.entries.get(self.selected_key)
         self.select_button.disable()
         html = 'Select a wing design.'
@@ -116,26 +116,28 @@ class WingProductionWindow:
             try:
                 template = customize_template(UNIT_TEMPLATES[self.selected_key],
                                               self.turret_type_override, self.defense_type_override)
-                entry = describe_template(self.selected_key, template)
+                details = describe_template_details(self.selected_key, template)
             except ValueError as error:
                 html = escape(str(error))
             else:
-                html = (f"<b>Combat role: {escape(entry['wing_type'].title())}</b><br><br>"
-                        'Turret type applies to all turrets. Defense type combines total defense strength '
-                        'into the chosen type. Template Default uses the selected design\'s presets.<br><br>'
-                        + details_html(entry)
-                        + '<br><br>Selection is free and applies to future builds. '
-                          'Types change; statistics, variants, costs and build time stay the same. '
-                          'The bay pays when construction starts; existing wings are unchanged.')
+                context = [
+                    ('Production', 'Selection is free and applies to future wings. The bay pays when work starts.'),
+                    ('Overrides', 'Turret type applies to every turret. Defense type pools strength into one defense.'),
+                ]
                 cost = ResourceCost.from_dict(entry['resource_cost'])
                 if not cost.affordable(self.player):
-                    html += f'<br><br>Waiting for resources before production can start. Missing: {cost.shortfall(self.player).describe()}.'
+                    context.append(('Production requires', f'{cost.shortfall(self.player).describe()} more.'))
+                html = details_html(details, tuple(context))
                 if self.valid_context() and self.bay.can_set_production(
                         self.slot_index, self.selected_key, self.turret_type_override, self.defense_type_override):
                     self.select_button.enable()
         if html != self._details_html:
+            scroll = (self.details.scroll_bar.start_percentage
+                      if not reset_scroll and self.details.scroll_bar else 0)
             self._details_html = html
             self.details.set_text(html)
+            if self.details.scroll_bar:
+                self.details.scroll_bar.set_scroll_from_start_percentage(scroll)
         # Match the existing catalogue's selection restoration after list rebuilds.
         for item in self.list.item_list:
             selected = self.labels[item['text']] == self.selected_key
@@ -152,8 +154,9 @@ class WingProductionWindow:
                 or event.type == pygame_gui.UI_WINDOW_CLOSE and event.ui_element == self.window):
             self.close()
         elif event.type == pygame_gui.UI_SELECTION_LIST_NEW_SELECTION and event.ui_element == self.list:
+            previous_key = self.selected_key
             self.selected_key = self.labels.get(event.text)
-            self.show_selection()
+            self.show_selection(reset_scroll=self.selected_key != previous_key)
         elif event.type == pygame_gui.UI_DROP_DOWN_MENU_CHANGED:
             if event.ui_element == self.turret_dropdown:
                 self.turret_type_override = TURRET_CHOICES[event.text]

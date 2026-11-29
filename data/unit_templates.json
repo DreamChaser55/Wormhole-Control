@@ -89,7 +89,7 @@
     "roles": [
       "mobile construction and refitting"
     ],
-    "description": "Designed for mobile construction and refitting. Inter-system travel.",
+    "description": "Builds ships and stations at remote sites and refits friendly or allied units in the field. Its Advanced Hyperdrive lets it take those services through wormholes.",
     "has_troop_transport_component": false,
     "troop_capacity": 40,
     "troop_transport_hull_cost": 0.0,
@@ -192,7 +192,7 @@
     "roles": [
       "colonization"
     ],
-    "description": "Designed for colonization. Inter-system travel.",
+    "description": "Carries colonists to habitable planets, moons and asteroids to establish settlements. Load colonists before sending it on an expedition.",
     "has_troop_transport_component": false,
     "troop_capacity": 40,
     "troop_transport_hull_cost": 0.0,
@@ -295,7 +295,7 @@
     "roles": [
       "stationary construction"
     ],
-    "description": "Designed for stationary construction. Stationary installation.",
+    "description": "A compact fixed yard for local construction and refitting. Place it within reach of the sites and ships it will service.",
     "has_troop_transport_component": false,
     "troop_capacity": 40,
     "troop_transport_hull_cost": 0.0,
@@ -398,7 +398,7 @@
     "roles": [
       "local repair"
     ],
-    "description": "Designed for local repair. Intra-system travel only.",
+    "description": "A mobile repair crew for ships operating in one system. Its Basic Hyperdrive lets it move between sectors to reach damaged units.",
     "has_troop_transport_component": false,
     "troop_capacity": 40,
     "troop_transport_hull_cost": 0.0,
@@ -503,7 +503,7 @@
     "roles": [
       "stationary repair"
     ],
-    "description": "Designed for stationary repair. Stationary installation.",
+    "description": "A fixed maintenance station for fleets that can return to a repair point. Repair Cloud lets it restore several nearby friendly or allied units at once.",
     "has_troop_transport_component": false,
     "troop_capacity": 40,
     "troop_transport_hull_cost": 0.0,
@@ -606,7 +606,7 @@
     "roles": [
       "local mining"
     ],
-    "description": "Designed for local mining. Intra-system travel only. Mine metal asteroids or comets and unload at the matching refinery.",
+    "description": "A miner for local asteroid and comet routes. Its Basic Hyperdrive lets it haul raw metal or crystal to the matching refinery within the system.",
     "has_troop_transport_component": false,
     "troop_capacity": 40,
     "troop_transport_hull_cost": 0.0,
@@ -709,7 +709,7 @@
     "roles": [
       "fuel collection"
     ],
-    "description": "Designed for fuel collection. Inter-system travel. Harvest near stars or inside hydrogen nebulae.",
+    "description": "A mobile fuel collector for stars and hydrogen nebulae. It can take a harvesting or resupply route through wormholes.",
     "has_troop_transport_component": false,
     "troop_capacity": 40,
     "troop_transport_hull_cost": 0.0,
@@ -813,7 +813,7 @@
       "local fuel collection",
       "antimatter harvesting"
     ],
-    "description": "Collect fuel near stars or inside hydrogen nebulae. Basic Hyperdrive supports intra-system travel.",
+    "description": "Collects fuel from stars and hydrogen nebulae for local depots and ships. Its Basic Hyperdrive serves routes within a single system.",
     "has_troop_transport_component": false,
     "troop_capacity": 40,
     "troop_transport_hull_cost": 0.0,
@@ -916,7 +916,7 @@
     "roles": [
       "local trade"
     ],
-    "description": "Designed for local trade. Intra-system travel only. Needs active habitats in different sectors.",
+    "description": "Earns income hauling between active Civilian Habitats in different sectors. Its Basic Hyperdrive suits trade routes within one system.",
     "has_troop_transport_component": false,
     "troop_capacity": 40,
     "troop_transport_hull_cost": 0.0,
@@ -1019,7 +1019,7 @@
     "roles": [
       "metal refining"
     ],
-    "description": "Designed for metal refining. Stationary installation.",
+    "description": "A fixed delivery point that turns raw ore from metal asteroids into spendable metal. Place it along a route your miners can reach.",
     "has_troop_transport_component": false,
     "troop_capacity": 40,
     "troop_transport_hull_cost": 0.0,
@@ -1122,7 +1122,7 @@
     "roles": [
       "crystal refining"
     ],
-    "description": "Designed for crystal refining. Stationary installation.",
+    "description": "A fixed refinery that turns comet cargo into spendable crystal. It gives miners a dedicated unloading point near their harvesting routes.",
     "has_troop_transport_component": false,
     "troop_capacity": 40,
     "troop_transport_hull_cost": 0.0,
@@ -1225,7 +1225,7 @@
     "roles": [
       "Tiny vessel transport"
     ],
-    "description": "Designed for Tiny vessel transport. Inter-system travel. Hangar accepts Tiny vessels, not strikecraft wings.",
+    "description": "Ferries Tiny service craft and escorts through wormholes aboard a Hangar. Use it to deploy cutters and mining drones beyond their home sector.",
     "has_troop_transport_component": false,
     "troop_capacity": 40,
     "troop_transport_hull_cost": 0.0,
@@ -1336,7 +1336,7 @@
     "roles": [
       "local missile defense"
     ],
-    "description": "Designed for local missile defense. Stationary installation.",
+    "description": "A compact fixed battery that covers local approaches with guided missiles. Its fire is best aimed at ships and stations.",
     "has_troop_transport_component": false,
     "troop_capacity": 40,
     "troop_transport_hull_cost": 0.0,
@@ -1456,7 +1456,7 @@
     "roles": [
       "fighter screen"
     ],
-    "description": "Balanced fighter wing for intercepting enemy strikecraft. Built and replenished in a strikecraft bay; requires a carrier for transport between sectors.",
+    "description": "A carrier-based fighter screen for intercepting enemy strikecraft around the fleet. Return it to a Strikecraft Bay for transport and replenishment.",
     "has_titan_component": false,
     "titan_hull_cost": 0.0
   },
@@ -1567,7 +1567,7 @@
     "roles": [
       "bomber strike"
     ],
-    "description": "Close-range bomber wing for sustained attacks on ships and stations; eligible for carrier Attack Run. Built and replenished in a strikecraft bay; requires a carrier for transport between sectors.",
+    "description": "Closes with ships and stations to deliver repeated strikes. A carrier can commit it to an Attack Run and recover it in a Strikecraft Bay.",
     "has_titan_component": false,
     "titan_hull_cost": 0.0
   },
@@ -1669,7 +1669,7 @@
     "roles": [
       "local patrol"
     ],
-    "description": "Designed for local patrol. Local-sector operations; Tiny craft can travel aboard a hangar transport.",
+    "description": "A Tiny gunboat for local patrols and convoy work. A Hangar transport can carry it to another sector.",
     "has_troop_transport_component": false,
     "troop_capacity": 40,
     "troop_transport_hull_cost": 0.0,
@@ -1780,7 +1780,7 @@
     "roles": [
       "strikecraft interception"
     ],
-    "description": "Designed for strikecraft interception. Inter-system travel.",
+    "description": "A fast picket that tracks down hostile strikecraft with a specialized mass driver. Its Advanced Hyperdrive lets it redeploy with an inter-system fleet.",
     "has_troop_transport_component": false,
     "troop_capacity": 40,
     "troop_transport_hull_cost": 0.0,
@@ -1898,7 +1898,7 @@
     "roles": [
       "kinetic combat"
     ],
-    "description": "Designed for kinetic combat. Inter-system travel.",
+    "description": "A line frigate whose paired mass drivers put steady kinetic fire on ships and stations. Its armor helps it hold up under return mass-driver fire.",
     "has_troop_transport_component": false,
     "troop_capacity": 40,
     "troop_transport_hull_cost": 0.0,
@@ -2016,7 +2016,7 @@
     "roles": [
       "beam combat"
     ],
-    "description": "Designed for beam combat. Inter-system travel.",
+    "description": "A shield-heavy line frigate that concentrates beam fire on ships and stations. Its own shields help it withstand comparable beam batteries.",
     "has_troop_transport_component": false,
     "troop_capacity": 40,
     "troop_transport_hull_cost": 0.0,
@@ -2134,7 +2134,7 @@
     "roles": [
       "missile combat"
     ],
-    "description": "Designed for missile combat. Inter-system travel.",
+    "description": "A guided-missile frigate for ship and station engagements. Strong point defense helps it withstand return missile fire.",
     "has_troop_transport_component": false,
     "troop_capacity": 40,
     "troop_transport_hull_cost": 0.0,
@@ -2248,7 +2248,7 @@
     "roles": [
       "fleet air defense"
     ],
-    "description": "Designed for fleet air defense. Inter-system travel.",
+    "description": "Screens a moving fleet from hostile wings. Use Tracking Lock against a priority attacker or Flak Barrage to cover the space around the escort.",
     "has_troop_transport_component": false,
     "troop_capacity": 40,
     "troop_transport_hull_cost": 0.0,
@@ -2373,7 +2373,7 @@
     "roles": [
       "ranged missile fire support"
     ],
-    "description": "Long-range missiles provide fleet fire support. Inter-system travel.",
+    "description": "Supports a fleet from long range with guided missiles. An anti-strikecraft mount covers the cruiser against wings that reach its position.",
     "has_troop_transport_component": false,
     "troop_capacity": 40,
     "troop_transport_hull_cost": 0.0,
@@ -2506,7 +2506,7 @@
       "direct assault",
       "mixed weapons"
     ],
-    "description": "Standard-range mass drivers, a beam and a missile for direct assault. Inter-system travel.",
+    "description": "A direct-assault ship with mass drivers, a beam and missiles. Its mixed battery can pressure opponents across all three defense types.",
     "has_troop_transport_component": false,
     "troop_capacity": 40,
     "troop_transport_hull_cost": 0.0,
@@ -2683,7 +2683,7 @@
       "fleet anchor",
       "kinetic combat"
     ],
-    "description": "Fleet anchor with standard-range mass drivers and a kinetic anti-strikecraft screen. Inter-system travel.",
+    "description": "Anchors the battle line with a heavy mass-driver battery and an anti-strikecraft screen. Adaptive Forcefield helps it weather concentrated return fire.",
     "has_troop_transport_component": false,
     "troop_capacity": 40,
     "troop_transport_hull_cost": 0.0,
@@ -2868,7 +2868,7 @@
       "mixed weapons",
       "strikecraft defense"
     ],
-    "description": "Fleet anchor with standard-range mass drivers, beams and missiles. Each weapon type also has an anti-strikecraft mount. Inter-system travel.",
+    "description": "Anchors a fleet with kinetic, beam and missile batteries, plus anti-strikecraft mounts of all three types. Adaptive Forcefield helps it hold its position under heavy fire.",
     "has_troop_transport_component": false,
     "troop_capacity": 40,
     "troop_transport_hull_cost": 0.0,
@@ -3017,7 +3017,7 @@
     "roles": [
       "siege bombardment"
     ],
-    "description": "Dedicated planetary bombardment with a Siege Battery and long-range fleet weapons. Inter-system travel.",
+    "description": "Bombards planetary defenses with a Siege Battery and supports the fleet with long-range missiles. It can also strike an area or deploy temporary missile platforms.",
     "has_siege_battery_component": true,
     "has_troop_transport_component": false,
     "troop_capacity": 40,
@@ -3128,7 +3128,7 @@
     "roles": [
       "light carrier"
     ],
-    "description": "Designed for light carrier. Inter-system travel. Select a built-in strikecraft wing design using the production picker.",
+    "description": "A compact mobile base that produces and replenishes wings for a patrol or escort group. Its own gun helps screen it against hostile strikecraft.",
     "has_troop_transport_component": false,
     "troop_capacity": 40,
     "troop_transport_hull_cost": 0.0,
@@ -3250,7 +3250,7 @@
     "roles": [
       "carrier command"
     ],
-    "description": "Designed for carrier command. Inter-system travel. Select a built-in strikecraft wing design using the production picker.",
+    "description": "A fleet command carrier that produces and replenishes wings. It coordinates bomber runs, helps individual wings evade fire and recalls them at speed.",
     "has_troop_transport_component": false,
     "troop_capacity": 40,
     "troop_transport_hull_cost": 0.0,
@@ -3353,7 +3353,7 @@
     "roles": [
       "exploration"
     ],
-    "description": "Designed for exploration. Inter-system travel.",
+    "description": "An unarmed explorer with an Advanced Hyperdrive and sensors for surveying beyond the home system. Use it to discover routes and track activity ahead of the fleet.",
     "has_troop_transport_component": false,
     "troop_capacity": 40,
     "troop_transport_hull_cost": 0.0,
@@ -3456,7 +3456,7 @@
     "roles": [
       "long-range reconnaissance"
     ],
-    "description": "Designed for long-range reconnaissance. Stationary installation.",
+    "description": "A fixed long-range radar station for watching multiple approaches from one sector. Its coverage suits a permanent early-warning network.",
     "has_troop_transport_component": false,
     "troop_capacity": 40,
     "troop_transport_hull_cost": 0.0,
@@ -3571,7 +3571,7 @@
     "roles": [
       "boarding and capture"
     ],
-    "description": "Designed for boarding and capture. Inter-system travel.",
+    "description": "Carries marines and tools for controlling the boarding approach. Use Ion Bolt and Tractor Tether to pin a target, then board once its required systems are disabled or destroyed.",
     "has_troop_transport_component": false,
     "troop_capacity": 40,
     "troop_transport_hull_cost": 0.0,
@@ -3682,7 +3682,7 @@
     "roles": [
       "mobile jump denial"
     ],
-    "description": "Mobile fleet interdiction with a 1500-radius field for 15 AM per owner turn. Inter-system travel. Deploy in clear space, use escorts against trapped enemies, and maintain fuel deliveries. Deactivate before jumping; the field also blocks friendly ships.",
+    "description": "A mobile fleet ship that can lock down a broad area around an engagement. Activate its fuel-fed field in clear space and drop it before jumping because it also blocks friendly ships.",
     "has_troop_transport_component": false,
     "troop_capacity": 40,
     "troop_transport_hull_cost": 0.0,
@@ -3793,7 +3793,7 @@
     "roles": [
       "mine deployment"
     ],
-    "description": "Designed for mine deployment. Inter-system travel.",
+    "description": "Seeds approaches with anti-ship or anti-strikecraft minefields. An Advanced Hyperdrive lets it lay defenses across multiple systems.",
     "has_troop_transport_component": false,
     "troop_capacity": 40,
     "troop_transport_hull_cost": 0.0,
@@ -3907,7 +3907,7 @@
     "roles": [
       "mine detection and clearance"
     ],
-    "description": "Designed for mine detection and clearance. Inter-system travel.",
+    "description": "Reveals enemy minefields and clears a limited path through them. It can also lay friendly mines and engage hostile wings with an anti-strikecraft mount.",
     "has_troop_transport_component": false,
     "troop_capacity": 40,
     "troop_transport_hull_cost": 0.0,
@@ -4010,7 +4010,7 @@
     "roles": [
       "espionage and counter-intelligence"
     ],
-    "description": "Designed for espionage and counter-intelligence. Inter-system travel.",
+    "description": "A cloaked espionage platform that deploys agents against ships and colonies. Its Counter-Intelligence equipment also sweeps friendly assets for hostile agents.",
     "has_troop_transport_component": false,
     "troop_capacity": 40,
     "troop_transport_hull_cost": 0.0,
@@ -4115,7 +4115,7 @@
     "roles": [
       "fleet concealment and decoys"
     ],
-    "description": "Designed for fleet concealment and decoys. Inter-system travel.",
+    "description": "Conceals nearby allies from long-range sensors with an Advanced Cloaking Device. Ghost Fleet adds a persistent radar decoy to misdirect enemy scouts.",
     "has_troop_transport_component": false,
     "troop_capacity": 40,
     "troop_transport_hull_cost": 0.0,
@@ -4236,7 +4236,7 @@
     "roles": [
       "target designation and protection"
     ],
-    "description": "Designed for target designation and protection. Inter-system travel.",
+    "description": "Directs allied fire onto a designated enemy and protects a nearby unit with Guardian Link. Its own mass drivers keep it useful in a battle line.",
     "has_troop_transport_component": false,
     "troop_capacity": 40,
     "troop_transport_hull_cost": 0.0,
@@ -4342,7 +4342,7 @@
     "roles": [
       "nebula and fuel support"
     ],
-    "description": "Fuel and nebula support ship with Nebula Catalyst. Antimatter Containment reduces magnetic-storm and dust-nebula fuel drain.",
+    "description": "Harvests antimatter and uses Nebula Catalyst to shape local conditions for allies and enemies. Antimatter Containment helps it work in fuel-draining terrain.",
     "has_troop_transport_component": false,
     "troop_capacity": 40,
     "troop_transport_hull_cost": 0.0,
@@ -4463,7 +4463,7 @@
     "roles": [
       "covert raiding"
     ],
-    "description": "Designed for covert raiding. Inter-system travel.",
+    "description": "A cloaked raider with mass drivers and tools for short strikes. Drain Antimatter takes fuel from enemy tanks, and Microjump repositions it within the sector.",
     "has_troop_transport_component": false,
     "troop_capacity": 40,
     "troop_transport_hull_cost": 0.0,
@@ -4566,7 +4566,7 @@
     "roles": [
       "expedition mining"
     ],
-    "description": "Designed for expedition mining. Inter-system travel. Mine metal asteroids or comets and unload at the matching refinery.",
+    "description": "A protected miner for distant asteroid and comet routes. Its Advanced Hyperdrive connects remote deposits to compatible refineries across wormhole routes.",
     "has_troop_transport_component": false,
     "troop_capacity": 40,
     "troop_transport_hull_cost": 0.0,
@@ -4671,7 +4671,7 @@
     "roles": [
       "fleet resupply"
     ],
-    "description": "Fleet resupply ship with 775 AM storage. Inter-system travel. Harvest near stars or inside hydrogen nebulae.",
+    "description": "A mobile fuel reserve that can harvest its own supply. Use it to refuel fleet groups and amplify available antimatter in nearby friendly tanks.",
     "has_troop_transport_component": false,
     "troop_capacity": 40,
     "troop_transport_hull_cost": 0.0,
@@ -4774,7 +4774,7 @@
     "roles": [
       "covert inter-system trade"
     ],
-    "description": "Designed for covert inter-system trade. Inter-system travel. Needs active habitats in different sectors.",
+    "description": "A cloaked freighter for trade between active Civilian Habitats across systems. Cloaking helps it evade long-range detection along exposed routes.",
     "has_troop_transport_component": false,
     "troop_capacity": 40,
     "troop_transport_hull_cost": 0.0,
@@ -4879,7 +4879,7 @@
     "roles": [
       "fleet repair"
     ],
-    "description": "Designed for fleet repair. Inter-system travel.",
+    "description": "A mobile maintenance ship that follows fleets through wormholes. It can repair a chosen unit or use Repair Cloud to restore several nearby allies.",
     "has_troop_transport_component": false,
     "troop_capacity": 40,
     "troop_transport_hull_cost": 0.0,
@@ -4990,7 +4990,7 @@
     "roles": [
       "construction and repair base"
     ],
-    "description": "Designed for construction and repair base. Stationary installation. Hangar accepts Tiny vessels, not strikecraft wings. Support facilities do not accelerate construction.",
+    "description": "A fortified base for building, refitting and repairing ships. Its Hangar shelters Tiny craft, and its anti-strikecraft mount helps defend the yard.",
     "has_troop_transport_component": false,
     "troop_capacity": 40,
     "troop_transport_hull_cost": 0.0,
@@ -5093,7 +5093,7 @@
     "roles": [
       "industrial support"
     ],
-    "description": "Designed for industrial support. Stationary installation.",
+    "description": "Combines a yard, repair facilities and both refineries at one site. Use it to turn incoming ore and comet cargo into materials for local construction.",
     "has_troop_transport_component": false,
     "troop_capacity": 40,
     "troop_transport_hull_cost": 0.0,
@@ -5196,7 +5196,7 @@
     "roles": [
       "income and trade destination"
     ],
-    "description": "Adds 12 credits per owner turn when supported by a populated colony you own in the same sector. An active habitat is also a trade destination.",
+    "description": "Adds income when supported by a populated colony of your own in the same sector. An active habitat also gives freighters a trade destination.",
     "has_troop_transport_component": false,
     "troop_capacity": 40,
     "troop_transport_hull_cost": 0.0,
@@ -5299,7 +5299,7 @@
     "roles": [
       "stationary fuel collection"
     ],
-    "description": "Designed for stationary fuel collection. Stationary installation. Harvest near stars or inside hydrogen nebulae.",
+    "description": "A stationary depot that harvests antimatter near a star or hydrogen source. Place it where nearby ships can draw regularly from its reserves.",
     "has_troop_transport_component": false,
     "troop_capacity": 40,
     "troop_transport_hull_cost": 0.0,
@@ -5420,7 +5420,7 @@
     "roles": [
       "stationary air defense"
     ],
-    "description": "Designed for stationary air defense. Stationary installation.",
+    "description": "A fixed anti-strikecraft screen for assets and approaches. Tracking Lock focuses fire on one wing, and Flak Barrage covers nearby space.",
     "has_troop_transport_component": false,
     "troop_capacity": 40,
     "troop_transport_hull_cost": 0.0,
@@ -5548,7 +5548,7 @@
     "roles": [
       "colony defense"
     ],
-    "description": "Designed for colony defense. Stationary installation. Requires a friendly or allied colony and an available colony support slot.",
+    "description": "Protects a colony sector with turrets, flak and an aura that strengthens nearby allies. It needs a friendly or allied colony with a free support slot.",
     "has_troop_transport_component": false,
     "troop_capacity": 40,
     "troop_transport_hull_cost": 0.0,
@@ -5680,7 +5680,7 @@
     "roles": [
       "fortified jump denial"
     ],
-    "description": "Fortified stationary jump denial with a 2000-radius field for 20 AM per owner turn. Deploy in clear sectors away from natural inhibition zones and sector boundaries. Support with escorts and fuel deliveries; the field also blocks friendly ships.",
+    "description": "Fortifies a clear sector with a wide jump-denial field, mines and heavy guns. Keep it supplied with fuel and leave space for its field, which also blocks friendly jumps.",
     "has_troop_transport_component": false,
     "troop_capacity": 40,
     "troop_transport_hull_cost": 0.0,
@@ -5783,7 +5783,7 @@
     "roles": [
       "transportable mining"
     ],
-    "description": "Designed for transportable mining. Local-sector operations; Tiny craft can travel aboard a hangar transport. Mine metal asteroids or comets and unload at the matching refinery.",
+    "description": "A Tiny miner for deposits in its current sector. A Hangar transport can move it to another mining site, and a matching refinery turns its cargo into usable resources.",
     "has_troop_transport_component": false,
     "troop_capacity": 40,
     "troop_transport_hull_cost": 0.0,
@@ -5894,7 +5894,7 @@
     "roles": [
       "patrol and convoy escort"
     ],
-    "description": "Economical armed escort for patrol and convoy protection. Inter-system travel.",
+    "description": "An economical armed escort for patrols and convoys. It can follow inter-system routes and engage ships or stations with its mass driver.",
     "has_troop_transport_component": false,
     "troop_capacity": 40,
     "troop_transport_hull_cost": 0.0,
@@ -6006,7 +6006,7 @@
       "covert espionage",
       "patrol and convoy escort"
     ],
-    "description": "Externally identical to the Patrol Escort, with two hidden intelligence agents. Constructed under the cover name â€˜Patrol Escortâ€™. After construction, you may rename it to another generic warship name; avoid names that reveal its intelligence role. Inter-system travel.",
+    "description": "An escort fitted with covert agents for infiltrating ships and colonies. It enters service as Patrol Escort to conceal its intelligence role.",
     "default_unit_name": "Patrol Escort",
     "has_troop_transport_component": false,
     "troop_capacity": 40,
@@ -6111,7 +6111,7 @@
       "antimatter transport",
       "depot shuttle"
     ],
-    "description": "Dedicated antimatter transport. Inter-system travel. Take Antimatter loads from friendly units; Continuous Antimatter Transport repeats deliveries with an automatic return reserve.",
+    "description": "Carries fuel between depots and fleets across wormholes. Continuous Antimatter Transport runs repeated deliveries while reserving fuel for the return trip.",
     "is_custom": true,
     "has_troop_transport_component": false,
     "troop_capacity": 40,
@@ -6216,7 +6216,7 @@
       "local antimatter transport",
       "depot shuttle"
     ],
-    "description": "Basic Hyperdrive supports intra-system depot shuttles. Take Antimatter loads from friendly units. Continuous Antimatter Transport reserves fuel for the return trip.",
+    "description": "Shuttles fuel from a stocked depot to local ships. Its Basic Hyperdrive takes continuous delivery routes between sectors within one system.",
     "is_custom": true,
     "has_troop_transport_component": false,
     "troop_capacity": 40,
@@ -6321,7 +6321,7 @@
       "bulk antimatter storage",
       "fuel distribution"
     ],
-    "description": "Stationary bulk antimatter reservoir. Accept deliveries and supply friendly ships through Give Antimatter or receiver-issued Take Antimatter.",
+    "description": "A bulk fuel reservoir for a logistics base. Stock it with deliveries so friendly or allied ships can draw antimatter as needed.",
     "is_custom": true,
     "has_troop_transport_component": false,
     "troop_capacity": 40,
@@ -6426,7 +6426,7 @@
       "forward antimatter cache",
       "local refuelling"
     ],
-    "description": "Small stationary fuel reserve with 460 AM storage. Accept deliveries and supply local friendly ships through Give Antimatter or Take Antimatter.",
+    "description": "A compact forward fuel cache for local refueling. Stock it ahead of fleet movements to shorten trips back to a main depot.",
     "is_custom": true,
     "has_troop_transport_component": false,
     "troop_capacity": 40,
@@ -6541,7 +6541,7 @@
       "patrol and convoy escort",
       "environmental resistance"
     ],
-    "description": "Hazard Shielding reduces hull damage from plasma storms, black holes, pulsars and debris by 75% while enabled. Costs 2 AM each owner turn and requires functional Abilities and Antimatter Storage. Inter-system travel. Protection starts disabled.",
+    "description": "An armed convoy escort for routes through dangerous sectors. Enable Hazard Shielding before exposure to plasma storms, debris, pulsars or black holes.",
     "is_custom": false,
     "has_troop_transport_component": false,
     "troop_capacity": 40,
@@ -6648,7 +6648,7 @@
       "exploration",
       "environmental resistance"
     ],
-    "description": "Reduces radiation hazards by 75% for this unit while enabled. Costs 1 AM each owner turn, including safe space. Requires functional Abilities and Antimatter Storage. Protection does not change terrain access, sensors or movement. Inter-system travel. Protection starts disabled.",
+    "description": "A scout for scanning and charting routes through radiation hazards. Activate Radiation Hardening to protect components while surveying.",
     "is_custom": false,
     "has_troop_transport_component": false,
     "troop_capacity": 40,
@@ -6755,7 +6755,7 @@
       "fuel collection",
       "environmental resistance"
     ],
-    "description": "Pulsar harvesting specialist. Hazard Shielding reduces hull damage from pulsars, plasma storms, black holes and debris by 75% for 2 AM per owner turn while enabled. Inter-system travel.",
+    "description": "A fuel collector built to work near pulsars and other damaging harvest sites. Hazard Shielding helps it withstand hull damage while gathering antimatter.",
     "is_custom": false,
     "has_troop_transport_component": false,
     "troop_capacity": 40,
@@ -6859,7 +6859,7 @@
     "roles": [
       "planetary invasion"
     ],
-    "description": "Dedicated planetary invasion ship. Inter-system travel.",
+    "description": "Carries troops for planetary invasions. Recruit at an owned colony before sending it against an enemy world.",
     "has_troop_transport_component": true,
     "troop_capacity": 40,
     "troop_transport_hull_cost": 20.0,
@@ -6962,7 +6962,7 @@
     "roles": [
       "planetary bombardment"
     ],
-    "description": "Dedicated planetary bombardment ship. Inter-system travel.",
+    "description": "A dedicated bombardment ship that wears down a colony's defenses. Use it to prepare a landing for a separate troop transport.",
     "has_siege_battery_component": true,
     "has_troop_transport_component": false,
     "troop_capacity": 40,
@@ -7074,7 +7074,7 @@
     "roles": [
       "wormhole stabilization"
     ],
-    "description": "Maintain one wormhole within 500 units for 5 AM per owner turn. An uncontested stabilizer makes both directions safe for everyone. Powered destabilizers restore natural stability. Fuel shortages wait for resupply.",
+    "description": "A mobile support ship that keeps a chosen wormhole safe for everyone while powered and uncontested. It can redeploy through wormholes as fleet routes change.",
     "has_titan_component": false,
     "titan_hull_cost": 0.0
   },
@@ -7177,7 +7177,7 @@
     "roles": [
       "wormhole stabilization"
     ],
-    "description": "Maintain one wormhole within 500 units for 5 AM per owner turn. An uncontested stabilizer makes both directions safe for everyone. Powered destabilizers restore natural stability. Fuel shortages wait for resupply.",
+    "description": "A fixed support post for keeping a critical crossing stable. Build within reach of an endpoint and keep it fueled for continuous coverage.",
     "has_titan_component": false,
     "titan_hull_cost": 0.0
   },
@@ -7280,7 +7280,7 @@
     "roles": [
       "wormhole destabilization"
     ],
-    "description": "Maintain one wormhole within 500 units for 5 AM per owner turn. Reduces stability by 30 points for every faction in both directions. Powered stabilizers restore natural stability. Fuel shortages wait for resupply.",
+    "description": "Moves between crossings to make a chosen wormhole costlier and riskier for every faction. Keep it supplied with antimatter while it maintains the effect.",
     "has_titan_component": false,
     "titan_hull_cost": 0.0
   },
@@ -7383,7 +7383,7 @@
     "roles": [
       "wormhole destabilization"
     ],
-    "description": "Maintain one wormhole within 500 units for 5 AM per owner turn. Reduces stability by 30 points for every faction in both directions. Powered stabilizers restore natural stability. Fuel shortages wait for resupply.",
+    "description": "A fixed installation for keeping pressure on a nearby wormhole route. Its powered field destabilizes travel for every faction when uncontested.",
     "has_titan_component": false,
     "titan_hull_cost": 0.0
   },
@@ -7502,7 +7502,7 @@
     "roles": [
       "ranged kinetic fire support"
     ],
-    "description": "Long-range mass driver frigate for mobile fire support. Inter-system travel.",
+    "description": "An economical mobile gun platform for long-range kinetic fire. A separate anti-strikecraft mount covers it against nearby wings.",
     "has_titan_component": false,
     "titan_hull_cost": 0.0
   },
@@ -7621,7 +7621,7 @@
     "roles": [
       "ranged missile fire support"
     ],
-    "description": "Long-range missile frigate for mobile fire support. Inter-system travel.",
+    "description": "A mobile missile platform for bringing stand-off fire to a small fleet. An anti-strikecraft mount gives it a close screen.",
     "has_titan_component": false,
     "titan_hull_cost": 0.0
   },
@@ -7747,7 +7747,7 @@
     "roles": [
       "ranged kinetic fire support"
     ],
-    "description": "Dedicated kinetic sniper cruiser with long-range railguns. Inter-system travel.",
+    "description": "A long-range kinetic cruiser that concentrates railgun fire on ships or stations. Armor and an anti-strikecraft mount help protect its firing position.",
     "has_titan_component": false,
     "titan_hull_cost": 0.0
   },
@@ -7873,7 +7873,7 @@
     "roles": [
       "ranged energy fire support"
     ],
-    "description": "Dedicated beam sniper cruiser with long-range energy lances. Inter-system travel.",
+    "description": "A shielded long-range cruiser whose beam lances engage ships and stations from a distance. An anti-strikecraft mount helps it hold its firing position.",
     "has_titan_component": false,
     "titan_hull_cost": 0.0
   },
@@ -7993,7 +7993,7 @@
       "stationary fire support",
       "ranged kinetic fire support"
     ],
-    "description": "Fortified long-range mass driver platform for perimeter and chokepoint defense. Stationary installation.",
+    "description": "A fixed long-range mass-driver platform for covering a perimeter or chokepoint. A separate anti-strikecraft weapon covers nearby wings.",
     "has_titan_component": false,
     "titan_hull_cost": 0.0
   },
@@ -8113,7 +8113,7 @@
       "stationary fire support",
       "ranged missile fire support"
     ],
-    "description": "Fortified long-range missile platform for perimeter and chokepoint defense. Stationary installation.",
+    "description": "A fixed missile battery that puts long-range guided fire over an approach. It also carries a dedicated mount for hostile strikecraft.",
     "has_titan_component": false,
     "titan_hull_cost": 0.0
   },
@@ -8274,7 +8274,7 @@
     "roles": [
       "fleet fire support"
     ],
-    "description": "Dedicated long-range fleet bombardment dreadnought featuring tri-weapon artillery batteries. Inter-system travel.",
+    "description": "Delivers fleet-scale bombardment with long-range kinetic, beam and missile batteries. An anti-strikecraft screen helps it keep firing under wing attack.",
     "has_titan_component": false,
     "titan_hull_cost": 0.0
   },
@@ -8385,7 +8385,7 @@
     "roles": [
       "fast interception"
     ],
-    "description": "Fast fighter wing trading firepower and protection for interception speed. Built and replenished in a strikecraft bay; requires a carrier for transport between sectors.",
+    "description": "A fast-response fighter wing that rushes hostile strikecraft and screens nearby carriers. It uses a Strikecraft Bay for service and transport.",
     "has_titan_component": false,
     "titan_hull_cost": 0.0
   },
@@ -8496,7 +8496,7 @@
     "roles": [
       "long-range bomber strike"
     ],
-    "description": "Lightly protected bomber wing with 292.5 effective weapon range and a nine-turn cooldown; eligible for carrier Attack Run. Built and replenished in a strikecraft bay; requires a carrier for transport between sectors.",
+    "description": "A stand-off bomber wing for striking ships and stations with deliberate, widely spaced salvos. It qualifies for carrier Attack Run.",
     "has_titan_component": false,
     "titan_hull_cost": 0.0
   },
@@ -8608,7 +8608,7 @@
       "tactical reconnaissance",
       "fighter screen"
     ],
-    "description": "High-speed reconnaissance fighter wing with extended tactical sensors for scouting sectors and screening friendly carriers. Built and replenished in a strikecraft bay; requires a carrier for transport between sectors.",
+    "description": "A fast wing with extended tactical sensors for scouting a sector and screening its carrier. Its fighters can engage enemy wings they encounter.",
     "has_titan_component": false,
     "titan_hull_cost": 0.0
   },
@@ -8711,7 +8711,7 @@
       "intra-system policing",
       "convoy protection"
     ],
-    "description": "Affordable armed defense craft for single-system policing and convoy protection. Basic Hyperdrive allows intra-system travel only.",
+    "description": "A compact armed patrol ship for policing trade lanes and protecting convoys. Its Basic Hyperdrive serves sectors within one system.",
     "has_troop_transport_component": false,
     "troop_capacity": 40,
     "troop_transport_hull_cost": 0.0,
@@ -8823,7 +8823,7 @@
       "economical stationary strikecraft base",
       "local-sector defense"
     ],
-    "description": "Economical stationary four-wing base for local-sector defense. Builds and replenishes strikecraft wings; select production separately for each slot.",
+    "description": "A fixed strikecraft base for maintaining a local patrol screen or bomber group. Its bays build and replenish wings on site.",
     "has_troop_transport_component": false,
     "troop_capacity": 40,
     "troop_transport_hull_cost": 0.0,
@@ -8935,7 +8935,7 @@
       "stationary strikecraft base",
       "local-sector defense"
     ],
-    "description": "Large stationary eight-wing base for local-sector defense. Builds and replenishes strikecraft wings; select production separately for each slot.",
+    "description": "A large fixed base for sustaining multiple strikecraft groups over an important sector. Its bays can support a mix of bomber and fighter production.",
     "has_troop_transport_component": false,
     "troop_capacity": 40,
     "troop_transport_hull_cost": 0.0,
@@ -9119,7 +9119,7 @@
       "carrier",
       "support"
     ],
-    "description": "Unique strategic flagship with a Titan Core, heavy battery, extended sensors, and fleet support.",
+    "description": "A mobile Titan that leads fleet redeployments with Fleet Jump and protects allies with strategic powers. It also carries heavy guns, wings and repair equipment.",
     "category": "Combat"
   },
   "TITAN_CITADEL": {
@@ -9292,7 +9292,7 @@
       "carrier",
       "support"
     ],
-    "description": "Unique strategic station with a Titan Core, heavy battery, repair base, and 1500-radius inhibition field for 15 AM per owner turn. Deploy clear of natural inhibition zones and sector boundaries. Support with escorts and fuel deliveries for its field and abilities; inhibition also blocks friendly ships.",
+    "description": "A fixed Titan that anchors a fortified sector with heavy guns, wing production and strategic defenses. Keep it fueled and place its inhibition field clear of nearby fields and boundaries.",
     "category": "Combat"
   },
   "INTERDICTION_FRIGATE": {
@@ -9393,7 +9393,7 @@
     "roles": [
       "mobile jump denial"
     ],
-    "description": "Lightly armed hyperspace interdiction specialist with a 600-radius field for 6 AM per owner turn. Inter-system travel; deactivate before jumping. Activate clear of natural or artificial inhibition zones and sector boundaries. Use escorts and fuel deliveries for sustained interdiction; the field also blocks friendly ships.",
+    "description": "A light mobile specialist for placing a focused jump-denial field near a battle. Deploy it in clear space and drop the field before moving by hyperdrive.",
     "has_troop_transport_component": false,
     "troop_capacity": 40,
     "troop_transport_hull_cost": 0.0,
@@ -9504,7 +9504,7 @@
     "roles": [
       "stationary jump denial"
     ],
-    "description": "Lightly armed hyperspace interdiction specialist with a 900-radius field for 9 AM per owner turn. Stationary installation. Activate clear of natural or artificial inhibition zones and sector boundaries. Use escorts and fuel deliveries for sustained interdiction; the field also blocks friendly ships.",
+    "description": "A fixed jump-denial post that can cover a local engagement from a prepared site. Plan fuel deliveries and room for its field, which also catches friendly jump traffic.",
     "has_troop_transport_component": false,
     "troop_capacity": 40,
     "troop_transport_hull_cost": 0.0,
@@ -9608,7 +9608,7 @@
       "local construction",
       "refitting"
     ],
-    "description": "Low-cost mobile constructor for outposts and refits. Basic Hyperdrive permits travel within one system.",
+    "description": "A mobile builder for outposts and field refits. Its Basic Hyperdrive lets it work across sectors within one system.",
     "has_troop_transport_component": false,
     "troop_capacity": 40,
     "troop_transport_hull_cost": 0.0,
@@ -9720,7 +9720,7 @@
       "light stationary carrier",
       "local defense"
     ],
-    "description": "Low-cost stationary two-wing base. Builds and replenishes strikecraft wings; select production separately for each slot.",
+    "description": "A low-cost fixed base for a small wing detachment. It builds and replenishes strikecraft for local defense.",
     "has_troop_transport_component": false,
     "troop_capacity": 40,
     "troop_transport_hull_cost": 0.0,
@@ -9832,7 +9832,7 @@
       "kinetic point defense",
       "convoy defense"
     ],
-    "description": "Compact armored defense station with an extended-range mass driver.",
+    "description": "A compact armored gun position for protecting a local approach or convoy route. Its extended-range mass driver covers ships and stations.",
     "has_troop_transport_component": false,
     "troop_capacity": 40,
     "troop_transport_hull_cost": 0.0,
@@ -9961,7 +9961,7 @@
       "stationary beam defense",
       "perimeter defense"
     ],
-    "description": "Shielded defensive station with a beam battery and a long-range lance.",
+    "description": "A shielded fixed position that covers approaches with a long-range beam lance. A standard beam adds fire when ships close in.",
     "has_titan_component": false,
     "titan_hull_cost": 0.0
   },
@@ -10056,7 +10056,7 @@
       "local reconnaissance",
       "survey"
     ],
-    "description": "Small sensor ship for scouting a single system with Basic Hyperdrive.",
+    "description": "A small sensor ship for surveying several sectors within a system. Its Basic Hyperdrive lets it make successive local scouting jumps.",
     "has_troop_transport_component": false,
     "troop_capacity": 40,
     "troop_transport_hull_cost": 0.0,
@@ -10160,7 +10160,7 @@
       "inter-system reconnaissance",
       "fleet radar"
     ],
-    "description": "Medium long-range sensor ship with Advanced Hyperdrive and four-hex radar.",
+    "description": "Carries long-range radar into other systems to scout approaches and support fleet movements. Its Advanced Hyperdrive travels through wormholes.",
     "is_custom": false,
     "has_troop_transport_component": false,
     "troop_capacity": 40,
@@ -10265,7 +10265,7 @@
       "affordable radar station",
       "early warning"
     ],
-    "description": "Small stationary outpost with three-hex radar. The Medium Sensor Station covers six hexes.",
+    "description": "A low-cost radar outpost for watching nearby sectors from a fixed position. Use it to extend early warning along a local approach.",
     "has_troop_transport_component": false,
     "troop_capacity": 40,
     "troop_transport_hull_cost": 0.0,

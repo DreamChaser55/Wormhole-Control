@@ -7,48 +7,10 @@ for the Unit Designer GUI.
 
 import typing
 from constants import HullSize
+from unit_template_details import COMPONENT_ROWS as COMPONENT_ROWS
 from unit_components.enums import (
     AbilityType, CloakingType, HyperdriveType, TurretType, TurretVariant, WingType,
 )
-
-# ---------------------------------------------------------------------------
-# Component catalogue — defines order and labels.
-# Dynamic components (Engines, Hyperdrive, Weapons, Defenses) have
-# is_dynamic=True; their hull cost is computed at runtime.
-# Fixed components carry a default_cost that is editable.
-# ---------------------------------------------------------------------------
-
-COMPONENT_ROWS: typing.List[typing.Dict] = [
-    {"key": "has_titan_component", "label": "Titan Core", "cost_key": "titan_hull_cost", "default_cost": 100.0, "is_dynamic": True},
-    {"key": "has_engine",                "label": "Engines",            "cost_key": "engine_hull_cost",           "default_cost": 5.0,  "is_dynamic": True},
-    {"key": "has_antimatter_storage",    "label": "Antimatter Storage", "cost_key": "antimatter_hull_cost",       "default_cost": 5.0,  "is_dynamic": True},
-    {"key": "has_antimatter_harvester",  "label": "Antimatter Harvester", "cost_key": "antimatter_harvester_hull_cost", "default_cost": 15.0, "is_dynamic": False},
-    {"key": "has_hyperdrive",            "label": "Hyperdrive",         "cost_key": "hyperdrive_hull_cost",       "default_cost": 5.0,  "is_dynamic": True},
-    {"key": "has_weapon_bays",           "label": "Weapons",            "cost_key": "weapon_bays_hull_cost",      "default_cost": 10.0, "is_dynamic": True},
-    {"key": "has_defenses",              "label": "Defenses",           "cost_key": "defenses_hull_cost",         "default_cost": 10.0, "is_dynamic": True},
-    {"key": "has_constructor_component", "label": "Constructor",        "cost_key": "constructor_hull_cost",      "default_cost": 15.0, "is_dynamic": False},
-    {"key": "has_repair_component",      "label": "Repair",             "cost_key": "repair_hull_cost",           "default_cost": 15.0, "is_dynamic": True},
-    {"key": "has_colony_component",      "label": "Colony",             "cost_key": "colony_hull_cost",           "default_cost": 10.0, "is_dynamic": False},
-    {"key": "has_civilian_habitat_component", "label": "Civilian Habitat", "cost_key": "civilian_habitat_hull_cost", "default_cost": 15.0, "is_dynamic": False},
-    {"key": "has_orbital_defense_component", "label": "Orbital Defense", "cost_key": "orbital_defense_hull_cost", "default_cost": 20.0, "is_dynamic": False},
-    {"key": "has_trade_component",            "label": "Trade Module",     "cost_key": "trade_hull_cost",            "default_cost": 10.0, "is_dynamic": False},
-    {"key": "has_mining_component",      "label": "Mining",             "cost_key": "mining_hull_cost",           "default_cost": 10.0, "is_dynamic": True},
-    {"key": "has_metal_refinery_component", "label": "Metal Refinery",  "cost_key": "metal_refinery_hull_cost",   "default_cost": 20.0, "is_dynamic": False},
-    {"key": "has_crystal_refinery_component", "label": "Crystal Refinery", "cost_key": "crystal_refinery_hull_cost", "default_cost": 20.0, "is_dynamic": False},
-    {"key": "has_hangar",                "label": "Hangar",             "cost_key": "hangar_hull_cost",           "default_cost": 20.0, "is_dynamic": True},
-    {"key": "has_strikecraft_bay",       "label": "Strikecraft Bay",    "cost_key": "strikecraft_bay_hull_cost",  "default_cost": 15.0, "is_dynamic": True},
-    {"key": "has_inhibitor",             "label": "Inhibitor Field",    "cost_key": "inhibitor_hull_cost",        "default_cost": 2.0,  "is_dynamic": True},
-    {"key": "has_wormhole_stabilizer_component", "label": "Wormhole Stabilizer", "cost_key": "wormhole_stabilizer_hull_cost", "default_cost": 15.0, "is_dynamic": False},
-    {"key": "has_wormhole_destabilizer_component", "label": "Wormhole Destabilizer", "cost_key": "wormhole_destabilizer_hull_cost", "default_cost": 15.0, "is_dynamic": False},
-    {"key": "has_ability_component",     "label": "Abilities",          "cost_key": "ability_hull_cost",          "default_cost": 10.0, "is_dynamic": True},
-    {"key": "has_sensors",               "label": "Sensors",            "cost_key": "sensors_hull_cost",          "default_cost": 2.0,  "is_dynamic": True},
-    {"key": "has_minelayer_component",   "label": "Minelayer",          "cost_key": "minelayer_hull_cost",        "default_cost": 15.0, "is_dynamic": False},
-    {"key": "has_troop_transport_component", "label": "Troop Transport", "cost_key": "troop_transport_hull_cost", "default_cost": 20.0, "is_dynamic": True},
-    {"key": "has_siege_battery_component", "label": "Siege Battery", "cost_key": "siege_battery_hull_cost", "default_cost": 20.0, "is_dynamic": False},
-    {"key": "has_marines_component",     "label": "Marines",            "cost_key": "marines_hull_cost",          "default_cost": 10.0, "is_dynamic": True},
-    {"key": "has_cloaking_device",       "label": "Cloaking Device",    "cost_key": "cloaking_device_hull_cost",  "default_cost": 10.0, "is_dynamic": True},
-    {"key": "has_intelligence_component", "label": "Intelligence",       "cost_key": "intelligence_hull_cost",     "default_cost": 10.0, "is_dynamic": True},
-]
 
 HULL_SIZE_NAMES = [hs.name for hs in HullSize]
 TURRET_TYPES = [t.name for t in TurretType]

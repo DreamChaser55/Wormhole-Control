@@ -55,6 +55,7 @@ def test_runtime_equipment_matches_description(key):
     game = campaign()
     unit = create(game, key)
     entry = describe_template(key, UNIT_TEMPLATES[key])
+    assert unit.commander_component is not None
     assert unit.current_hull_usage == pytest.approx(entry['hull_used'])
     assert unit.current_hull_usage <= unit.hull_capacity + 1e-8
     assert unit.max_hit_points == entry['hit_points']
@@ -571,8 +572,8 @@ def test_catalog_consumes_game_hotkeys_and_camera_panning(pygame_context, monkey
         manager.clear_and_reset()
 
 
-@pytest.fixture
-def construction_catalog(pygame_context):
+@pytest.fixture(params=[(1280, 720), (1920, 1080)])
+def construction_catalog(pygame_context, request):
     from events import EventBus, ConstructEvent
     from order_system import OrderSystem
     from gui.unit_catalog_window import UnitCatalogWindow
@@ -582,16 +583,18 @@ def construction_catalog(pygame_context):
     OrderSystem(game, game.event_bus)
     builders = [create(game, 'CONSTRUCTOR_MK1') for _ in range(2)]
     game.players[0].credits = 100000
-    manager = build_ui_manager(DisplayConfig(1280, 720))
-    game.gui = SimpleNamespace(game_instance=game, screen_res=Vector(1280, 720),
-                               manager=manager)
-    game.gui.display_config = DisplayConfig(1280, 720)
+    config = DisplayConfig(*request.param)
+    manager = build_ui_manager(config)
+    game.gui = SimpleNamespace(game_instance=game, screen_res=Vector(*request.param),
+                               manager=manager, display_config=config)
     window = UnitCatalogWindow(game.gui, builders, Position(200, 200), system_name=(builders)[0].in_system, hex_coord=(builders)[0].in_hex)
     events = []
     game.event_bus.subscribe(ConstructEvent, events.append)
-    yield game, builders, window, events
-    window.kill()
-    manager.clear_and_reset()
+    try:
+        yield game, builders, window, events
+    finally:
+        window.kill()
+        manager.clear_and_reset()
 
 
 def press_catalog(window, button):
@@ -718,10 +721,47 @@ def test_catalog_refresh_preserves_list_scroll_and_clears_filtered_selection(con
     assert not window.build_button.is_enabled and not window.queue_button.is_enabled
 
 
+def test_catalog_details_escape_custom_text_and_reset_scroll_on_selection(construction_catalog, monkeypatch):
+    from unit_templates import PRIVATE_TEMPLATES
+
+    _, _, window, _ = construction_catalog
+    key = "Survey <Team> & Co."
+    summary = "Routes through <test> sectors & charts them."
+    monkeypatch.setitem(PRIVATE_TEMPLATES, key, {
+        "name": key, "description": summary, "is_custom": True, "hull_size": HullSize.SMALL,
+        "roles": ["survey <test>", "scout & chart"],
+    })
+    window.refresh()
+    entry = next(entry for entry in window.entries.values() if entry["template_name"] == key)
+    window.show_entry(entry)
+    assert window.details.html_text.startswith(
+        "<b>Survey &lt;Team&gt; &amp; Co.</b><br>Routes through &lt;test&gt; sectors &amp; charts them."
+        "<br><b>Roles:</b> survey &lt;test&gt;, scout &amp; chart<br><br><b>Hull and construction</b>"
+    )
+    assert "Support equipment" not in window.details.html_text
+
+    monkeypatch.setitem(PRIVATE_TEMPLATES, key, {
+        "name": key, "is_custom": True, "hull_size": HullSize.SMALL,
+    })
+    window.refresh()
+    assert "A small station equipped with Antimatter Storage and baseline Sensors." in window.details.html_text
+    assert "<b>Roles:</b>" not in window.details.html_text
+
+    window.show_entry(describe_template("FLEET_CARRIER", UNIT_TEMPLATES["FLEET_CARRIER"]))
+    window.details.scroll_bar.set_scroll_from_start_percentage(.15)
+    window.gui.manager.update(.1)
+    assert window.details.scroll_bar.start_percentage > 0
+    window.show_entry(describe_template("TITAN_CITADEL", UNIT_TEMPLATES["TITAN_CITADEL"]))
+    window.gui.manager.update(.1)
+    assert window.details.html_text.startswith("<b>Titan Citadel</b><br>")
+    assert window.details.scroll_bar.start_percentage == 0
+
+
 def test_catalog_disabled_and_stale_actions(construction_catalog):
     game, builders, window, events = construction_catalog
     assert 'BOMBER_WING' not in [e['template_name'] for e in window.entries.values()]
     window.show_entry(None)
+    assert window.details.html_text == 'Select a design to inspect its equipment.'
     for button in (window.build_button, window.queue_button):
         assert not button.is_enabled
         press_catalog(window, button)
@@ -761,8 +801,11 @@ def test_catalog_refreshes_mineral_shortages_and_group_affordability(constructio
     setattr(game.players[0], resource, getattr(price, resource) * len(builders) - .25)
     window.update()
     assert not window.build_button.is_enabled and not window.queue_button.is_enabled
-    assert "Build requires:" in window.details.html_text
-    assert "Queue requires:" in window.details.html_text
+    html = window.details.html_text
+    assert window.window.window_display_title.endswith("Sol (0, 0) at (200, 200)")
+    assert "Construction site" not in html
+    assert html.index("Build price per unit:") < html.index("Build requires:")
+    assert html.index("Build requires:") < html.index("Queue requires:") < html.index("Movement, fuel and sensors")
     before = [unit.commander_component.current_order for unit in builders]
     press_catalog(window, window.build_button)
     assert not events
