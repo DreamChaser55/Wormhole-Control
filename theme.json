@@ -548,7 +548,7 @@
         }
     },
     "#turn_briefing_text": {
-        "font": {"name": "dejavu_sans", "size": "16"}
+        "font": {"name": "dejavu_sans", "size": "14"}
     },
     "#comp_cost_label": {
         "font": {

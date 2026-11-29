@@ -183,7 +183,7 @@ A scrollable briefing opens at the start of each human turn according to
 | Mode | Automatic display |
 |---|---|
 | Always show turn summary | Every human turn, including quiet and economy-only turns |
-| Automatic (default) | Only when significant events occurred |
+| Automatic (default) | When significant events occurred or an owned ship is newly very low on antimatter |
 | Do not show turn summary | Never opens automatically; manual access remains available |
 
 Choose **Apply** to save the preference for all human players and campaigns,
@@ -206,7 +206,7 @@ discoveries include shared allied information. Production, orders and economy
 remain personal. Repeated hits are aggregated; ordinary movement, successful
 support orders, voluntary cancellations and normal temporary-unit expiration are
 omitted. The economy footer shows net credits, metal, crystal and total colony
-population changes; economy-only turns do not open the modal in Automatic mode.
+population changes.
 
 A surviving owned unit that finishes its orders and becomes idle appears once
 in the next briefing. It stays quiet on later turns until it finishes new work.
@@ -214,6 +214,13 @@ in the next briefing. It stays quiet on later turns until it finishes new work.
 Fuel-blocked movement reports entry into the wait, a different fuel/storage
 problem, and recovery. An unchanged wait stays visible in current journey progress
 without repeating a significant briefing event, including after saving/loading.
+
+**Very low antimatter** lists your deployed ships and strikecraft with working
+tanks at 10% capacity or below, including idle ships. Each row shows the unit's
+name, ID, sector, and current and maximum AM. The list updates whenever you open
+the briefing. Automatic mode alerts when a ship first appears on the list at an
+owner-turn start. A ship that stays on the list at consecutive turn starts stays
+quiet. Starting a turn above 10% re-arms its alert.
 
 Use **Continue**, **Esc**, or **X** to acknowledge the report. Game controls are
 blocked while it is open. **Open Comms** closes the briefing and opens conversations;
@@ -227,10 +234,11 @@ undiscovered agents. Anonymous radar presence has no identity or count, and a
 vanished contact is not a confirmed loss. Historical contacts are not necessarily
 currently visible or valid targets.
 
-The report remains fixed throughout the turn, including after loading. Acknowledged
-reports do not reopen automatically on load. Collections and reports retain at most
-128 entries and 32,000 serialized characters, prioritizing losses and failures and
-stating omitted counts if necessary.
+The event and economy recap remains fixed throughout the turn, including after
+loading. Acknowledged reports are available from **Esc → Turn Summary** after a
+load. Collections and historical reports retain at most 128 entries and 32,000
+serialized characters, prioritizing losses and failures and stating omitted counts
+if necessary.
 
 ## Economy and logistics
 

@@ -29,6 +29,78 @@ def setup(count=2):
     return game
 
 
+def test_low_antimatter_list_uses_exact_tank_fraction_and_owned_deployed_ships():
+    from constants import HullSize, PlanetType
+    from domain.celestials import Planet
+    from unit_components.antimatter import AntimatterStorage
+    from unit_components.hangar import HangarComponent
+    from unit_components.movement import Engines
+
+    game = setup(3)
+    game.players[0].team_id = game.players[1].team_id = 1
+    game.players[2].team_id = 2
+
+    def fueled_ship(name, amount, capacity=100, **location):
+        unit = ship(game, name=name, **location)
+        unit.add_component(Engines(unit, speed=100))
+        storage = AntimatterStorage(unit, max_capacity=capacity)
+        storage.current_amount = amount
+        unit.add_component(storage)
+        return unit
+
+    boundary = fueled_ship("At cutoff", 10)
+    tied = fueled_ship("Same percentage", 20, 200, system="Beta", sector=(1, 0))
+    soon_empty = fueled_ship("Lower percentage", 9.999)
+    wing = fueled_ship("Empty wing", 0, 40, hull=HullSize.STRIKECRAFT_WING)
+    fueled_ship("Above cutoff", 10.001)
+    ally = fueled_ship("Allied ship", 0, owner=1)
+    fueled_ship("Enemy ship", 0, owner=2)
+    fueled_ship("Destroyed ship", 0).current_hit_points = 0
+    fueled_ship("Destroyed tank", 0).antimatter_component.current_hit_points = 0
+    fueled_ship("Missing tank", 0).remove_component(AntimatterStorage)
+    fueled_ship("Zero-capacity tank", 0, 0)
+    station = ship(game, name="Station")
+    station.antimatter_component.current_amount = 0
+    hangar = HangarComponent(station, max_slots=1)
+    station.add_component(hangar)
+    assert hangar.dock(fueled_ship("Docked ship", 0, hull=HullSize.TINY), game.galaxy)
+    planet = Planet((0, 0), "Sol", PlanetType.GAS_GIANT)
+    game.galaxy.systems["Sol"].hexes[(0, 0)].celestial_bodies.append(planet)
+    assert planet.hide_unit(fueled_ship("Submerged ship", 0), game.galaxy)
+
+    rows = summary_view(game.players[0], game)["low_antimatter_ships"]
+    assert [row["unit_id"] for row in rows] == [wing.id, soon_empty.id, boundary.id, tied.id]
+    assert rows[-1] == {
+        "unit_id": tied.id,
+        "name": "Same percentage",
+        "system_name": "Beta",
+        "hex_coord": [1, 0],
+        "antimatter": {"current": 20, "maximum": 200},
+    }
+    assert [row["unit_id"] for row in summary_view(ally.owner, game)["low_antimatter_ships"]] == [ally.id]
+
+
+def test_current_format_save_without_low_antimatter_tracking_starts_with_empty_baseline():
+    from unit_components.movement import Engines
+
+    game = setup()
+    unit = ship(game)
+    unit.add_component(Engines(unit, speed=100))
+    unit.antimatter_component.current_amount = 0
+    initialize_campaign(game)
+    data = serialize_game_state(game)
+    del data["players"][0]["briefing"]["low_antimatter_at_turn_start"]
+
+    restored = prepare_campaign(data).state
+    owner = restored.players[0]
+    assert owner.briefing.low_antimatter_at_turn_start == {}
+    assert summary_view(owner, restored)["low_antimatter_ships"][0]["unit_id"] == unit.id
+    begin_window(restored, owner)
+    restored.turn_number += 1
+    finish_window(restored, owner)
+    assert owner.briefing.low_antimatter_at_turn_start == {str(unit.id): True}
+
+
 def test_unchanged_fuel_wait_is_quiet_across_turns_and_save_load_then_reports_recovery():
     from game_ai.order_view import public_journey_progress
     from unit_components.antimatter import AntimatterStorage
@@ -450,6 +522,8 @@ def test_save_round_trip_keeps_frozen_and_pending_reports(acknowledged):
     lambda b: b["current"].update(from_turn=100),
     lambda b: b["current"].update(omitted_count=-1),
     lambda b: b.update(seen={"hidden": []}),
+    lambda b: b.update(low_antimatter_at_turn_start={"01": True}),
+    lambda b: b.update(low_antimatter_at_turn_start={"1": 1}),
 ])
 def test_invalid_briefing_rejects_transactionally(mutation):
     game = setup()

@@ -1,4 +1,4 @@
-"""Human presentation of the same frozen briefing used by automated players."""
+"""Human presentation of the turn briefing and current fleet status."""
 from html import escape
 from typing import Any
 
@@ -6,7 +6,7 @@ import pygame
 import pygame_gui
 
 from player_controller import PlayerController
-from turn_briefing import BriefingState, current_construction, entry_text
+from turn_briefing import BriefingState, current_construction, current_low_antimatter_ships, entry_text
 from app_preferences import AppPreferences, TurnSummaryMode
 
 
@@ -31,22 +31,30 @@ def show_briefing(gui: Any, player: Any, *, automatic: bool = True) -> None:
     state = getattr(player, "briefing", None)
     if player is None or player.controller != PlayerController.HUMAN or not isinstance(state, BriefingState):
         return
+    if is_open(gui) and gui.turn_briefing_window.player is player:
+        return
+    game = gui.game_instance
+    needs_fuel_alert = False
     if automatic:
-        mode = getattr(gui.game_instance, "preferences", AppPreferences()).turn_summary_mode
+        mode = getattr(game, "preferences", AppPreferences()).turn_summary_mode
         if state.acknowledged or mode == TurnSummaryMode.NEVER:
             return
-        if mode == TurnSummaryMode.AUTOMATIC and not (state.current.entries or state.current.omitted_count):
+        needs_fuel_alert = mode == TurnSummaryMode.AUTOMATIC and not (state.current.entries or state.current.omitted_count)
+        if needs_fuel_alert and not any(state.low_antimatter_at_turn_start.values()):
             return
-    if is_open(gui) and gui.turn_briefing_window.player is player:
+    low_ships = current_low_antimatter_ships(game, player)
+    if needs_fuel_alert and not any(
+        state.low_antimatter_at_turn_start.get(str(ship["unit_id"]), False) for ship in low_ships
+    ):
         return
     close_briefing(gui)
     gui.hide_ingame_menu()
-    gui.game_instance.is_dragging_camera = False
-    gui.game_instance.is_dragging_selection_box = False
-    gui.turn_briefing_window = TurnBriefingWindow(gui, player)
+    game.is_dragging_camera = False
+    game.is_dragging_selection_box = False
+    gui.turn_briefing_window = TurnBriefingWindow(gui, player, low_ships=low_ships)
 
 
-def summary_html(summary):
+def summary_html(summary, low_ships=()):
     lines = [f"Since End Turn {summary.from_turn}" if summary.from_turn else "Since campaign start"]
     last_category = None
     for entry in summary.entries:
@@ -59,6 +67,15 @@ def summary_html(summary):
         lines.append("No important events.")
     if summary.omitted_count:
         lines.append(f"{summary.omitted_count} additional events omitted by the retention limit.")
+    if low_ships:
+        lines.append("<br><b>Very low antimatter</b>")
+        for ship in low_ships:
+            q, r = ship["hex_coord"]
+            fuel = ship["antimatter"]
+            lines.append(escape(
+                f'{ship["name"]} (id:{ship["unit_id"]}) [{ship["system_name"]} {q}, {r}] · '
+                f'{fuel["current"]:g}/{fuel["maximum"]:g} AM'
+            ))
     lines.append("<br><b>Economy — net change</b>")
     lines.extend(f"{key.title()}: {value:+g}" for key, value in summary.economy)
     return "<br>".join(lines)
@@ -98,7 +115,7 @@ def current_construction_html(game, player):
 
 
 class TurnBriefingWindow:
-    def __init__(self, gui, player):
+    def __init__(self, gui, player, *, low_ships=None):
         self.gui, self.player = gui, player
         width = min(int(gui.screen_res.x) - 24, int(780 * gui.scale_x))
         height = min(int(gui.screen_res.y) - 24, int(580 * gui.scale_y))
@@ -115,8 +132,10 @@ class TurnBriefingWindow:
         content_width, content_height = self.window.get_container().get_size()
         pad = max(8, int(14 * gui.scale_x))
         button_height = max(28, int(38 * gui.scale_y))
+        if low_ships is None:
+            low_ships = current_low_antimatter_ships(gui.game_instance, player)
         self.text = pygame_gui.elements.UITextBox(
-            html_text=(summary_html(player.briefing.current) + current_construction_html(gui.game_instance, player)
+            html_text=(summary_html(player.briefing.current, low_ships) + current_construction_html(gui.game_instance, player)
                        + current_travel_html(gui.game_instance, player)),
             relative_rect=pygame.Rect(pad, pad, content_width - 2 * pad, content_height - button_height - 3 * pad),
             manager=gui.manager, container=self.window, object_id="#turn_briefing_text")

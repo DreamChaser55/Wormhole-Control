@@ -110,6 +110,8 @@ resupply_nearby for local distribution. Add harvesters when production lags dema
 transporters when units run short despite stocked sources.
 
 Check logistics alongside turn_summary.construction_progress before authorizing more spending.
+Use turn_summary.low_antimatter_ships for owned ships at or below 10% tank capacity and
+logistics.fuel_needs for work at risk when prioritizing refueling.
 If fuel is stalling useful construction or travel, preserve the work and arrange a delivery,
 pickup, or storage repair first. Dedicate an available tanker or harvester to critical work when
 one can reach it with enough fuel. If a builder or critical unit stays fuel-stalled for more than
@@ -190,8 +192,8 @@ information. Form a concise strategic plan, issue only commands listed as legal 
 conditional for that unit, use only listed option values and exact target IDs, update
 long-term memory when useful, and end the turn. Empty command lists are legal.
 
-Read schema_version and command_catalog for the current observation and command contracts. The final turn_summary
-section is your frozen briefing since the previous End Turn, including its resolution. Consider
+Read schema_version and command_catalog for the current observation and command contracts. The turn_summary
+includes the frozen briefing since the previous End Turn and current fleet status. Consider
 losses, problems, discoveries, messages and economic changes before planning. Historical contacts
 and locations do not make targets currently visible or legal; use the current observation for that.
 An empty entries list means no important events; omitted_count reports trimmed history.

@@ -190,18 +190,25 @@ The engine collects committed events from just before the player's previous End
 Turn resolution through the next owner-turn opening effects. Immediate fortification
 upgrades during planning are retained for that report. The engine freezes the report
 before presentation and AI scheduling. Observations, semantic repairs and manual
-retries reuse that report without consuming it. A separate `construction_progress` list appears in the summary while owned
-ship, station or wing builds are underway. It reports their current completed
-and required turns. Current observation visibility and command legality take
-precedence over historical references. No additional model
-request creates the summary, and model settings and command contracts are unchanged.
+retries reuse the event and economy recap. The summary includes
+`construction_progress` while owned ship, station or wing builds are underway,
+with current completed and required turns. Current observation visibility and
+command legality take precedence over historical references.
+
+When any owned deployed ship or strikecraft with working storage is at or below
+10% tank capacity, `turn_summary.low_antimatter_ships` lists those units in order
+of lowest tank percentage, then unit ID. Each row has `unit_id`, `name`,
+`system_name`, `hex_coord`, and `antimatter` with `current` and `maximum` amounts.
+Each new observation reads current fuel, and repairs reuse the original request's
+observation. The built-in prompt uses this list with `logistics.fuel_needs` to
+prioritize refueling.
 
 Human, built-in and Codex controllers share the same disclosure rules and report
 content. Allied combat and discoveries are shared; production, economic and order
 recaps are personal. The briefing journal is separate from the terminal outcomes
 in `order_history`. Event hooks run during actual execution,
-never during preflight or save hydration. Pending and current reports are bounded to
-128 entries / 32,000 serialized characters, with explicit omission counts.
+never during preflight or save hydration. Pending events and the frozen report are
+bounded to 128 entries / 32,000 serialized characters, with explicit omission counts.
 
 `conversations` includes all already-sent transmissions, including messages from
 earlier players in the current round, matching human Comms timing. Briefings contain

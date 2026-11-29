@@ -1,7 +1,7 @@
 """Deterministic, recipient-scoped turn briefings. No GUI or provider dependencies.
 
-Only committed gameplay calls the recorder. Observations read a frozen report;
-they never advance collection windows or discover events.
+Only committed gameplay calls the recorder. Observations read a frozen report
+alongside current fleet status.
 """
 from __future__ import annotations
 
@@ -16,6 +16,7 @@ PRIORITY = {"friendly_and_allied_losses": 0, "enemy_losses": 1, "loss": 0,
             "capture": 1, "problem": 2, "combat": 3, "hazard": 3,
             "intelligence": 4, "development": 5, "discovery": 6, "communications": 7}
 METRICS = ("credits", "metal", "crystal", "population")
+VERY_LOW_ANTIMATTER_FRACTION = 0.10
 FUEL_PROBLEMS = frozenset(f'{action} blocked: {reason}'
     for action in ('Movement', 'Jump')
     for reason in ('antimatter storage unavailable', 'insufficient antimatter', 'antimatter payment failed'))
@@ -68,6 +69,8 @@ class BriefingState:
     acknowledged: bool = True
     fuel_waits: dict[str, str] = field(default_factory=dict)
     busy_unit_ids: list[int] = field(default_factory=list)
+    # Keys identify low ships at the last owner-turn start. True marks a newly low ship.
+    low_antimatter_at_turn_start: dict[str, bool] = field(default_factory=dict)
 
     def to_dict(self):
         result = asdict(self)
@@ -376,10 +379,15 @@ def initialize_campaign(game):
     finish_window(game, game.players[game.current_player_index])
 
 
-def _owned_units(game, player):
+def _owned_units(game, player, *, deployed_only=False):
     from campaign_graph import iter_units
-    return (unit for unit, _ in iter_units(getattr(game, 'galaxy', None))
-            if unit.owner is player and unit.current_hit_points > 0)
+    from galaxy import Hex
+
+    return (
+        unit for unit, container in iter_units(getattr(game, 'galaxy', None))
+        if unit.owner is player and unit.current_hit_points > 0
+        and (not deployed_only or isinstance(container, Hex))
+    )
 
 
 def _has_orders(unit):
@@ -420,6 +428,9 @@ def finish_window(game, player):
             if unit.id in previously_busy and not _has_orders(unit):
                 record(game, player, 'development', 'Idle after finishing orders', subject=unit, once=True)
     state.busy_unit_ids = []
+    previous_low = state.low_antimatter_at_turn_start
+    low_ids = (str(ship["unit_id"]) for ship in current_low_antimatter_ships(game, player))
+    state.low_antimatter_at_turn_start = {unit_id: unit_id not in previous_low for unit_id in low_ids}
     delta = tuple((key, round(value - state.baseline[key], 6))
                   for key, value in economy_snapshot(game, player).items())
     state.current = TurnSummary(state.from_turn, int(game.turn_number),
@@ -427,6 +438,29 @@ def finish_window(game, player):
     state.collecting = False
     state.pending, state.omitted_count = [], 0
     state.acknowledged = False
+
+
+def current_low_antimatter_ships(game, player):
+    """Read the owner's deployed ships with the least fuel relative to their tanks."""
+    rows = []
+    for unit in _owned_units(game, player, deployed_only=True):
+        if unit.engines_component is None and not unit.is_strikecraft_wing:
+            continue
+        storage = unit.antimatter_component
+        if storage is None or storage.is_destroyed or storage.max_capacity <= 0:
+            continue
+        current, maximum = storage.current_amount, storage.max_capacity
+        if current > maximum * VERY_LOW_ANTIMATTER_FRACTION:
+            continue
+        rows.append((current / maximum, {
+            "unit_id": unit.id,
+            "name": unit.name,
+            "system_name": unit.in_system,
+            "hex_coord": list(unit.in_hex),
+            "antimatter": {"current": round(float(current), 2), "maximum": round(float(maximum), 2)},
+        }))
+    rows.sort(key=lambda item: (item[0], item[1]["unit_id"]))
+    return [row for _, row in rows]
 
 
 def current_construction(game, player):
@@ -461,6 +495,9 @@ def summary_view(player, game=None):
         rows = current_construction(game, player)
         if rows:
             summary["construction_progress"] = rows
+        low_ships = current_low_antimatter_ships(game, player)
+        if low_ships:
+            summary["low_antimatter_ships"] = low_ships
     return summary
 
 
@@ -489,6 +526,10 @@ def state_from_dict(raw):
         if type(value) is not int or value < 0:
             raise ValueError("Invalid briefing counter")
         return value
+
+    def unit_id_key(value):
+        return (isinstance(value, str) and value.isascii() and value.isdecimal()
+                and (value == "0" or not value.startswith("0")))
 
     def real(value):
         if type(value) not in (int, float) or not math.isfinite(value):
@@ -536,7 +577,7 @@ def state_from_dict(raw):
         return result
 
     if isinstance(raw, dict):
-        raw = {"busy_unit_ids": [], **raw}
+        raw = {"busy_unit_ids": [], "low_antimatter_at_turn_start": {}, **raw}
     fields(raw, BriefingState.__dataclass_fields__)
     busy = raw["busy_unit_ids"]
     if not isinstance(busy, list) or len({integer(value) for value in busy}) != len(busy):
@@ -549,11 +590,15 @@ def state_from_dict(raw):
     baseline = metrics(raw["baseline"], nonnegative=True)
     waits = raw['fuel_waits']
     if (not isinstance(waits, dict) or len(waits) > MAX_ENTRIES
-            or any(not isinstance(key, str) or not key.isascii() or not key.isdecimal()
-                   or len(key) > 30 or str(int(key)) != key
+            or any(not unit_id_key(key) or len(key) > 30
                    or not isinstance(value, str) or value not in FUEL_PROBLEMS
                    for key, value in waits.items())):
         raise ValueError('Invalid movement fuel wait state')
+    low_antimatter = raw["low_antimatter_at_turn_start"]
+    if not isinstance(low_antimatter, dict) or any(
+        not unit_id_key(key) or type(value) is not bool for key, value in low_antimatter.items()
+    ):
+        raise ValueError("Invalid turn-start low antimatter state")
     seen = raw["seen"]
     if not isinstance(seen, dict) or set(seen) - {"known", "presence"}:
         raise ValueError("Invalid briefing discovery state")
@@ -576,4 +621,5 @@ def state_from_dict(raw):
     if not raw["collecting"] and (busy or any(entry.turn < current.to_turn for entry in pending)):
         raise ValueError("Invalid planning-period briefing state")
     return BriefingState(**{**raw, "baseline": baseline, "seen": copy.deepcopy(seen), 'fuel_waits': dict(waits),
-                            "current": current, "pending": pending})
+                            "current": current, "pending": pending,
+                            "low_antimatter_at_turn_start": dict(low_antimatter)})

@@ -324,11 +324,18 @@ The current report contains its start/end rounds, grouped entries, net economy
 changes and omission count. Reports and pending collections are limited to 128
 entries and 32,000 serialized characters including reserved report overhead.
 
+The optional `low_antimatter_at_turn_start` field maps low ship IDs from the last
+owner-turn start to booleans marking which ships were newly low. IDs are canonical
+nonnegative integer strings. Current-format files that omit the field start
+tracking with an empty baseline on the next owner-turn start. The displayed list
+uses the ships' restored fuel state.
+
 The loader validates field shapes, flags, finite amounts, counters, locations and
 retention limits on the isolated candidate. Historical references may identify
 objects that no longer exist and are not rebound to live targets. Hydration does
-not emit briefing events or refresh the frozen report. An unacknowledged human
-report reopens after load; an acknowledged one remains available from Turn Summary.
+not emit briefing events or refresh the frozen report. Unacknowledged human
+reports follow the selected display mode on load. Acknowledged reports remain
+available from Turn Summary.
 Unsupported saves, including 4.4, require a new campaign.
 
 ## Antimatter state
