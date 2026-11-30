@@ -1781,7 +1781,7 @@ espionage can expose its role.
 ### Communications
 
 Use **Comms** for conversations between players. Transmissions are logged immediately
-to `saves/comms.md`; saving also exports the campaign's conversations to
+to `saves/comms.md`. Manual saves also export the campaign's conversations to
 `saves/comms/<campaign_id>/comms.md`. Logs include turn, UTC timestamp, participants,
 teams and text.
 
@@ -1791,8 +1791,15 @@ teams and text.
 
 Use **Esc → Save Game** to write a JSON campaign under `saves/`. **Load Game** is
 available from the main menu and during a match, with the most recently modified
-files at the top. Loading validates a separate
-candidate before replacing the live campaign; a rejected save leaves play intact.
+files at the top. Loading validates a separate candidate before replacing the live
+campaign. A rejected save leaves play intact.
+
+Autosave is on by default. It saves when a campaign starts and at the beginning of
+each new round, after the previous round resolves. **Load Game** labels autosaves
+with the saved round, time, and campaign ID. Each campaign keeps its three newest
+checkpoints under `saves/autosaves/`. Use **Save Game** to preserve progress made
+during the current round. The game logs autosave failures and keeps play moving.
+
 See [Campaign persistence](SAVE_FORMAT.md) for the current format, restoration and
 load warnings. AI memory storage is described in
 [AI memory and persistence](AGENTIC_AI.md#memory-and-persistence).
@@ -1801,9 +1808,12 @@ load warnings. AI memory storage is described in
 
 Application preferences are stored separately from campaigns in `preferences.json`
 in the same user-data directory listed below, honoring `WORMHOLE_USER_DATA_DIR`.
-Missing preferences use Automatic without creating a file. Invalid or unreadable
-preferences log a warning and use Automatic. Loading a campaign does not change
-the application preference.
+The defaults are **Automatic** for **Turn summary mode** and **On** for **Autosave**.
+Missing preferences use the defaults without creating a file. Invalid preferences
+log a warning and use the applicable defaults. Choose **Settings → Autosave** from
+either menu and click **Apply**. Turning it off pauses future checkpoints and keeps
+the existing checkpoints available. Turning it on resumes at the next campaign start
+or completed round.
 
 ### Custom-design storage
 

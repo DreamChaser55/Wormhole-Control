@@ -177,6 +177,13 @@ markers guard individual effects, not the whole turn: wing endurance increments
 once per owner per round before movement, while later reconciliation can enforce
 returns without incrementing it. Repeating the entire resolution is not safe.
 
+Campaign autosaves run on the game thread after `Game.start_new_game()` commits
+setup and after `Game.end_turn()` completes a handoff that advances `turn_number`.
+The checkpoint includes the next owner's briefing and visibility state before input
+or AI planning resumes. Checkpoints use the same atomic JSON writer and transactional
+loader as manual saves. `save_manager` keys checkpoint directories by the saved
+campaign identity and publishes a new generation before removing older ones.
+
 Load reconciliation derives state from saved clocks without advancing play. Keep
 feature-specific timing in the [reference](REFERENCE.md); do not describe every
 counter or deadline simply as "turns."

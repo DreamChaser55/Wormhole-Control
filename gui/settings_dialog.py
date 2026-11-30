@@ -19,9 +19,11 @@ def is_open(gui):
 class SettingsDialog:
     def __init__(self, gui):
         self.gui = gui
-        self.mode = gui.game_instance.preferences.turn_summary_mode
+        preferences = gui.game_instance.preferences
+        self.mode = preferences.turn_summary_mode
+        self.autosave_enabled = preferences.autosave_enabled
         width = min(int(gui.screen_res.x) - 24, int(640 * gui.scale_x))
-        height = min(int(gui.screen_res.y) - 24, int(440 * gui.scale_y))
+        height = min(int(gui.screen_res.y) - 24, max(340, int(520 * gui.scale_y)))
         self.window = pygame_gui.elements.UIWindow(
             pygame.Rect((gui.screen_res.x - width) // 2, (gui.screen_res.y - height) // 2, width, height),
             manager=gui.manager, window_display_title="Settings", resizable=False)
@@ -36,14 +38,22 @@ class SettingsDialog:
         self.dropdown = pygame_gui.elements.UIDropDownMenu(
             list(MODE_LABELS.values()), MODE_LABELS[self.mode],
             pygame.Rect(pad, pad + row, inner_width, row), manager=gui.manager, container=self.window)
+        pygame_gui.elements.UILabel(
+            pygame.Rect(pad, pad + 2 * row, inner_width, row), "Autosave",
+            manager=gui.manager, container=self.window)
+        self.autosave_dropdown = pygame_gui.elements.UIDropDownMenu(
+            ["On", "Off"], "On" if self.autosave_enabled else "Off",
+            pygame.Rect(pad, pad + 3 * row, inner_width, row), manager=gui.manager, container=self.window)
+        explanation_y = 2 * pad + 4 * row
+        error_y = content_height - 2 * row - pad
         self.explanation = pygame_gui.elements.UITextBox(
-            "Always: includes quiet turns.<br>Automatic: significant events only.<br>"
-            "Do not show: no automatic popups.<br><br>"
-            "Applies to all campaigns and human players. You can always open Esc → Turn Summary.",
-            pygame.Rect(pad, pad + 2 * row, inner_width, content_height - 4 * row - 3 * pad),
+            "Always includes quiet turns. Automatic opens reports for significant events.<br>"
+            "You can open the current report from Esc → Turn Summary.<br><br>"
+            "Autosave creates a checkpoint at campaign start and after each round.",
+            pygame.Rect(pad, explanation_y, inner_width, error_y - explanation_y),
             manager=gui.manager, container=self.window)
         self.error = pygame_gui.elements.UILabel(
-            pygame.Rect(pad, content_height - 2 * row - pad, inner_width, row), "",
+            pygame.Rect(pad, error_y, inner_width, row), "",
             manager=gui.manager, container=self.window)
         button_width = int(120 * gui.scale_x)
         self.apply_button = pygame_gui.elements.UIButton(
@@ -73,14 +83,17 @@ class SettingsDialog:
             return
         if element is not None and not self.owns(element):
             return
-        if event.type == pygame_gui.UI_DROP_DOWN_MENU_CHANGED and element is self.dropdown:
-            self.mode = next(mode for mode, label in MODE_LABELS.items() if label == event.text)
+        if event.type == pygame_gui.UI_DROP_DOWN_MENU_CHANGED:
+            if element is self.dropdown:
+                self.mode = next(mode for mode, label in MODE_LABELS.items() if label == event.text)
+            elif element is self.autosave_dropdown:
+                self.autosave_enabled = event.text == "On"
         if event.type == pygame_gui.UI_BUTTON_PRESSED:
             if element in (self.cancel_button, self.window.close_window_button):
                 self.gui.close_settings_dialog()
                 return
             if element is self.apply_button:
-                preferences = AppPreferences(self.mode)
+                preferences = AppPreferences(self.mode, self.autosave_enabled)
                 try:
                     save_preferences(preferences)
                 except (OSError, ValueError):

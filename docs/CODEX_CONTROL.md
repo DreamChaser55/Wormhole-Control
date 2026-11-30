@@ -307,12 +307,17 @@ It is reproducibility metadata, not additional current game intelligence.
 `export_state` requires a Codex turn and returns the same fair observation/token as
 `observe`, together with that setup record. Neither exports hidden enemy state.
 
-`list_saves` lists at most 64 save basenames, compatibility flags and saved round
-numbers, with `omitted_count`. `save_game` requires the current status
-`campaign_token` and an explicit `save_name`. Names are short ASCII basenames ending
-in `.json`, resolved inside the configured saves directory; traversal, reserved
-Windows names and escaping filesystem links are rejected. Existing files require
-an explicit boolean `overwrite: true`.
+`list_saves` lists up to 64 manual saves and autosaves by modification time, newest
+first. Entries contain a `save_name`, compatibility flag, and saved round number.
+The response includes `omitted_count`. Autosave names use the read-only form
+`@autosave-<campaign-key>-<generation>.json`. Pass the returned name verbatim to
+`load_game`. An evicted autosave returns `load_failed`.
+
+`save_game` requires the current status `campaign_token` and an explicit manual
+`save_name`. Manual names are short ASCII basenames ending in `.json`, resolved
+inside the configured saves directory. Traversal, reserved Windows names and
+escaping filesystem links are rejected. Existing files require an explicit boolean
+`overwrite: true`.
 
 `return_to_menu` requires the current `campaign_token`. It explicitly leaves the
 campaign and cancels pending planning without saving; save first when needed.

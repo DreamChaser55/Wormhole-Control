@@ -212,6 +212,8 @@ class Game:
         """Initializes a new game when the New Game button is clicked."""
         result = game_setup.start_new_game(self, settings=settings)
         self._population_display_dirty = True
+        if result:
+            self._maybe_autosave()
         return result
 
     def spawn_units(self, player_homeworld_hexes: typing.Dict[Player, HexCoord] = None):
@@ -420,10 +422,13 @@ class Game:
         """Delegates end_turn processing to the TurnProcessor instance."""
         if self.ai_coordinator.is_busy:
             self.ai_coordinator.reset()
+        previous_round = self.turn_number
         self.turn_processor.end_turn()
         self.visibility_dirty = True
         self.sidebar_needs_update = True # Ensure sidebar refreshes after turn processing
         self._population_display_dirty = True
+        if self.turn_number > previous_round:
+            self._maybe_autosave()
 
     def check_and_schedule_ai_turn(self):
         """Schedules automated turn completion if the active player is an AI."""
@@ -541,6 +546,15 @@ class Game:
             pygame.quit()
         if exit_on_finish:
             sys.exit(0)
+
+    def _maybe_autosave(self) -> None:
+        if not self.game_started or not self.preferences.autosave_enabled:
+            return
+        import save_manager
+        try:
+            save_manager.save_autosave(self)
+        except Exception:
+            logger.exception("Could not autosave campaign %s at round %s.", self.campaign_id, self.turn_number)
 
     def save_game(self, filename: typing.Optional[str] = None) -> typing.Optional[str]:
         """Saves current game state to a file.

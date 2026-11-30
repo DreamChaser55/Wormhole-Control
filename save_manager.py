@@ -11,7 +11,11 @@ from order_history import bounded_history
 import json
 import logging
 import os
+import re
+import tempfile
 from datetime import datetime, timezone
+from hashlib import sha256
+from pathlib import Path
 from typing import Dict, List, Optional, Any
 from enum import Enum
 
@@ -40,6 +44,11 @@ logger = logging.getLogger(__name__)
 CURRENT_SAVE_VERSION = "4.23"
 
 SAVES_DIR = os.path.join(os.path.dirname(__file__), "saves")
+_AUTOSAVE_DIRECTORY = "autosaves"
+_AUTOSAVE_LIMIT = 3
+_AUTOSAVE_PREFIX = "@autosave-"
+_AUTOSAVE_KEY = r"[0-9a-f]{64}"
+_AUTOSAVE_FILE = r"[1-9][0-9]*\.json"
 
 # Map of CelestialBody class names for deserialization
 CELESTIAL_CLASSES = {
@@ -58,11 +67,6 @@ CELESTIAL_CLASSES = {
 }
 
 ORDER_CLASSES = {order_type.name: order_cls for order_type, order_cls in ORDER_CLASS_REGISTRY.items()}
-
-
-def _ensure_saves_dir():
-    if not os.path.exists(SAVES_DIR):
-        os.makedirs(SAVES_DIR)
 
 
 # --- Serialization Functions ---
@@ -713,10 +717,29 @@ def deserialize_game_state(game: Any, data: dict, *, on_error=None) -> bool:
     return True
 
 
+def _write_save_json(target: Path, state: dict) -> None:
+    temporary = None
+    try:
+        with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=target.parent,
+                                         prefix=".save-", suffix=".tmp", delete=False) as stream:
+            temporary = Path(stream.name)
+            json.dump(state, stream, indent=2, allow_nan=False)
+            stream.flush()
+            os.fsync(stream.fileno())
+        os.replace(temporary, target)
+        temporary = None
+    finally:
+        if temporary is not None:
+            try:
+                temporary.unlink(missing_ok=True)
+            except OSError:
+                logger.warning("Could not remove temporary save file %s.", temporary, exc_info=True)
+
+
 def save_game_to_file(game: Any, filename: Optional[str] = None) -> str:
     """Saves the current game state to a JSON file in the saves directory."""
     state_dict = serialize_game_state(game)
-    _ensure_saves_dir()
+    os.makedirs(SAVES_DIR, exist_ok=True)
 
     if not filename:
         timestamp_str = datetime.now().strftime("%Y%m%d_%H%M%S")
@@ -728,15 +751,9 @@ def save_game_to_file(game: Any, filename: Optional[str] = None) -> str:
 
     filepath = os.path.join(SAVES_DIR, filename)
 
-    temporary_path = filepath + ".tmp"
-    with open(temporary_path, "w", encoding="utf-8") as f:
-        json.dump(state_dict, f, indent=2, allow_nan=False)
-        f.flush()
-        os.fsync(f.fileno())
-    os.replace(temporary_path, filepath)
+    _write_save_json(Path(filepath), state_dict)
 
     try:
-        from pathlib import Path
         from game_ai.memory import AgentMemory, write_memory_sidecar
 
         for player in game.players:
@@ -764,6 +781,66 @@ def save_game_to_file(game: Any, filename: Optional[str] = None) -> str:
     return filepath
 
 
+def _autosave_campaign_key(campaign_id: object) -> str:
+    identity = validate_identity(campaign_id, "game_state.campaign_id")
+    return sha256(identity.encode("ascii")).hexdigest()
+
+
+def _unredirected_autosave_path(path: Path) -> Path:
+    if path.resolve() != path:
+        raise ValueError("Autosave paths must stay at their expected locations.")
+    return path
+
+
+def _autosave_root() -> Path:
+    return _unredirected_autosave_path(Path(SAVES_DIR).resolve() / _AUTOSAVE_DIRECTORY)
+
+
+def _autosave_generations(directory: Path) -> list[tuple[int, Path]]:
+    """Find published generations in descending order."""
+    generations = []
+    for path in directory.iterdir():
+        if not re.fullmatch(_AUTOSAVE_FILE, path.name):
+            continue
+        try:
+            if _unredirected_autosave_path(path).is_file():
+                generations.append((int(path.stem), path))
+        except (OSError, RuntimeError, ValueError):
+            continue
+    return sorted(generations, reverse=True)
+
+
+def save_autosave(game: Any) -> Path:
+    """Publish a campaign checkpoint before evicting older generations."""
+    state = serialize_game_state(game)
+    key = _autosave_campaign_key(state["game_state"]["campaign_id"])
+    directory = _unredirected_autosave_path(_autosave_root() / key)
+    directory.mkdir(parents=True, exist_ok=True)
+
+    previous = _autosave_generations(directory)
+    generation = previous[0][0] + 1 if previous else 1
+    path = _unredirected_autosave_path(directory / f"{generation}.json")
+    _write_save_json(path, state)
+
+    for _, older_path in previous[_AUTOSAVE_LIMIT - 1:]:
+        try:
+            older_path.unlink(missing_ok=True)
+        except OSError:
+            logger.warning("Could not remove old autosave %s.", older_path, exc_info=True)
+    return path
+
+
+def resolve_autosave(name: object) -> Path | None:
+    """Resolve a read-only autosave name, returning None for manual names."""
+    if not isinstance(name, str) or not name.startswith(_AUTOSAVE_PREFIX):
+        return None
+    match = re.fullmatch(rf"{_AUTOSAVE_PREFIX}({_AUTOSAVE_KEY})-({_AUTOSAVE_FILE})", name)
+    if match is None:
+        raise ValueError("Invalid autosave name.")
+    key, filename = match.groups()
+    return _unredirected_autosave_path(_autosave_root() / key / filename)
+
+
 def write_comms_sidecar(
     root: Any,
     *,
@@ -772,7 +849,6 @@ def write_comms_sidecar(
     players: List[Player],
 ) -> Any:
     """Atomically write the campaign comms.md sidecar below the save directory."""
-    from pathlib import Path
     validate_identity(campaign_id, "campaign_id")
     target, temporary = sidecar_paths(Path(root), "comms", (campaign_id,), "comms.md")
     target.parent.mkdir(parents=True, exist_ok=True)
@@ -835,7 +911,11 @@ def load_game_from_file(game: Any, filepath: str, *, on_error=None) -> bool:
         return False
 
     try:
-        with open(filepath, "r", encoding="utf-8") as f:
+        path = Path(filepath)
+        # The load picker can outlive the directory scan that supplied this path.
+        if path.is_relative_to(Path(SAVES_DIR).resolve() / _AUTOSAVE_DIRECTORY):
+            _unredirected_autosave_path(path)
+        with path.open("r", encoding="utf-8") as f:
             data = json.load(f, object_pairs_hook=_unique_json_object)
 
         return deserialize_game_state(game, data, on_error=on_error)
@@ -846,28 +926,66 @@ def load_game_from_file(game: Any, filepath: str, *, on_error=None) -> bool:
         return False
 
 
-def list_save_files() -> List[dict]:
-    """Returns a list of dictionaries with summary details for all saved games in saves/."""
-    _ensure_saves_dir()
+def _read_save_summary(path: Path) -> dict:
+    data = json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(data, dict) or not isinstance(data.get("game_state", {}), dict):
+        raise ValueError("Invalid save summary.")
+    state = data.get("game_state", {})
+    return {
+        "filename": path.name,
+        "filepath": str(path),
+        "turn_number": state.get("turn_number", 1),
+        "timestamp": data.get("timestamp", ""),
+        "current_system": state.get("current_system_name", "Galaxy"),
+        "campaign_id": state.get("campaign_id"),
+        "compatible": data.get("version") == CURRENT_SAVE_VERSION,
+        "mtime_ns": path.stat().st_mtime_ns,
+    }
+
+
+def list_autosave_files() -> List[dict]:
+    """Summarize the latest retained generations from each managed campaign."""
+    try:
+        directories = list(_autosave_root().iterdir())
+    except (OSError, RuntimeError, ValueError):
+        return []
+
     saves = []
-
-    for fname in os.listdir(SAVES_DIR):
-        if fname.endswith(".json"):
-            filepath = os.path.join(SAVES_DIR, fname)
+    for directory in directories:
+        if not re.fullmatch(_AUTOSAVE_KEY, directory.name):
+            continue
+        try:
+            generations = _autosave_generations(_unredirected_autosave_path(directory))
+        except (OSError, RuntimeError, ValueError):
+            continue
+        for generation, path in generations[:_AUTOSAVE_LIMIT]:
             try:
-                with open(filepath, "r", encoding="utf-8") as f:
-                    data = json.load(f)
-                    game_state = data.get("game_state", {})
-                    summary = {
-                        "filename": fname,
-                        "filepath": filepath,
-                        "turn_number": game_state.get("turn_number", 1),
-                        "timestamp": data.get("timestamp", ""),
-                        "current_system": game_state.get("current_system_name", "Galaxy")
-                    }
-                saves.append((os.stat(filepath).st_mtime_ns, fname, summary))
-            except Exception:
+                summary = _read_save_summary(path)
+                if _autosave_campaign_key(summary["campaign_id"]) != directory.name:
+                    continue
+                turn = summary["turn_number"]
+                if type(turn) is not int or turn < 1:
+                    continue
+            except (OSError, RuntimeError, ValueError):
                 continue
+            summary.update(autosave_name=f"{_AUTOSAVE_PREFIX}{directory.name}-{path.name}", generation=generation)
+            saves.append(summary)
+    return saves
 
-    saves.sort(reverse=True, key=lambda save: (save[0], save[1]))
-    return [summary for _, _, summary in saves]
+
+def list_save_files() -> List[dict]:
+    """Summarize manual saves and autosaves by descending modification time."""
+    saves = list_autosave_files()
+    try:
+        paths = list(Path(SAVES_DIR).iterdir())
+    except OSError:
+        paths = []
+    for path in paths:
+        if path.suffix != ".json":
+            continue
+        try:
+            if path.is_file():
+                saves.append(_read_save_summary(path))
+        except (OSError, RuntimeError, ValueError):
+            continue
+    return sorted(saves, reverse=True, key=lambda save: (save["mtime_ns"], save.get("autosave_name", save["filename"])))

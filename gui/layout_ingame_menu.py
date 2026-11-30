@@ -294,7 +294,11 @@ def show_load_game_dialog(gui) -> None:
     item_list = []
     gui.save_file_paths = {}
     for s in saves:
-        display_text = f"{s['filename']} (Turn {s['turn_number']} - {s['current_system']})"
+        if "autosave_name" in s:
+            timestamp = str(s["timestamp"]).replace("T", " ")[:19]
+            display_text = f"Autosave · Round {s['turn_number']} · {timestamp} · {s['campaign_id']}/{s['generation']}"
+        else:
+            display_text = f"{s['filename']} (Turn {s['turn_number']} - {s['current_system']})"
         item_list.append(display_text)
         gui.save_file_paths[display_text] = s['filepath']
 

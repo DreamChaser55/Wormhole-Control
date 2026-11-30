@@ -340,7 +340,6 @@ def test_homeworld_sector_not_reported_newly_explored_and_simultaneous_sectors_a
 
 def test_deflected_zero_damage_attack_is_explicitly_labeled_in_briefing(monkeypatch):
     from tactical_abilities import combat_hit
-    from unit_components.defenses import Defenses
     from unit_components.enums import TurretType
     game = setup()
     defender = ship(game, name="Escort", owner=0)

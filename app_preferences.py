@@ -21,6 +21,7 @@ class TurnSummaryMode(str, Enum):
 @dataclass(frozen=True)
 class AppPreferences:
     turn_summary_mode: TurnSummaryMode = TurnSummaryMode.AUTOMATIC
+    autosave_enabled: bool = True
 
 
 def load_preferences() -> AppPreferences:
@@ -28,17 +29,33 @@ def load_preferences() -> AppPreferences:
         payload = json.loads((user_data_path() / "preferences.json").read_text(encoding="utf-8"))
         if not isinstance(payload, dict):
             raise ValueError("Preferences must be an object")
-        return AppPreferences(TurnSummaryMode(payload.get("turn_summary_mode", "automatic")))
     except FileNotFoundError:
         return AppPreferences()
     except (OSError, ValueError, TypeError) as exc:
         logger.warning("Could not load application preferences: %s", exc)
         return AppPreferences()
 
+    try:
+        mode = TurnSummaryMode(payload.get("turn_summary_mode", TurnSummaryMode.AUTOMATIC))
+    except (ValueError, TypeError) as exc:
+        logger.warning("Could not load turn summary preference: %s", exc)
+        mode = TurnSummaryMode.AUTOMATIC
+
+    autosave_enabled = payload.get("autosave_enabled", True)
+    if not isinstance(autosave_enabled, bool):
+        logger.warning("Could not load autosave preference. Expected a boolean.")
+        autosave_enabled = True
+    return AppPreferences(mode, autosave_enabled)
+
 
 def save_preferences(preferences: AppPreferences) -> None:
     """Publish atomically; propagate failures so the UI can retain its old choice."""
-    payload = json.dumps({"turn_summary_mode": TurnSummaryMode(preferences.turn_summary_mode).value}, indent=2)
+    if not isinstance(preferences.autosave_enabled, bool):
+        raise ValueError("autosave_enabled must be a boolean")
+    payload = json.dumps({
+        "turn_summary_mode": TurnSummaryMode(preferences.turn_summary_mode).value,
+        "autosave_enabled": preferences.autosave_enabled,
+    }, indent=2)
     target = user_data_path() / "preferences.json"
     temporary = None
     try:

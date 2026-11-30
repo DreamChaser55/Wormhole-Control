@@ -18,6 +18,11 @@ def select(gui, mode):
                                        ui_element=gui.settings_dialog.dropdown, text=MODE_LABELS[mode]))
 
 
+def disable_autosave(gui):
+    gui.process_event(pygame.event.Event(pygame_gui.UI_DROP_DOWN_MENU_CHANGED,
+                                       ui_element=gui.settings_dialog.autosave_dropdown, text="Off"))
+
+
 @pytest.mark.parametrize("ingame", [False, True])
 def test_menu_entry_and_apply(game_factory, ingame):
     game = game_with_report(game_factory) if ingame else game_factory()
@@ -27,9 +32,10 @@ def test_menu_entry_and_apply(game_factory, ingame):
     press(gui, gui.ingame_settings_button if ingame else gui.settings_button)
     assert is_open(gui)
     select(gui, TurnSummaryMode.NEVER)
+    disable_autosave(gui)
     press(gui, gui.settings_dialog.apply_button)
     assert not is_open(gui)
-    assert game.preferences == load_preferences() == AppPreferences(TurnSummaryMode.NEVER)
+    assert game.preferences == load_preferences() == AppPreferences(TurnSummaryMode.NEVER, autosave_enabled=False)
     assert game_factory().preferences == game.preferences
 
 
@@ -39,6 +45,7 @@ def test_cancel_and_input_isolation(game_factory, monkeypatch, dismiss):
     gui = game.gui
     gui.show_settings_dialog()
     select(gui, TurnSummaryMode.ALWAYS)
+    disable_autosave(gui)
     ended = []
     monkeypatch.setattr(game, "end_turn", lambda: ended.append(True))
     game.handle_gui_action({"action": "end_turn"})
@@ -60,6 +67,7 @@ def test_failed_apply_keeps_dialog_and_preference(game_factory, monkeypatch):
     game = game_factory()
     game.gui.show_settings_dialog()
     select(game.gui, TurnSummaryMode.NEVER)
+    disable_autosave(game.gui)
     def fail(*args):
         raise OSError("disk failure")
     monkeypatch.setattr("gui.settings_dialog.save_preferences", fail)
@@ -100,5 +108,6 @@ def test_settings_layout(game_factory, tmp_path, width, height):
     game.gui.manager.draw_ui(game.screen)
     dialog = game.gui.settings_dialog
     assert game.screen.get_rect().contains(dialog.window.rect)
+    assert dialog.autosave_dropdown.rect.bottom <= dialog.explanation.rect.top
     assert dialog.explanation.rect.bottom <= dialog.error.rect.top
     pygame.image.save(game.screen, str(tmp_path / "settings.png"))

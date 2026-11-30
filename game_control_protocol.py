@@ -489,20 +489,31 @@ class ControlService:
         from pathlib import Path
         import save_manager
         root = Path(save_manager.SAVES_DIR)
-        files = sorted(root.glob('*.json'), reverse=True) if root.exists() else []
-        entries = []
-        for file in files:
+        entries = [
+            (save['mtime_ns'], {'save_name': save['autosave_name'], 'compatible': save['compatible'],
+                                'turn_number': save['turn_number']})
+            for save in save_manager.list_autosave_files()
+        ]
+        for file in root.glob('*.json'):
             try:
                 path = self._save_path(file.name)
+                if not path.is_file():
+                    continue
                 raw = json.loads(path.read_text(encoding='utf-8'))
                 if not isinstance(raw, dict) or not isinstance(raw.get('game_state'), dict):
                     continue
                 turn = raw['game_state'].get('turn_number')
-                entries.append({'save_name': file.name, 'compatible': raw.get('version') == save_manager.CURRENT_SAVE_VERSION,
-                                'turn_number': turn if type(turn) is int and turn > 0 else None})
-            except (ProtocolError, OSError, ValueError):
+                entries.append((path.stat().st_mtime_ns, {
+                    'save_name': file.name,
+                    'compatible': raw.get('version') == save_manager.CURRENT_SAVE_VERSION,
+                    'turn_number': turn if type(turn) is int and turn > 0 else None,
+                }))
+            except (OSError, RuntimeError, ValueError):
                 continue
-        return self._success(action, request_id, {'saves': entries[:64], 'omitted_count': max(0, len(entries) - 64)})
+        entries.sort(key=lambda entry: (entry[0], entry[1]['save_name']), reverse=True)
+        return self._success(action, request_id, {
+            'saves': [entry for _, entry in entries[:64]], 'omitted_count': max(0, len(entries) - 64),
+        })
 
     def _campaign_action(self, action, request_id, payload):
         allowed = {"protocol_version", "action", "request_id", "campaign_token"}
@@ -515,7 +526,14 @@ class ControlService:
         if action == "load_game":
             if getattr(self.game, "game_started", False):
                 raise ProtocolError("campaign_active", "Return to the main menu before loading another campaign.")
-            path = self._save_path(payload.get('save_name'))
+            from save_manager import resolve_autosave
+            name = payload.get('save_name')
+            try:
+                path = resolve_autosave(name)
+            except (OSError, RuntimeError, ValueError) as exc:
+                raise ProtocolError('invalid_save_name', 'Use a valid autosave name from list_saves.') from exc
+            if path is None:
+                path = self._save_path(name)
             if not path.is_file() or not self.game.load_game(str(path)):
                 raise ProtocolError("load_failed", "The selected save could not be loaded.")
             self._requires_observation = False

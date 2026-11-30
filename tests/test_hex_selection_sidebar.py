@@ -65,7 +65,7 @@ def test_hex_sidebar_splits_units_into_ships_and_stations():
     broken_engines.current_hit_points = 0
     disabled_ship.add_component(broken_engines)
 
-    shipyard = ship(game, 'Shipyard', hull=HullSize.SMALL)
+    ship(game, 'Shipyard', hull=HullSize.SMALL)
     platform = ship(game, 'Missile Platform', hull=HullSize.TINY)
     platform.is_temporary = True
 
