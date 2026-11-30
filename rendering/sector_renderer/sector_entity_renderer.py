@@ -24,6 +24,7 @@ from domain.units import Unit
 from domain.minefields import Minefield
 from domain.construction_job import ConstructionJob
 from geometry import Position
+from sector_utils import sector_minefield_radius_px, sector_unit_icon_radius_px
 from unit_components.enums import MinefieldType
 
 
@@ -98,7 +99,7 @@ class SectorEntityRenderer:
         """Draws a minefield circle and its remaining mine dot/diamond icons. Returns obj_radius_logical."""
         obj_color = minefield.owner.color if minefield.owner else RED
         obj_radius_logical = minefield.detonation_radius
-        pixel_radius = max(5, int(obj_radius_logical * dynamic_radius / SECTOR_CIRCLE_RADIUS_LOGICAL))
+        pixel_radius = int(sector_minefield_radius_px(obj_radius_logical, dynamic_radius))
         is_anti_strikecraft = (getattr(minefield, 'minefield_type', None) == MinefieldType.ANTI_STRIKECRAFT)
         
         pygame.draw.circle(self.screen, obj_color, (int(obj_pixel_pos.x), int(obj_pixel_pos.y)), pixel_radius, 1)
@@ -136,7 +137,7 @@ class SectorEntityRenderer:
         current_icon_base_size_logical = SECTOR_VIEW_BASE_ICON_SIZE * scale_factor
         dot_count = HULL_DOT_COUNTS[unit_obj.hull_size]
         
-        icon_radius_px = current_icon_base_size_logical * dynamic_radius / SECTOR_CIRCLE_RADIUS_LOGICAL
+        icon_radius_px = sector_unit_icon_radius_px(unit_obj.hull_size, dynamic_radius)
         current_icon_base_size_px = int(icon_radius_px)
         obj_radius_logical = current_icon_base_size_logical
 
@@ -257,7 +258,7 @@ class SectorEntityRenderer:
         current_icon_base_size_logical = SECTOR_VIEW_BASE_ICON_SIZE * scale_factor
         dot_count = HULL_DOT_COUNTS.get(job.hull_size, 0)
 
-        icon_radius_px = current_icon_base_size_logical * dynamic_radius / SECTOR_CIRCLE_RADIUS_LOGICAL
+        icon_radius_px = sector_unit_icon_radius_px(job.hull_size, dynamic_radius)
         current_icon_base_size_px = int(icon_radius_px)
         obj_radius_logical = current_icon_base_size_logical
 

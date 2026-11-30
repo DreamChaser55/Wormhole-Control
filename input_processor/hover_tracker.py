@@ -1,11 +1,16 @@
-from sector_utils import sector_coords_to_pixels, sector_radius_to_pixels
+from sector_utils import (
+    get_sector_pixel_radius,
+    sector_coords_to_pixels,
+    sector_object_icon_radius_px,
+    sector_unit_icon_radius_px,
+)
 """Spatial entity hover state tracking across galaxy, system, and sector views."""
 from display_config import display_config_for
 import typing
 import logging
 from constants import (
     STAR_RADIUS, PLANET_RADIUS, WORMHOLE_RADIUS, HULL_BASE_ICON_SCALES,
-    SECTOR_VIEW_BASE_ICON_SIZE, MOON_RADIUS, ASTEROID_RADIUS, COMET_RADIUS
+    SECTOR_VIEW_BASE_ICON_SIZE, SECTOR_MIN_CLICK_RADIUS_PX, MOON_RADIUS, ASTEROID_RADIUS, COMET_RADIUS
 )
 from geometry import Position, distance_sq
 from hexgrid_utils import pixel_to_hex
@@ -115,8 +120,10 @@ def update_hover_states(game, gui, mouse_pos: Position) -> None:
                     else:
                         obj_radius_logical = 13.89
 
-                    obj_radius = sector_radius_to_pixels(obj_radius_logical, zoom, display_config=display_config_for(game))
-                    click_radius_sq = (max(obj_radius, 5.0)) ** 2
+                    display_config = display_config_for(game)
+                    dynamic_radius = get_sector_pixel_radius(zoom, display_config=display_config)
+                    obj_radius = sector_object_icon_radius_px(obj, obj_radius_logical, dynamic_radius)
+                    click_radius_sq = (max(obj_radius, SECTOR_MIN_CLICK_RADIUS_PX)) ** 2
                     dist_sq_val = distance_sq(mouse_pos, pixel_pos)
 
                     if dist_sq_val < click_radius_sq and dist_sq_val < min_dist_sq:
@@ -168,15 +175,15 @@ def get_units_under_mouse(game, mouse_pos: Position) -> typing.List[Unit]:
     zoom = game.sector_zoom
     pan_offset = game.sector_pan_offset
 
+    display_config = display_config_for(game)
+    dynamic_radius = get_sector_pixel_radius(zoom, display_config=display_config)
     matching_units: typing.List[typing.Tuple[float, Unit]] = []
     for unit in hex_obj.units:
         if not game.is_unit_visible(unit):
             continue
-        pixel_pos = sector_coords_to_pixels(unit.position, zoom, pan_offset, display_config=display_config_for(game))
-        scale_factor = HULL_BASE_ICON_SCALES[unit.hull_size]
-        effective_icon_size = SECTOR_VIEW_BASE_ICON_SIZE * scale_factor
-        obj_radius = sector_radius_to_pixels(effective_icon_size, zoom, display_config=display_config_for(game))
-        click_radius_sq = (max(obj_radius, 5.0)) ** 2
+        pixel_pos = sector_coords_to_pixels(unit.position, zoom, pan_offset, display_config=display_config)
+        obj_radius = sector_unit_icon_radius_px(unit.hull_size, dynamic_radius)
+        click_radius_sq = (max(obj_radius, SECTOR_MIN_CLICK_RADIUS_PX)) ** 2
         dist_sq_val = distance_sq(mouse_pos, pixel_pos)
 
         if dist_sq_val < click_radius_sq:

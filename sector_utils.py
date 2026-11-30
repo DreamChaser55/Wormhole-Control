@@ -2,7 +2,20 @@ from display_config import DEFAULT_DISPLAY_CONFIG
 import math
 import random
 from geometry import distance, Position, Circle, is_point_in_circle, clamp_point_to_circle
-from constants import SECTOR_CIRCLE_RADIUS_LOGICAL, ICON_DOT_RADIUS, ICON_DOT_SPACING
+from typing import Any
+from constants import (
+    HULL_BASE_ICON_SCALES,
+    HullSize,
+    ICON_DOT_RADIUS,
+    ICON_DOT_SPACING,
+    SECTOR_CIRCLE_RADIUS_LOGICAL,
+    SECTOR_DEPLOYABLE_GHOST_RING_RADIUS_PX,
+    SECTOR_MIN_CELESTIAL_ICON_RADIUS_PX,
+    SECTOR_MIN_DEPLOYABLE_ICON_RADIUS_PX,
+    SECTOR_MIN_MINEFIELD_RADIUS_PX,
+    SECTOR_MIN_UNIT_ICON_RADIUS_PX,
+    SECTOR_VIEW_BASE_ICON_SIZE,
+)
 
 # --- Sector Utility Functions ---
 
@@ -104,5 +117,53 @@ def get_minefield_dot_radius_px(zoom: float = 1.0, *, display_config=DEFAULT_DIS
     """Calculates screen pixel radius for mine count dots/diamonds."""
     dynamic_radius = display_config.sector_radius * zoom
     return max(2, int(ICON_DOT_RADIUS * dynamic_radius / SECTOR_CIRCLE_RADIUS_LOGICAL))
+
+
+def sector_unit_min_icon_radius_px(hull_size: HullSize) -> float:
+    """Return the minimum rendered pixel radius for a unit or construction site icon."""
+    scale_factor = HULL_BASE_ICON_SCALES.get(hull_size, 1.0)
+    return SECTOR_MIN_UNIT_ICON_RADIUS_PX * (0.7 + 0.3 * scale_factor)
+
+
+def sector_unit_icon_radius_px(hull_size: HullSize, dynamic_radius: float) -> float:
+    """Return the rendered pixel radius for a unit or construction site in sector view."""
+    scale_factor = HULL_BASE_ICON_SCALES.get(hull_size, 1.0)
+    raw_radius_px = SECTOR_VIEW_BASE_ICON_SIZE * scale_factor * dynamic_radius / SECTOR_CIRCLE_RADIUS_LOGICAL
+    return max(sector_unit_min_icon_radius_px(hull_size), raw_radius_px)
+
+
+def sector_celestial_icon_radius_px(logical_radius: float, dynamic_radius: float) -> float:
+    """Return the rendered pixel radius for a solid celestial body icon in sector view."""
+    raw_radius_px = logical_radius * dynamic_radius / SECTOR_CIRCLE_RADIUS_LOGICAL
+    return max(SECTOR_MIN_CELESTIAL_ICON_RADIUS_PX, raw_radius_px)
+
+
+def sector_minefield_radius_px(logical_radius: float, dynamic_radius: float) -> float:
+    """Return the rendered pixel radius for a minefield perimeter circle in sector view."""
+    raw_radius_px = logical_radius * dynamic_radius / SECTOR_CIRCLE_RADIUS_LOGICAL
+    return max(SECTOR_MIN_MINEFIELD_RADIUS_PX, raw_radius_px)
+
+
+def sector_object_icon_radius_px(obj: Any, logical_radius: float, dynamic_radius: float) -> float:
+    """Return the rendered pixel radius for any sector view object icon."""
+    from domain.construction_job import ConstructionJob
+    from domain.deployables import Deployable
+    from domain.minefields import Minefield
+    from domain.units import Unit
+
+    if isinstance(obj, (Unit, ConstructionJob)):
+        raw_radius_px = logical_radius * dynamic_radius / SECTOR_CIRCLE_RADIUS_LOGICAL
+        return max(sector_unit_min_icon_radius_px(obj.hull_size), raw_radius_px)
+    if isinstance(obj, Deployable):
+        return (
+            SECTOR_DEPLOYABLE_GHOST_RING_RADIUS_PX
+            if getattr(obj, 'kind', None) == 'ghost_fleet'
+            else SECTOR_MIN_DEPLOYABLE_ICON_RADIUS_PX
+        )
+    if isinstance(obj, Minefield):
+        return sector_minefield_radius_px(logical_radius, dynamic_radius)
+    if not getattr(obj, 'is_solid', True):
+        return logical_radius * dynamic_radius / SECTOR_CIRCLE_RADIUS_LOGICAL
+    return sector_celestial_icon_radius_px(logical_radius, dynamic_radius)
 
 

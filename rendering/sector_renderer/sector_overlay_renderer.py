@@ -7,8 +7,10 @@ from domain.players import are_allies
 from environmental_effects import colony_sensor_radius, sensor_radius
 from rendering.drawing_utils import draw_selection_brackets, selection_color_for, station_icon_rect
 from geometry import distance, Position
+from domain.construction_job import ConstructionJob
 from domain.units import Unit
 from planetary_intel import is_colony_body
+from sector_utils import sector_object_icon_radius_px
 from unit_orders.base import OrderType
 
 MAX_SAFE_CIRCLE_RADIUS_PX = 250_000
@@ -56,19 +58,22 @@ class SectorOverlayRenderer:
     def draw_hover_highlight(self, obj, obj_pixel_pos, dynamic_radius, obj_radius_logical):
         """Draws a hover highlight circle around the hovered object."""
         if obj == self.game.sector_view_mouse_hover_object:
-            pixel_radius = int(obj_radius_logical * dynamic_radius / SECTOR_CIRCLE_RADIUS_LOGICAL)
+            pixel_radius = int(sector_object_icon_radius_px(obj, obj_radius_logical, dynamic_radius))
             pygame.draw.circle(self.overlay_surface, HOVER_HIGHLIGHT_COLOR, (obj_pixel_pos.x, obj_pixel_pos.y), pixel_radius + 3, 1)
 
     def draw_selection_brackets(self, obj, obj_pixel_pos, dynamic_radius, obj_radius_logical):
         """Draws corner brackets with each arm spanning one quarter of the box side."""
         if obj in self.game.selected_objects:
             selection_color = selection_color_for(obj, self.game)
-            if isinstance(obj, Unit) and obj.hull_size.name != 'STRIKECRAFT_WING' and not obj.engines_component:
-                radius = obj_radius_logical * dynamic_radius / SECTOR_CIRCLE_RADIUS_LOGICAL
+            radius = sector_object_icon_radius_px(obj, obj_radius_logical, dynamic_radius)
+            if (
+                (isinstance(obj, Unit) and obj.hull_size.name != 'STRIKECRAFT_WING' and not obj.engines_component)
+                or (isinstance(obj, ConstructionJob) and obj.is_station)
+            ):
                 rect = station_icon_rect(obj_pixel_pos, radius).inflate(10, 10)
                 draw_selection_brackets(self.overlay_surface, selection_color, rect)
                 return
-            pixel_radius = int(obj_radius_logical * dynamic_radius / SECTOR_CIRCLE_RADIUS_LOGICAL)
+            pixel_radius = int(radius)
             r = pixel_radius + 5
             draw_selection_brackets(
                 self.overlay_surface, selection_color,

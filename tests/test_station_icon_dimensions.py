@@ -15,6 +15,7 @@ from geometry import Position
 from rendering.drawing_utils import darken_color, draw_shape
 from rendering.sector_renderer.sector_entity_renderer import SectorEntityRenderer
 from rendering.sector_renderer.sector_overlay_renderer import SectorOverlayRenderer
+from sector_utils import sector_unit_icon_radius_px
 
 
 HULLS = [h for h in HullSize if h != HullSize.STRIKECRAFT_WING]
@@ -105,7 +106,9 @@ def test_station_annotations_and_brackets_follow_rendered_square(pygame_context,
         assert pygame.Rect(brackets.call_args.args[2]) == square.inflate(10, 10)
     else:
         brackets.assert_not_called()
-    # Shrinking the symbol must not shrink the existing hover envelope.
+    # Hover envelope must enclose the rendered (and minimum-floored) symbol.
     with patch('pygame.draw.circle') as hover:
         SectorOverlayRenderer(parent).draw_hover_highlight(station, center, dynamic_radius, logical_radius)
-    assert hover.call_args.args[3] == int(logical_radius * zoom) + 3
+    expected_hover_radius = int(sector_unit_icon_radius_px(hull, dynamic_radius)) + 3
+    assert hover.call_args.args[3] == expected_hover_radius
+    assert expected_hover_radius >= int(logical_radius * zoom) + 3

@@ -6,6 +6,7 @@ import math
 import random
 from constants import SECTOR_CIRCLE_RADIUS_LOGICAL, STAR_RADIUS, PLANET_RADIUS, WORMHOLE_RADIUS, NEBULA_RADIUS, STORM_RADIUS, STORM_LIGHTNING_COLOR, STORM_COMPOSE_MAX_DIAMETER, NEBULA_COLORS, STORM_COLORS, WHITE, YELLOW, CYAN, PURPLE, STAR_COLORS, MOON_RADIUS, ASTEROID_RADIUS, COMET_RADIUS, CELESTIAL_FIELD_RADIUS, ASTEROID_FIELD_RADIUS, ICE_FIELD_RADIUS, DEBRIS_FIELD_RADIUS, PlanetType, FIELD_DENSITY_PARTICLES, ASTEROID_FIELD_PARTICLES, ICE_FIELD_PARTICLES, DEBRIS_FIELD_PARTICLES, TURQUOISE
 from domain.celestials import Star, Planet, Wormhole, Moon, ColonizableAsteroid, MetalAsteroid, AsteroidField, IceField, Nebula, Storm, Comet, DebrisField
+from sector_utils import sector_celestial_icon_radius_px
 
 
 class SectorCelestialRenderer:
@@ -325,17 +326,17 @@ class SectorCelestialRenderer:
             }
             obj_color = planet_color_map.get(obj.planet_type, CYAN)
             obj_radius_logical = getattr(obj, 'collision_radius', PLANET_RADIUS)
-            pixel_radius = int(obj_radius_logical * dynamic_radius / SECTOR_CIRCLE_RADIUS_LOGICAL)
+            pixel_radius = int(sector_celestial_icon_radius_px(obj_radius_logical, dynamic_radius))
             draw_ownership_ring(self.screen, self.game, obj, (obj_pixel_pos.x, obj_pixel_pos.y), pixel_radius + 3)
         elif isinstance(obj, Moon):
             obj_color = (200, 200, 200)
             obj_radius_logical = getattr(obj, 'collision_radius', MOON_RADIUS)
-            pixel_radius = int(obj_radius_logical * dynamic_radius / SECTOR_CIRCLE_RADIUS_LOGICAL)
+            pixel_radius = int(sector_celestial_icon_radius_px(obj_radius_logical, dynamic_radius))
             draw_ownership_ring(self.screen, self.game, obj, (obj_pixel_pos.x, obj_pixel_pos.y), pixel_radius + 3)
         elif isinstance(obj, ColonizableAsteroid):
             obj_color = (90, 60, 50)
             obj_radius_logical = getattr(obj, 'collision_radius', ASTEROID_RADIUS)
-            pixel_radius = int(obj_radius_logical * dynamic_radius / SECTOR_CIRCLE_RADIUS_LOGICAL)
+            pixel_radius = int(sector_celestial_icon_radius_px(obj_radius_logical, dynamic_radius))
             draw_ownership_ring(self.screen, self.game, obj, (obj_pixel_pos.x, obj_pixel_pos.y), pixel_radius + 3)
         elif isinstance(obj, MetalAsteroid):
             obj_color = (140, 140, 160)
@@ -374,11 +375,11 @@ class SectorCelestialRenderer:
             obj_color = PURPLE
             ring = wormhole_ring_color(self.game.galaxy, obj)
             if ring:
-                pixel_radius = int(obj_radius_logical * dynamic_radius / SECTOR_CIRCLE_RADIUS_LOGICAL)
+                pixel_radius = int(sector_celestial_icon_radius_px(obj_radius_logical, dynamic_radius))
                 pygame.draw.circle(self.screen, ring, (obj_pixel_pos.x, obj_pixel_pos.y), pixel_radius + 2, 1)
 
         if should_draw_circle:
-            pixel_radius = int(obj_radius_logical * dynamic_radius / SECTOR_CIRCLE_RADIUS_LOGICAL)
+            pixel_radius = int(sector_celestial_icon_radius_px(obj_radius_logical, dynamic_radius))
             pygame.draw.circle(self.screen, obj_color, (obj_pixel_pos.x, obj_pixel_pos.y), pixel_radius)
 
             # Draw Celestial Body Name

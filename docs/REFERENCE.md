@@ -118,6 +118,8 @@ around solid bodies. Crowded hexes use smaller icons and a **+N** badge for addi
 visible units. A **+** marks additional units when space is too tight for the count.
 **Sector View** shows individual units, weapon ranges, minefields, hyperspace
 inhibition fields, tactical movement, and a circular-clipped tactical grid.
+Sector icons retain a minimum on-screen size when zoomed out so units,
+construction sites, deployables, minefields, and solid bodies remain visible.
 Unit names and construction site labels appear at 1.5× zoom and above. Site labels
 include the build-turn count, and progress bars are visible at every zoom level.
 All three views have independent zoom and pan controls. Middle-click a system in

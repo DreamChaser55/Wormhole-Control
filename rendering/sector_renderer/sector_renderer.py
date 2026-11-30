@@ -1,7 +1,7 @@
 from display_config import display_config_for
 import pygame
 from collections import OrderedDict
-from constants import HULL_BASE_ICON_SCALES, SECTOR_CIRCLE_RADIUS_LOGICAL, WORMHOLE_RADIUS, FOG_PRESENCE_COLOR, MOVE_ORDER_LINE_COLOR, WORMHOLE_JUMP_ORDER_COLOR, XP_SPEED_BONUS
+from constants import HULL_BASE_ICON_SCALES, WORMHOLE_RADIUS, FOG_PRESENCE_COLOR, MOVE_ORDER_LINE_COLOR, WORMHOLE_JUMP_ORDER_COLOR, XP_SPEED_BONUS
 
 from domain.units import Unit
 from unit_orders.base import OrderType
@@ -11,6 +11,7 @@ from rendering.sector_renderer.sector_grid_renderer import SectorGridRenderer
 from rendering.sector_renderer.sector_celestial_renderer import SectorCelestialRenderer
 from rendering.sector_renderer.sector_entity_renderer import SectorEntityRenderer
 from rendering.sector_renderer.sector_overlay_renderer import SectorOverlayRenderer
+from sector_utils import sector_celestial_icon_radius_px
 
 
 MAX_CACHED_STORM_DIAMETER = 512
@@ -253,7 +254,7 @@ class SectorViewRenderer:
                             if target_wh_for_jump.in_system == self.game.current_system_name and target_wh_for_jump.in_hex == self.game.current_sector_coord:
                                 wh_pixel_pos = self.grid_renderer.coords_to_pixels(target_wh_for_jump.position)
                                 pygame.draw.line(self.overlay_surface, WORMHOLE_JUMP_ORDER_COLOR, (obj_pixel_pos.x, obj_pixel_pos.y), (wh_pixel_pos.x, wh_pixel_pos.y), 2)
-                                wh_pixel_radius = int(WORMHOLE_RADIUS * dynamic_radius / SECTOR_CIRCLE_RADIUS_LOGICAL)
+                                wh_pixel_radius = int(sector_celestial_icon_radius_px(WORMHOLE_RADIUS, dynamic_radius))
                                 pygame.draw.circle(self.overlay_surface, WORMHOLE_JUMP_ORDER_COLOR, (wh_pixel_pos.x, wh_pixel_pos.y), wh_pixel_radius + 4, 1)
 
         # External units targeting this sector

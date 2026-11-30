@@ -266,8 +266,9 @@ def test_draw_sector_view_draws_four_corner_selection_brackets(zoom, logical_rad
         # Extract the coordinate list arguments from mock_draw_lines (the 4th argument)
         called_points_lists = [call[0][3] for call in mock_draw_lines.call_args_list]
 
-        from constants import SECTOR_CIRCLE_RADIUS_LOGICAL
-        expected_pixel_radius = int(logical_radius * game.display_config.sector_radius * zoom / SECTOR_CIRCLE_RADIUS_LOGICAL)
+        from sector_utils import sector_object_icon_radius_px
+        dynamic_radius = game.display_config.sector_radius * zoom
+        expected_pixel_radius = int(sector_object_icon_radius_px(unit, logical_radius, dynamic_radius))
         r = expected_pixel_radius + 5
         tick_length = (2 * r) / 4
 

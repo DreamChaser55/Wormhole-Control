@@ -271,9 +271,14 @@ def draw(renderer, sector):
 
 def draw_deployable(renderer, obj, pixel_position):
     import pygame
+    from constants import (
+        SECTOR_DEPLOYABLE_GHOST_RING_RADIUS_PX,
+        SECTOR_MIN_DEPLOYABLE_ICON_RADIUS_PX,
+    )
     point = (int(pixel_position.x), int(pixel_position.y))
     color = obj.owner.color
-    pygame.draw.rect(renderer.screen, color, (point[0]-6, point[1]-6, 12, 12), 2)
+    half = int(SECTOR_MIN_DEPLOYABLE_ICON_RADIUS_PX)
+    pygame.draw.rect(renderer.screen, color, (point[0] - half, point[1] - half, half * 2, half * 2), 2)
     if obj.kind == 'ghost_fleet':
-        pygame.draw.circle(renderer.screen, color, point, 10, 1)
+        pygame.draw.circle(renderer.screen, color, point, int(SECTOR_DEPLOYABLE_GHOST_RING_RADIUS_PX), 1)
     return 13.89
