@@ -16,7 +16,7 @@ from custom_unit_templates import (
 )
 from .catalog import COMPONENT_ROWS, HYPERDRIVE_TYPES, CLOAKING_TYPES, ability_button_text
 from .widget_factory import replace_dropdown, set_wrapped_button_text
-from .turret_editor import rebuild_turret_list, hide_turret_list
+from .turret_editor import rebuild_turret_list
 
 
 def toggle_component(editor, key: str) -> None:
@@ -171,8 +171,6 @@ def refresh_component_details(editor) -> None:
 
     if key == "has_weapon_bays":
         rebuild_turret_list(editor)
-    else:
-        hide_turret_list(editor)
 
     if key == "has_ability_component":
         update_ability_toggle_labels(editor)

@@ -911,6 +911,7 @@ def test_disabled_and_hull_restricted_drafts_stay_reachable(draft_editor):
     assert not e._comp_select_btns['has_hangar'].is_enabled
 
 
+@pytest.mark.filterwarnings('error:Label Rect is too small:UserWarning')
 @pytest.mark.parametrize('saved_design', [False, True])
 def test_reopening_discards_draft_and_preserves_saved_library(draft_editor, saved_design):
     from copy import deepcopy
@@ -946,6 +947,8 @@ def test_reopening_discards_draft_and_preserves_saved_library(draft_editor, save
     assert e._turrets and e._selected_abilities
     e._select_component('has_weapon_bays')
     old_turret_widgets = e._turret_labels + e._turret_remove_buttons
+    assert all(e._turret_scroll_container.get_abs_rect().contains(widget.get_abs_rect())
+               for widget in old_turret_widgets)
     e._turret_type_dd = replace_dropdown(
         e, e._turret_type_dd, TURRET_TYPES, 'MISSILE', '#turret_type_dropdown',
         group_key='has_weapon_bays',
@@ -1004,6 +1007,43 @@ def test_reopening_discards_draft_and_preserves_saved_library(draft_editor, save
         e._load_design(template.display_name)
         assert e._editing_name == template.display_name
         assert e._comp == template.components
+
+
+def test_wrapped_turrets_remain_reachable_in_a_long_list(draft_editor):
+    import pygame
+    import pygame_gui
+    from custom_unit_templates import TurretConfig
+
+    editor = draft_editor
+    turrets = [TurretConfig('MASS_DRIVER', damage, 300, 2, 'ANTI_STRIKECRAFT')
+               for damage in range(1, 13)]
+    editor._sync_widgets_from_template(CustomUnitTemplate('Armed ship', HullSize.HUGE, ComponentConfig(
+        has_antimatter_storage=True, has_weapon_bays=True, turrets=turrets,
+    )))
+    editor._select_component('has_weapon_bays')
+    viewport = editor._turret_scroll_container
+    labels = editor._turret_labels
+    buttons = editor._turret_remove_buttons
+    assert len(labels) == len(buttons) == len(turrets)
+    for label, button in zip(labels, buttons):
+        assert '<br>' in label.html_text
+        assert label.scroll_bar is None
+        assert label.get_abs_rect().right <= button.get_abs_rect().left
+        assert button.get_abs_rect().right <= viewport.get_abs_rect().right
+    assert all(first.get_abs_rect().bottom <= second.get_abs_rect().top
+               for first, second in zip(labels, labels[1:]))
+
+    last_button = buttons[-1]
+    assert last_button.get_abs_rect().top >= viewport.get_abs_rect().bottom
+    viewport.vert_scroll_bar.set_scroll_from_start_percentage(1.0)
+    editor.manager.update(0.1)
+    assert viewport.get_abs_rect().contains(last_button.get_abs_rect())
+
+    editor.process_event(pygame.event.Event(pygame_gui.UI_BUTTON_PRESSED, ui_element=last_button))
+    assert [turret.damage for turret in editor._turrets] == list(range(1, 12))
+    editor._select_component('has_engine')
+    assert not viewport.visible
+    assert all(not widget.visible for widget in editor._turret_labels + editor._turret_remove_buttons)
 
 
 def test_show_while_visible_preserves_draft_and_help(draft_editor):

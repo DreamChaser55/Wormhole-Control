@@ -1,6 +1,5 @@
 """Sidecar exporters must not follow persisted IDs or links outside their roots."""
 import os
-import subprocess
 
 import pytest
 
@@ -89,7 +88,7 @@ def test_export_rejects_existing_symlink_escape(tmp_path, kind, redirect):
 @pytest.mark.skipif(os.name != 'nt', reason='Windows junction semantics')
 @pytest.mark.parametrize('kind', ['memory', 'comms'])
 @pytest.mark.parametrize('redirect', ['base', 'campaign'])
-def test_export_rejects_existing_junction_escape(tmp_path, kind, redirect):
+def test_export_rejects_existing_junction_escape(tmp_path, kind, redirect, directory_redirect):
     root, outside = tmp_path / 'saves', tmp_path / 'outside'
     root.mkdir()
     outside.mkdir()
@@ -98,16 +97,12 @@ def test_export_rejects_existing_junction_escape(tmp_path, kind, redirect):
     base, _target = paths(root, kind)
     link = base if redirect == 'base' else base / 'campaign'
     link.parent.mkdir(parents=True, exist_ok=True)
-    subprocess.run(['cmd', '/c', 'mklink', '/J', str(link), str(outside)],
-                   check=True, capture_output=True)
-    try:
-        with pytest.raises(ValueError, match='escapes'):
-            export(root, kind)
-        assert sentinel.read_text(encoding='utf-8') == 'untouched'
-        assert set(outside.iterdir()) == {sentinel}
-    finally:
-        # Remove the junction itself, never its target directory or contents.
-        os.rmdir(link)
+    directory_redirect(link, outside)
+
+    with pytest.raises(ValueError, match='escapes'):
+        export(root, kind)
+    assert sentinel.read_text(encoding='utf-8') == 'untouched'
+    assert set(outside.iterdir()) == {sentinel}
 
 
 @pytest.mark.parametrize('field', ['campaign_id', 'persistent_id', 'agent_id'])

@@ -75,11 +75,16 @@ def build_col3_details(
     editor._turret_cd_entry = make_entry(pygame.Rect(c3x, y, half_w, entry_h), "2", mgr, pan)
     editor._add_turret_button = make_button(pygame.Rect(c3x + half_w + pad, y, half_w, btn_h), "+ Add Turret", mgr, pan, "#editor_add_turret_button")
     y += max(entry_h, btn_h) + pad
-    editor._turret_list_lx, editor._turret_list_lw, editor._turret_list_y_start = c3x, c3w, y
+    editor._turret_scroll_container = pygame_gui.elements.UIScrollingContainer(
+        relative_rect=pygame.Rect(c3x, y, c3w, editor._panel_rect.h - y - pad),
+        manager=mgr,
+        container=pan,
+        allow_scroll_x=False,
+    )
     editor._details_groups["has_weapon_bays"].extend([
         lbl_wep, lbl_ttype, editor._turret_type_dd, lbl_variant, editor._turret_variant_dd,
         lbl_dmg, lbl_rng, editor._turret_dmg_entry, editor._turret_range_entry,
-        lbl_cd, editor._turret_cd_entry, editor._add_turret_button,
+        lbl_cd, editor._turret_cd_entry, editor._add_turret_button, editor._turret_scroll_container,
     ])
 
     # --- 5. Defenses ---

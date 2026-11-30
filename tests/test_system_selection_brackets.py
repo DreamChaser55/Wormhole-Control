@@ -5,7 +5,7 @@ from unittest.mock import Mock, patch
 import pygame
 import pytest
 
-from constants import BLUE, RED, WHITE, SYSTEM_ZOOM_MIN, SYSTEM_ZOOM_MAX, HullSize, NebulaType, PlanetType, StarType, StormType
+from constants import BLACK, BLUE, RED, WHITE, SYSTEM_ZOOM_MIN, SYSTEM_ZOOM_MAX, HullSize, NebulaType, PlanetType, StarType, StormType
 from display_config import DisplayConfig
 from domain.celestials import AsteroidField, IceField, DebrisField, Nebula, Storm, Planet, Star
 from domain.players import Player
@@ -168,6 +168,37 @@ def _mask_for_color(surface, color):
     return pygame.mask.from_threshold(surface, color, (1, 1, 1, 255))
 
 
+class _ObservableSurface(pygame.Surface):
+    """A real Pygame surface with a patchable blit method."""
+
+
+def _draw_with_badge(renderer, *, allow_pixel_marker=False):
+    screen = _ObservableSurface(renderer.screen.get_size())
+    renderer.game.screen = renderer.screen = screen
+    font = Mock(wraps=pygame.font.Font(None, 10))
+    with patch('pygame.font.Font', return_value=font), patch.object(screen, 'blit', wraps=screen.blit) as blit:
+        renderer.draw_system_view()
+
+    if allow_pixel_marker and not blit.called:
+        marker = _mask_for_color(screen, WHITE)
+        assert marker.count() == 1
+        return font, marker
+
+    blit.assert_called_once()
+    glyph, rect = blit.call_args.args
+    composite = pygame.Surface(glyph.get_size())
+    composite.blit(glyph, (0, 0))
+    ink = _mask_for_color(composite, BLACK)
+    ink.invert()
+    matching_pixels = pygame.mask.from_threshold(screen.subsurface(rect), BLACK, (1, 1, 1, 255), composite)
+    assert ink.count() > 0
+    assert matching_pixels.overlap_area(ink, (0, 0)) == ink.count()
+
+    badge = pygame.Mask(screen.get_size())
+    badge.draw(ink, rect.topleft)
+    return font, badge
+
+
 def _hex_mask(renderer, surface):
     mask_surface = pygame.Surface(surface.get_size(), pygame.SRCALPHA)
     pygame.draw.polygon(mask_surface, WHITE, [p.to_tuple() for p in renderer._hex_vertices(0, 0)])
@@ -238,10 +269,7 @@ def test_overflow_counts_only_visible_units_and_keeps_selected_icon(_pygame_runt
     game.is_unit_visible = lambda unit: unit is not hidden
     game.hex_has_presence = lambda name, coord: True
 
-    font_factory = pygame.font.Font
-    font = Mock(wraps=font_factory(None, 10))
-    with patch('pygame.font.Font', return_value=font):
-        renderer.draw_system_view()
+    font, badge = _draw_with_badge(renderer)
 
     shown = _drawn_units(game.screen, fleet)
     assert selected in shown
@@ -250,7 +278,7 @@ def test_overflow_counts_only_visible_units_and_keeps_selected_icon(_pygame_runt
     font.render.assert_called_once_with(f'+{len(fleet) - 1 - len(shown)}', True, WHITE)
 
     hex_mask = _hex_mask(renderer, game.screen)
-    for mask in [_fleet_mask(game.screen), _mask_for_color(game.screen, WHITE),
+    for mask in [_fleet_mask(game.screen), badge,
                  _mask_for_color(game.screen, (50, 220, 255)),
                  _mask_for_color(game.overlay_surface, selection_color_for(selected, game))]:
         assert mask.count() > 0
@@ -268,13 +296,8 @@ def test_small_hex_uses_compact_overflow_marker(_pygame_runtime):
     sector.celestial_bodies = [Star('Sol', StarType.BLUE_GIANT)]
     sector.units = _colored_fleet([HullSize.MEDIUM] * 40)
     game.selected_objects = []
-    font = Mock(wraps=pygame.font.Font(None, 10))
-    with patch('pygame.font.Font', return_value=font):
-        renderer.draw_system_view()
-
+    font, badge = _draw_with_badge(renderer, allow_pixel_marker=True)
     font.render.assert_called_once_with('+', True, WHITE)
-    badge = _mask_for_color(game.screen, WHITE)
-    assert badge.count() > 0
     assert badge.overlap_area(_hex_mask(renderer, game.screen), (0, 0)) == badge.count()
 
 

@@ -7,60 +7,55 @@ Turret list management, adding turrets, and rebuilding turret list widgets.
 import pygame
 import pygame_gui
 from custom_unit_templates import TurretConfig
+from gui.text_layout import wrap_text_to_lines
 from .param_readers import read_turret_params
 
 
-def hide_turret_list(editor) -> None:
-    """Hide active turret labels and remove buttons."""
-    for lbl in editor._turret_labels:
-        if lbl.alive():
-            lbl.hide()
-    for btn in editor._turret_remove_buttons:
-        if btn.alive():
-            btn.hide()
-
-
 def rebuild_turret_list(editor) -> None:
-    """Rebuild the turret list display labels and remove buttons."""
-    # Kill old labels/buttons
-    for lbl in editor._turret_labels:
-        if lbl.alive():
-            lbl.kill()
-    for btn in editor._turret_remove_buttons:
-        if btn.alive():
-            btn.kill()
+    """Rebuild the wrapped turret rows and their remove buttons."""
+    for widget in editor._turret_labels + editor._turret_remove_buttons:
+        if widget.alive():
+            widget.kill()
     editor._turret_labels.clear()
     editor._turret_remove_buttons.clear()
 
-    if not editor._panel or editor._selected_component_key != "has_weapon_bays":
+    container = editor._turret_scroll_container
+    if container is None or editor._selected_component_key != "has_weapon_bays":
         return
 
-    scale_y = editor.screen_res.y / 720.0
-    small_h = int(22 * scale_y)
-    lx = editor._turret_list_lx
-    lw = editor._turret_list_lw
-    ly = editor._turret_list_y_start
+    viewport = container.get_relative_rect()
+    row_width = viewport.width - 20  # Space for the vertical scrollbar.
+    button_width = round(row_width * 0.18)
+    button_height = round(22 * editor.screen_res.y / 720)
+    text_width = row_width - button_width - 3
+    font = editor.manager.ui_theme.get_font(["text_box", "#turret_item_label"])
+    row_top = 0
 
-    for i, tc in enumerate(editor._turrets):
-        text = f"{tc.turret_type} ({tc.variant.lower()})  dmg:{tc.damage:g}  rng:{tc.range:g}  cd:{tc.cooldown}"
-        lbl = pygame_gui.elements.UILabel(
-            relative_rect=pygame.Rect(lx, ly, int(lw * 0.80), small_h),
-            text=text,
+    for turret in editor._turrets:
+        text = (f"{turret.turret_type} ({turret.variant.lower()}) "
+                f"dmg:{turret.damage:g} rng:{turret.range:g} cd:{turret.cooldown}")
+        lines, _ = wrap_text_to_lines(text, max(1, text_width - 20), font)
+        label = pygame_gui.elements.UITextBox(
+            html_text="<br>".join(lines),
+            relative_rect=pygame.Rect(0, row_top, text_width, -1),
             manager=editor.manager,
-            container=editor._panel,
+            container=container,
             object_id="#turret_item_label",
         )
-        editor._turret_labels.append(lbl)
+        editor._turret_labels.append(label)
 
-        rbtn = pygame_gui.elements.UIButton(
-            relative_rect=pygame.Rect(lx + int(lw * 0.82), ly, int(lw * 0.18), small_h),
+        row_height = max(button_height, label.get_relative_rect().height)
+        remove = pygame_gui.elements.UIButton(
+            relative_rect=pygame.Rect(row_width - button_width, row_top, button_width, button_height),
             text="✕",
             manager=editor.manager,
-            container=editor._panel,
+            container=container,
             object_id="#turret_remove_button",
         )
-        editor._turret_remove_buttons.append(rbtn)
-        ly += small_h + 3
+        editor._turret_remove_buttons.append(remove)
+        row_top += row_height + 3
+
+    container.set_scrollable_area_dimensions((row_width, max(viewport.height, row_top)))
 
 
 def do_add_turret(editor) -> None:

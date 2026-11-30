@@ -103,7 +103,8 @@ class UnitEditorWindow:
         self._capacity_label: typing.Optional[pygame_gui.elements.UILabel] = None
 
         # Weapons sub-panel widgets
-        self._turret_labels: typing.List[pygame_gui.elements.UILabel] = []
+        self._turret_scroll_container: typing.Optional[pygame_gui.elements.UIScrollingContainer] = None
+        self._turret_labels: typing.List[pygame_gui.elements.UITextBox] = []
         self._turret_remove_buttons: typing.List[pygame_gui.elements.UIButton] = []
         self._add_turret_button: typing.Optional[pygame_gui.elements.UIButton] = None
         self._turret_type_dd: typing.Optional[pygame_gui.elements.UIDropDownMenu] = None
@@ -273,7 +274,7 @@ class UnitEditorWindow:
             "#turret_variant_dropdown", group_key="has_weapon_bays",
         )
         self._apply_hull_restrictions()
-        for container in (self._comp_scroll_container, self._ability_scroll_container):
+        for container in (self._comp_scroll_container, self._ability_scroll_container, self._turret_scroll_container):
             if container and container.vert_scroll_bar:
                 container.vert_scroll_bar.set_scroll_from_start_percentage(0.0)
         if self._summary_box and self._summary_box.scroll_bar:
@@ -300,6 +301,7 @@ class UnitEditorWindow:
         if self._panel:
             self._panel.kill()
             self._panel = None
+        self._turret_scroll_container = None
         self._turret_labels.clear()
         self._turret_remove_buttons.clear()
         self._comp_toggles.clear()
@@ -432,10 +434,6 @@ class UnitEditorWindow:
     def _apply_hull_restrictions(self) -> None:
         """Disable forbidden components for the current hull size."""
         component_state.apply_hull_restrictions(self)
-
-    def _hide_turret_list(self) -> None:
-        """Hide active turret labels and remove buttons."""
-        turret_editor.hide_turret_list(self)
 
     def _rebuild_turret_list(self) -> None:
         """Rebuild the turret list display labels and remove buttons."""

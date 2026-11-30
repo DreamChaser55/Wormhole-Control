@@ -59,6 +59,7 @@ jobs:
 
     - name: Run test suite
       env:
+        WORMHOLE_REQUIRE_JUNCTIONS: "1"
         WORMHOLE_CI_REPORT_DIR: ${{ runner.temp }}/wormhole-ci-reports
       run: python -m pytest -v --durations=20 --junitxml="${{ runner.temp }}/wormhole-ci-reports/junit.xml"
 

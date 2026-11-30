@@ -5,7 +5,6 @@ from itertools import count
 import json
 import os
 from pathlib import Path
-import subprocess
 
 import pygame
 import pygame_gui
@@ -192,7 +191,7 @@ def test_prune_failure_hides_old_checkpoint_and_retries(monkeypatch, caplog):
 
 
 @pytest.mark.parametrize("redirect", ["root", "campaign"])
-def test_managed_directory_rejects_redirects(tmp_path, redirect):
+def test_managed_directory_rejects_redirects(tmp_path, redirect, directory_redirect):
     game = campaign()
     key = sha256(game.campaign_id.encode("ascii")).hexdigest()
     root = Path(save_manager.SAVES_DIR) / "autosaves"
@@ -203,28 +202,18 @@ def test_managed_directory_rejects_redirects(tmp_path, redirect):
     sentinel.write_text("untouched", encoding="utf-8")
     link = root if redirect == "root" else root / key
     link.parent.mkdir(parents=True)
-    if os.name == "nt":
-        result = subprocess.run(["cmd", "/d", "/c", "mklink", "/J", str(link), str(outside)],
-                                capture_output=True, text=True)
-        if result.returncode:
-            pytest.skip(f"Junction creation unavailable: {result.stderr.strip()}")
-    else:
-        link.symlink_to(outside, target_is_directory=True)
+    directory_redirect(link, outside)
 
-    try:
-        with pytest.raises(ValueError, match="expected locations"):
-            save_manager.save_autosave(game)
-        with pytest.raises(ValueError, match="expected locations"):
-            save_manager.resolve_autosave(f"@autosave-{key}-1.json")
-        errors = []
-        assert not save_manager.load_game_from_file(game, str(root / key / "1.json"), on_error=errors.append)
-        assert "expected locations" in errors[0]
-        assert checkpoints() == []
-        assert list(outside.rglob("*.json")) == [sentinel]
-        assert sentinel.read_text(encoding="utf-8") == "untouched"
-    finally:
-        if os.name == "nt":
-            os.rmdir(link)
+    with pytest.raises(ValueError, match="expected locations"):
+        save_manager.save_autosave(game)
+    with pytest.raises(ValueError, match="expected locations"):
+        save_manager.resolve_autosave(f"@autosave-{key}-1.json")
+    errors = []
+    assert not save_manager.load_game_from_file(game, str(root / key / "1.json"), on_error=errors.append)
+    assert "expected locations" in errors[0]
+    assert checkpoints() == []
+    assert list(outside.rglob("*.json")) == [sentinel]
+    assert sentinel.read_text(encoding="utf-8") == "untouched"
 
 
 @pytest.mark.parametrize("ingame", [False, True])

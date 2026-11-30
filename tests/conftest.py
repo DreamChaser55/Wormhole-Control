@@ -136,4 +136,5 @@ def game_factory(pygame_context, tmp_path, monkeypatch, request):
 
 
 # Shared fixtures are registered explicitly, independent of test module imports.
+from tests.support.filesystem import directory_redirect as directory_redirect
 from tests.support.scenarios import atmosphere as atmosphere
