@@ -157,30 +157,95 @@ def test_invalid_preferences_reject_before_commands_or_load_replace_state(field,
     assert actor.commander_component.current_order is root
 
 
-def test_dialog_emits_selected_policy_and_departure_threshold(pygame_context, monkeypatch):
-    import pygame
-    import pygame_gui
+@pytest.mark.parametrize(('size', 'harvesting', 'scroll_body'), [
+    pytest.param((1280, 720), True, False, id='resupply-720p'),
+    pytest.param((2560, 1440), True, False, id='resupply-1440p'),
+    pytest.param((640, 360), True, False, id='resupply-360p'),
+    pytest.param((1000, 480), True, True, id='resupply-scrolled'),
+    pytest.param((1000, 480), False, True, id='transport-scrolled'),
+])
+def test_dialog_emits_selected_policy_and_departure_threshold(
+    pygame_context, monkeypatch, size, harvesting, scroll_body,
+):
     from display_config import DisplayConfig
-    from gui.antimatter_transport_window import AntimatterTransportWindow
+    from gui.event_router import process_event
     from gui.theme_loader import build_ui_manager
-    game, actor, source, _, _, _ = scenario()
-    config = DisplayConfig(1280, 720, False)
-    gui = SimpleNamespace(game_instance=game, display_config=config, manager=build_ui_manager(config))
-    window = AntimatterTransportWindow(gui, actor, source, harvesters=[actor])
-    gui.antimatter_transport_window = window
+    from input_processor.context_actions import handle_context_menu_action
+    from tests.support.pygame_runtime import drain_events
+
+    pygame = pygame_context
+    pygame.display.set_mode(size)
+    drain_events()
+    game, actor, source, _, _, kind = scenario(harvesting)
+    # Keep 720p text scaling when forcing the compact viewport to scroll.
+    ui_size = (1280, 720) if scroll_body else size
+    config = DisplayConfig(*ui_size, False)
+    manager = build_ui_manager(config)
+    gui = SimpleNamespace(game_instance=game, display_config=config, manager=manager,
+                          antimatter_transport_window=None)
+    game.gui = gui
+    game.selected_objects = [actor]
+    if scroll_body:
+        manager.set_window_resolution(size)
     sent = []
-    monkeypatch.setattr('tactical_ui.issue', lambda game, command: sent.append(command) or True)
+    monkeypatch.setattr('tactical_ui.issue', lambda _game, command: sent.append(command) or True)
+
+    def click(button):
+        pos = button.get_abs_rect().center
+        for event_type in (pygame.MOUSEBUTTONDOWN, pygame.MOUSEBUTTONUP):
+            process_event(gui, pygame.event.Event(event_type, button=1, pos=pos))
+        for _ in range(8):
+            manager.update(0.016)
+            events = pygame.event.get()
+            if not events:
+                return
+            for event in events:
+                if gui.antimatter_transport_window is not None:
+                    process_event(gui, event)
+        pytest.fail('Dropdown events did not settle')
+
+    def open_options(dropdown, count):
+        click(dropdown.current_state.open_button)
+        assert dropdown.current_state is dropdown.menu_states['expanded']
+        options = dropdown.current_state.options_selection_list
+        assert options.get_image_clipping_rect() is None
+        assert options.scroll_bar is None
+        buttons = [item['button_element'] for item in options.item_list]
+        assert len(buttons) == count
+        for button in buttons:
+            assert button is not None and button.visible
+            assert button.get_image_clipping_rect() is None
+        return buttons
+
     try:
-        window.process_event(pygame.event.Event(pygame_gui.UI_DROP_DOWN_MENU_CHANGED,
-                             ui_element=window.priority, text='Priority: Fuel service urgency'))
-        window.process_event(pygame.event.Event(pygame_gui.UI_DROP_DOWN_MENU_CHANGED,
-                             ui_element=window.departure, text='Depart at: 50% tank'))
-        window.process_event(pygame.event.Event(pygame_gui.UI_BUTTON_PRESSED, ui_element=window.start))
-        assert sent[0]['recipient_priority'] == 'service_urgency'
-        assert sent[0]['minimum_load_fraction'] == .5
+        handle_context_menu_action(game, kind, source)
+        window = gui.antimatter_transport_window
+        assert window is not None
+        manager.update(0.016)
+        if scroll_body:
+            scroll = window.body.vert_scroll_bar
+            assert scroll is not None and scroll.get_abs_rect().width > 0
+            scroll.set_scroll_from_start_percentage(1.0)
+            manager.update(0.016)
+
+        if not harvesting:
+            assert not window.priority.is_enabled
+            click(open_options(window.departure, 4)[-2])
+            assert window.minimum_load_fraction == .5
+            click(open_options(window.mode, 2)[0])
+
+        assert window.priority.is_enabled
+        click(open_options(window.priority, 2)[-1])
+        click(open_options(window.departure, 4)[-1])
+        click(window.start if harvesting else window.queue)
+        assert sent == [dict(type=kind, unit_ids=[actor.id], source_id=source.id, target_id=None,
+                             queue=not harvesting, recipient_priority='service_urgency',
+                             minimum_load_fraction=.25)]
+        assert gui.antimatter_transport_window is None
     finally:
-        window.close()
-        gui.manager.clear_and_reset()
+        if gui.antimatter_transport_window is not None:
+            gui.antimatter_transport_window.close()
+        manager.clear_and_reset()
 
 
 def test_service_urgency_prioritizes_stalled_construction_over_nearly_full_constructor():

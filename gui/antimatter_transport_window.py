@@ -191,11 +191,13 @@ class AntimatterTransportWindow:
         self.priority = UIDropDownMenu(
             ['Priority: Nearest', 'Priority: Fuel service urgency'], 'Priority: Nearest',
             pygame.Rect(0, preferences_y, self.body_width, row), gui.manager, container=self.body,
-            expansion_height_limit=round(120 * scale))
+            object_id="#transport_preferences_dropdown",
+        )
         self.departure = UIDropDownMenu(
             [f'Depart at: {value}% tank' for value in (100, 75, 50, 25)], 'Depart at: 100% tank',
             pygame.Rect(0, preferences_y + row + gap, self.body_width, row), gui.manager, container=self.body,
-            expansion_height_limit=round(160 * scale))
+            object_id="#transport_preferences_dropdown",
+        )
         self.swap = UIButton(
             pygame.Rect(0, swap_y, self.body_width, row), "Swap source and destination",
             gui.manager, container=self.body,
