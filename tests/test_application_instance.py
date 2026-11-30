@@ -13,7 +13,7 @@ from game_control_protocol import ControlService
 
 def run_child(source, *args, cwd=None):
     return subprocess.run([sys.executable, '-c', source, *map(str, args)], cwd=cwd,
-                          capture_output=True, text=True, timeout=15)
+                          stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=15)
 
 
 def test_second_process_on_another_port_fails_before_log_or_window_creation(tmp_path):

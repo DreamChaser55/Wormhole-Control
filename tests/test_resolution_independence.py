@@ -89,5 +89,5 @@ awareness = ctypes.c_int()
 result = ctypes.windll.shcore.GetProcessDpiAwareness(None, ctypes.byref(awareness))
 assert result == 0 and awareness.value == 2, (result, awareness.value)
 '''
-    result = subprocess.run([sys.executable, '-c', script], capture_output=True, text=True, timeout=15)
+    result = subprocess.run([sys.executable, '-c', script], stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=15)
     assert result.returncode == 0, result.stderr

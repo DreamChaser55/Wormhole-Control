@@ -193,4 +193,4 @@ from unit_templates import UNIT_TEMPLATES
 assert describe_template_details('TITAN_FLAGSHIP', UNIT_TEMPLATES['TITAN_FLAGSHIP']).sections
 assert 'pygame' not in sys.modules and 'pygame_gui' not in sys.modules
 """
-    subprocess.run([sys.executable, "-c", script], check=True, timeout=15)
+    subprocess.run([sys.executable, "-c", script], stdin=subprocess.DEVNULL, check=True, timeout=15)

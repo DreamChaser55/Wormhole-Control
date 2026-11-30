@@ -91,7 +91,7 @@ def test_failed_test_releases_factory_games_and_injected_reference(tmp_path):
          '--rootdir', str(tmp_path), '--confcutdir', str(tmp_path),
          '--basetemp', str(tmp_path / 'child-temp'),
          str(script)],
-        cwd=root, env=environment, capture_output=True, text=True, timeout=60,
+        cwd=root, env=environment, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=60,
     )
     output = result.stdout + result.stderr
     assert result.returncode == 1, output
@@ -174,7 +174,7 @@ def test_translation_state_is_restored_after_success_and_failure(tmp_path):
          'no:cacheprovider', '-q', '--tb=short', '-c', str(root / 'pytest.ini'),
          '--rootdir', str(tmp_path), '--confcutdir', str(tmp_path),
          '--basetemp', str(tmp_path / 'child-temp'), str(script)],
-        cwd=root, env=environment, capture_output=True, text=True, timeout=60,
+        cwd=root, env=environment, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=60,
     )
     output = result.stdout + result.stderr
     assert result.returncode == 1, output

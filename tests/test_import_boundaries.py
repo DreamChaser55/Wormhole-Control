@@ -23,7 +23,7 @@ sys.meta_path.insert(0, BlockPresentation())
 for module in [{first!r}, 'constants', 'domain.players', 'domain.communications', 'domain.celestials', 'domain.minefields', 'domain.units', 'unit_orders.registry', 'turn_processor', 'visibility', 'galaxy', 'game_settings']:
     importlib.import_module(module)
 '''
-    result = subprocess.run([sys.executable, '-c', script], cwd=ROOT, capture_output=True, text=True, timeout=20)
+    result = subprocess.run([sys.executable, '-c', script], cwd=ROOT, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=20)
     assert result.returncode == 0, result.stderr
 
 
@@ -46,7 +46,7 @@ assert tuple(logging.getLogger().handlers) == before
 '''
     env = os.environ.copy()
     env.pop('SDL_VIDEODRIVER', None)
-    result = subprocess.run([sys.executable, '-c', script], cwd=ROOT, env=env, capture_output=True, text=True, timeout=20)
+    result = subprocess.run([sys.executable, '-c', script], cwd=ROOT, env=env, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=20)
     assert result.returncode == 0, result.stderr
 
 

@@ -340,7 +340,10 @@ See [process behavior](CODEX_CONTROL.md#transport-and-process-behavior).
 `pytest.ini` sets `pythonpath = .`, `testpaths = tests` and the `smoke` marker.
 Shared scenarios live in `tests/support`; test modules do not import each other.
 `tests/conftest.py` sets headless SDL before application imports, isolates user
-storage/process state and owns Pygame/full-game lifecycle fixtures.
+storage/process state and owns Pygame/full-game lifecycle fixtures. Pass
+`stdin=subprocess.DEVNULL` to child `subprocess.run` calls (unless explicitly
+supplying `input`/`stdin`) so Windows Python 3.14 tests do not inherit a
+non-duplicable `STD_INPUT_HANDLE` under pytest's default capture.
 
 Discard queued test events with `tests.support.pygame_runtime.drain_events()`.
 With pinned pygame-ce 2.5.7, `pygame.event.clear()` can retain Python event

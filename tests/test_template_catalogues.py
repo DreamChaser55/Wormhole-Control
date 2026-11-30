@@ -37,7 +37,8 @@ def test_catalogue_files_are_disjoint_and_import_starts_normal(tmp_path):
     code = ('import sys; sys.path.insert(0, sys.argv[1]); '
             'from unit_templates import UNIT_TEMPLATES, TESTING_TEMPLATE_KEYS; '
             'assert not UNIT_TEMPLATES.keys() & TESTING_TEMPLATE_KEYS')
-    subprocess.run([sys.executable, '-c', code, str(root)], cwd=tmp_path, check=True)
+    subprocess.run([sys.executable, '-c', code, str(root)], cwd=tmp_path,
+                   stdin=subprocess.DEVNULL, check=True, timeout=15)
     assert all(isinstance(t['hull_size'], HullSize) for t in load_testing_templates().values())
 
 
