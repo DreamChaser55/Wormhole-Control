@@ -4,6 +4,8 @@ from .base import Order, OrderStatus, OrderType, OrderTargetField
 from .movement import MoveOrder
 from constants import ANTIMATTER_TRANSFER_RANGE
 from antimatter_logistics import (
+    automatic_recipient,
+    continuous_source_blocker,
     exchange_blocker,
     exchange,
     in_transfer_range,
@@ -11,6 +13,7 @@ from antimatter_logistics import (
     buffered_fuel,
     equipment_upkeep,
     nearby_recipients,
+    service_fuel_horizon,
     storage_ready,
 )
 
@@ -347,7 +350,6 @@ class ContinuousFuelDeliveryOrder(Order):
         self.active_destination_unit_id = None
 
     def _endpoints(self, galaxy):
-        from antimatter_logistics import continuous_source_blocker
         source = self.source(galaxy)
         destination = galaxy.get_unit_by_id(self.parameters.get("target_unit_id"))
         blocker = ("invalid_parameters" if self.parameters.get(self.SOURCE_FIELD) is None
@@ -366,6 +368,51 @@ class ContinuousFuelDeliveryOrder(Order):
         from antimatter_logistics import delivery_budget
         return delivery_budget(self.unit, source, destination, galaxy,
                                harvesting=self.HARVESTING, from_source=from_source)
+
+    def _can_deliver(self, source, destination, galaxy):
+        if (destination is source or exchange_blocker(self.unit, destination, galaxy)
+                or destination.antimatter_component.current_amount >= destination.antimatter_component.max_capacity):
+            return False
+        budget = self._budget(source, destination, galaxy)
+        return budget is not None and self.unit.antimatter_component.current_amount > budget
+
+    def _approach_interrupted(self):
+        order: Order = self
+        while order.sub_orders:
+            order = order.sub_orders[0]
+            if order.status in (OrderStatus.FAILED, OrderStatus.CANCELLED):
+                return True
+        return False
+
+    def _covered_recipients(self, galaxy, *, retained_id=None):
+        """Find owned recipients with a viable delivery from another supplier."""
+        covered = set()
+        for system in galaxy.systems.values():
+            for supplier, _ in system.get_all_units():
+                if supplier is self.unit or supplier.owner is not self.unit.owner:
+                    continue
+                commander = supplier.commander_component
+                order = commander.current_order if commander else None
+                if (not isinstance(order, ContinuousFuelDeliveryOrder)
+                        or order.status != OrderStatus.IN_PROGRESS or order.phase != "delivering"):
+                    continue
+                recipient_id = (order.active_destination_unit_id if order.automatic
+                                else order.parameters["target_unit_id"])
+                if recipient_id is None or recipient_id in covered:
+                    continue
+                # Break ties between existing automatic legs. Manual legs always take precedence.
+                if recipient_id == retained_id and order.automatic and supplier.id > self.unit.id:
+                    continue
+                if order._approach_interrupted():
+                    continue
+                recipient = galaxy.get_unit_by_id(recipient_id)
+                if recipient is None or recipient.owner is not self.unit.owner:
+                    continue
+                source = order.source(galaxy)
+                if (continuous_source_blocker(supplier, source, galaxy, harvesting=order.HARVESTING) is None
+                        and order._can_deliver(source, recipient, galaxy)):
+                    covered.add(recipient_id)
+        return covered
 
     def _approach(self, target, galaxy, *, source=False):
         from antimatter_logistics import at_source, source_range
@@ -425,10 +472,13 @@ class ContinuousFuelDeliveryOrder(Order):
                 failed_id = self.active_destination_unit_id
                 self._clear_destination()
                 source = self.source(galaxy)
-                replacement = self._choose_destination(source, galaxy, excluded=(failed_id,))
+                excluded = self._covered_recipients(galaxy)
+                excluded.add(failed_id)
+                replacement = self._select_recipient(source, galaxy, excluded=excluded)
                 if replacement is None:
                     self._return_to_source(source, galaxy, "no_destination")
                 else:
+                    self.active_destination_unit_id = replacement.id
                     self._approach(replacement, galaxy)
             else:
                 reason = child.failure_reason or "suborder_failed"
@@ -460,12 +510,25 @@ class ContinuousFuelDeliveryOrder(Order):
         self.waiting_reason = reason
         self._approach(source, galaxy, source=True)
 
-    def _choose_destination(self, source, galaxy, *, excluded=()):
-        from antimatter_logistics import automatic_recipient
-        destination = automatic_recipient(self.unit, source, galaxy,
-                                          harvesting=self.HARVESTING, excluded=excluded, priority=self.recipient_priority)
-        self.active_destination_unit_id = destination.id if destination else None
-        return destination
+    def _select_recipient(self, source, galaxy, *, excluded, available_fuel=None):
+        return automatic_recipient(self.unit, source, galaxy, harvesting=self.HARVESTING,
+                                   excluded=excluded, available_fuel=available_fuel, priority=self.recipient_priority)
+
+    def _automatic_delivery_destination(self, source, galaxy):
+        destination = galaxy.get_unit_by_id(self.active_destination_unit_id)
+        viable = (destination is not None and destination.owner is self.unit.owner
+                  and self._can_deliver(source, destination, galaxy))
+        retained_id = destination.id if viable and not self._approach_interrupted() else None
+        covered = self._covered_recipients(galaxy, retained_id=retained_id)
+        keep = viable and destination.id not in covered
+        if keep and self.recipient_priority != 'service_urgency':
+            return destination
+
+        preferred = self._select_recipient(source, galaxy, excluded=covered)
+        if keep and (preferred is None or service_fuel_horizon(preferred) >= service_fuel_horizon(destination)):
+            return destination
+        self._clear_destination()
+        return preferred
 
     def update(self, galaxy_ref):
         if self.status != OrderStatus.IN_PROGRESS:
@@ -475,36 +538,18 @@ class ContinuousFuelDeliveryOrder(Order):
             return
         source, configured = pair
         tank = self.unit.antimatter_component
-        destination = galaxy_ref.get_unit_by_id(self.active_destination_unit_id)
+        destination = configured
         if self.phase == "delivering":
             if self.automatic:
-                valid = (destination is not None and destination.owner is self.unit.owner
-                         and destination is not source
-                         and exchange_blocker(self.unit, destination, galaxy_ref) is None
-                         and destination.antimatter_component.current_amount
-                         < destination.antimatter_component.max_capacity)
-                budget = self._budget(source, destination, galaxy_ref) if valid else None
-                if valid and self.recipient_priority == 'service_urgency':
-                    from antimatter_logistics import automatic_recipient, service_fuel_horizon
-                    urgent = automatic_recipient(self.unit, source, galaxy_ref, harvesting=self.HARVESTING,
-                                                 priority=self.recipient_priority)
-                    if urgent is not None and service_fuel_horizon(urgent) < service_fuel_horizon(destination):
-                        self._clear_destination()
-                        destination = urgent
-                        self.active_destination_unit_id = urgent.id
-                        budget = self._budget(source, destination, galaxy_ref)
-                if budget is None or tank.current_amount <= budget:
-                    self._clear_destination()
-                    destination = self._choose_destination(source, galaxy_ref)
+                destination = self._automatic_delivery_destination(source, galaxy_ref)
                 if destination is None:
                     self._return_to_source(source, galaxy_ref, "no_destination")
                     return
-            else:
-                destination = configured
-                self.active_destination_unit_id = destination.id
-                if self.HARVESTING and destination.antimatter_component.current_amount >= destination.antimatter_component.max_capacity:
-                    self._return_to_source(source, galaxy_ref, "destination_full")
-                    return
+            self.active_destination_unit_id = destination.id
+            if (self.HARVESTING and not self.automatic
+                    and destination.antimatter_component.current_amount >= destination.antimatter_component.max_capacity):
+                self._return_to_source(source, galaxy_ref, "destination_full")
+                return
         target = source if self.phase == self.loading_phase else destination
         if not self._advance_approach(target, galaxy_ref):
             return
@@ -516,13 +561,14 @@ class ContinuousFuelDeliveryOrder(Order):
                 exchange(source, self.unit)
             ready = (tank.current_amount >= tank.max_capacity * self.minimum_load_fraction or
                      not self.HARVESTING and source.antimatter_component.current_amount <= 0)
-            destination = configured if not self.automatic else self._choose_destination(source, galaxy_ref)
-            if destination is None:
-                from antimatter_logistics import automatic_recipient
-                future = automatic_recipient(self.unit, source, galaxy_ref, harvesting=self.HARVESTING,
-                                             available_fuel=tank.max_capacity, priority=self.recipient_priority)
-                self.waiting_reason = 'insufficient_load' if future is not None else 'no_destination'
-                return
+            if self.automatic:
+                covered = self._covered_recipients(galaxy_ref)
+                destination = self._select_recipient(source, galaxy_ref, excluded=covered)
+                self.active_destination_unit_id = destination.id if destination is not None else None
+                if destination is None:
+                    future = self._select_recipient(source, galaxy_ref, excluded=covered, available_fuel=tank.max_capacity)
+                    self.waiting_reason = 'insufficient_load' if future is not None else 'no_destination'
+                    return
             budget = self._budget(source, destination, galaxy_ref)
             if budget is None:
                 self.fail("path_unavailable")

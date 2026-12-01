@@ -93,6 +93,35 @@ def test_new_urgent_service_preempts_only_automatic_destinations(manual):
     assert root.active_destination_unit_id == (depot.id if manual else tender.id)
 
 
+def test_urgent_retarget_skips_an_active_delivery_until_it_is_released():
+    game, actor, source, depot, tender, kind = scenario(amount=150)
+    tender.antimatter_component.current_amount = tender.antimatter_component.max_capacity
+    assert issue(game, actor.owner, Command(kind, (actor.id,), source_id=source.id,
+                                          recipient_priority='service_urgency')).accepted
+    actor.commander_component.update()
+    root = actor.commander_component.current_order
+    assert root.active_destination_unit_id == depot.id
+
+    supplier = ship(game, 'Second harvester', hull=HullSize.MEDIUM)
+    supplier.position = Position(1000, 0)
+    supplier.add_component(Engines(supplier, speed=100))
+    supplier.add_component(AntimatterStorage(supplier, max_capacity=150))
+    supplier.add_component(AntimatterHarvester(supplier))
+    supplier.antimatter_component.current_amount = 150
+    tender.antimatter_component.current_amount = 1
+    assert issue(game, supplier.owner, Command(kind, (supplier.id,), source_id=source.id,
+                                              target_id=tender.id)).accepted
+    supplier.commander_component.update()
+    scheduled = supplier.commander_component.current_order
+    assert scheduled.phase == 'delivering'
+
+    actor.commander_component.update()
+    assert root.active_destination_unit_id == depot.id
+    assert issue(game, supplier.owner, Command('cancel_order', (supplier.id,), order_id=scheduled.public_id)).accepted
+    actor.commander_component.update()
+    assert root.active_destination_unit_id == tender.id
+
+
 def test_urgent_recipient_still_requires_affordable_reachable_delivery():
     game, actor, source, depot, tender, _ = scenario()
     game.galaxy.systems['Sol'].remove_unit(tender)

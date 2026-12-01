@@ -7,6 +7,7 @@ import pygame_gui
 from geometry import Position, Vector
 from constants import HullSize
 from domain.units import Unit
+from sector_utils import sector_coords_to_pixels
 from input_processor import (
     InputProcessor,
     get_units_under_mouse,
@@ -84,17 +85,17 @@ def test_get_units_under_mouse_multiple_units():
 
     unit1 = Unit(owner=player1, position=Position(100, 100), in_hex=(0, 0), in_system="Sol", name="Unit A", hull_size=HullSize.MEDIUM, game=game)
     unit2 = Unit(owner=player2, position=Position(100, 100), in_hex=(0, 0), in_system="Sol", name="Unit B", hull_size=HullSize.LARGE, game=game)
-    unit3 = Unit(owner=player1, position=Position(5000, 5000), in_hex=(0, 0), in_system="Sol", name="Far Unit", hull_size=HullSize.SMALL, game=game)
+    unit3 = Unit(owner=player1, position=Position(3000, 3000), in_hex=(0, 0), in_system="Sol", name="Far Unit", hull_size=HullSize.SMALL, game=game)
     hex_obj.units = [unit1, unit2, unit3]
 
-    with patch('input_processor.hover_tracker.sector_coords_to_pixels', side_effect=lambda pos, zoom, pan, **kwargs: pos):
-        with patch('input_processor.hover_tracker.sector_radius_to_pixels', return_value=30.0):
-            # Click directly over Position(100, 100)
-            matching = get_units_under_mouse(game, Position(100, 100))
-            assert len(matching) == 2
-            assert unit1 in matching
-            assert unit2 in matching
-            assert unit3 not in matching
+    mouse_pos = sector_coords_to_pixels(
+        unit1.position, game.sector_zoom, game.sector_pan_offset, display_config=game.display_config,
+    )
+    matching = get_units_under_mouse(game, mouse_pos)
+    assert len(matching) == 2
+    assert unit1 in matching
+    assert unit2 in matching
+    assert unit3 not in matching
 
 
 def test_get_units_under_mouse_filters_invisible():
@@ -107,11 +108,10 @@ def test_get_units_under_mouse_filters_invisible():
     # Cloaked unit is invisible
     game.is_unit_visible = lambda u: u.name == "Visible Unit"
 
-    with patch('input_processor.hover_tracker.sector_coords_to_pixels', side_effect=lambda pos, zoom, pan, **kwargs: pos):
-        with patch('input_processor.hover_tracker.sector_radius_to_pixels', return_value=30.0):
-            matching = get_units_under_mouse(game, Position(100, 100))
-            assert len(matching) == 1
-            assert matching[0] == unit1
+    mouse_pos = sector_coords_to_pixels(
+        unit1.position, game.sector_zoom, game.sector_pan_offset, display_config=game.display_config,
+    )
+    assert get_units_under_mouse(game, mouse_pos) == [unit1]
 
 
 def test_build_sector_unit_disambiguation_menu():

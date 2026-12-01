@@ -5,16 +5,22 @@ import json
 import pytest
 
 from antimatter_logistics import automatic_recipient, delivery_budget
+from constants import StarType
+from domain.celestials import Star
 from game_ai.command_spec import CONTRACT_VERSION
 from game_ai.contracts import Command, ContractError
 from game_ai.order_view import order_layers
 from save_manager import serialize_game_state, deserialize_game_state
 from unit_orders.base import OrderStatus
 from geometry import Position
+from tests.support.campaigns import campaign
+from tests.support.commands import issue as issue_for_player
 from tests.test_antimatter_logistics import (
     vessel, issue, tick, route_scenario, make_route_window, select_endpoint,
 )
 from tests.test_continuous_resupply import harvesting_scenario
+from turn_processor import TurnProcessor
+from unit_components.antimatter import AntimatterHarvester
 
 
 def scenario(harvesting=False, manual=False):
@@ -26,6 +32,212 @@ def scenario(harvesting=False, manual=False):
     if not manual:
         command['target_id'] = None
     return game, actor, source, target, command
+
+
+def competing_routes(harvesting=(True, False)):
+    game = campaign()
+    game.galaxy.game = game
+    star = Star(in_system='Sol', star_type=StarType.G_TYPE)
+    game.galaxy.systems['Sol'].add_celestial_body(star)
+    depot = vessel(game, 'fuel source', amount=600, position=(1000, 0))
+    target = vessel(game, 'needy recipient', amount=0, position=(1800, 0))
+    suppliers = []
+    for name, harvests in zip(('first supplier', 'second supplier'), harvesting):
+        unit = vessel(game, name, amount=150, capacity=150, position=(1000, 0), moving=True)
+        if harvests:
+            unit.add_component(AntimatterHarvester(unit))
+        command = dict(type='continuous_resupply' if harvests else 'continuous_antimatter_transport',
+                       unit_ids=(unit.id,), source_id=star.id if harvests else depot.id)
+        suppliers.append((unit, command))
+    return game, target, suppliers
+
+
+@pytest.mark.parametrize('harvesting', [(True, True), (False, False), (True, False), (False, True)])
+@pytest.mark.parametrize('priority', ['nearest', 'service_urgency'])
+@pytest.mark.parametrize('has_alternate', [True, False])
+def test_competing_suppliers_split_or_wait(harvesting, priority, has_alternate):
+    game, target, ((first, first_cmd), (second, second_cmd)) = competing_routes(harvesting)
+    alternate = vessel(game, 'alternate', amount=0, position=(2300, 0)) if has_alternate else None
+    # Let the higher-ID supplier commit first through normal owner-turn resolution.
+    assert first.id < second.id
+    game.galaxy.systems['Sol'].hexes[(0, 0)].units.reverse()
+    assert issue(game, dict(first_cmd, recipient_priority=priority),
+                 dict(second_cmd, recipient_priority=priority)).accepted
+    TurnProcessor(game).process_player_turn(first.owner)
+
+    first_order = first.commander_component.current_order
+    second_order = second.commander_component.current_order
+    assert second_order.phase == 'delivering'
+    assert second_order.active_destination_unit_id == target.id
+    if alternate is None:
+        assert first_order.phase == first_order.loading_phase
+        assert first_order.active_destination_unit_id is None
+        assert first_order.public_waiting_reason == 'no_destination'
+    else:
+        assert first_order.phase == 'delivering'
+        assert first_order.active_destination_unit_id == alternate.id
+
+
+def test_full_load_probe_rechecks_live_commitments_after_cancellation():
+    game, target, ((first, first_cmd), (second, second_cmd)) = competing_routes((False, True))
+    assert issue(game, first_cmd, second_cmd).accepted
+    first.commander_component.update()
+    first_order = first.commander_component.current_order
+    assert first_order.active_destination_unit_id == target.id
+
+    order = second.commander_component.current_order
+    second.antimatter_component.current_amount = 20
+    second.commander_component.update()
+    assert order.public_waiting_reason == 'no_destination'
+    assert order.active_destination_unit_id is None
+
+    assert issue(game, dict(type='cancel_order', unit_ids=(first.id,), order_id=first_order.public_id)).accepted
+    second.commander_component.update()
+    assert order.public_waiting_reason == 'building_delivery_reserve'
+    second.antimatter_component.current_amount = second.antimatter_component.max_capacity
+    second.commander_component.update()
+    assert order.phase == 'delivering'
+    assert order.active_destination_unit_id == target.id
+
+
+def test_in_range_transfer_covers_a_recipient_without_an_approach_order():
+    game, target, ((first, first_cmd), (second, second_cmd)) = competing_routes()
+    first.position = Position(1300, 0)
+    target.position = Position(1150, 0)
+    assert issue(game, first_cmd, second_cmd).accepted
+    first.commander_component.update()
+    first.commander_component.update()
+    assert target.antimatter_component.current_amount > 0
+    assert not first.commander_component.current_order.sub_orders
+
+    alternate = vessel(game, 'alternate', amount=0, position=(1200, 0))
+    second.commander_component.update()
+    assert second.commander_component.current_order.active_destination_unit_id == alternate.id
+
+
+@pytest.mark.parametrize('state', ['loading', 'returning', 'queued', 'allied'])
+def test_noncommitted_routes_leave_the_recipient_available(state):
+    game, target, ((first, first_cmd), (second, second_cmd)) = competing_routes()
+    manual = dict(first_cmd, target_id=target.id)
+    if state == 'loading':
+        # A provisional automatic recipient appears before the full-tank departure threshold.
+        first.antimatter_component.current_amount = 100
+        assert issue(game, first_cmd).accepted
+        first.commander_component.update()
+        order = first.commander_component.current_order
+        assert order.phase == order.loading_phase
+        assert order.active_destination_unit_id == target.id
+        first.position = Position(2300, 0)  # Keep the partly loaded supplier farther than the recipient.
+    elif state == 'returning':
+        assert issue(game, manual).accepted
+        first.commander_component.update()
+        first.position = Position(4200, 0)
+        tank = target.antimatter_component
+        tank.current_amount = tank.max_capacity
+        first.commander_component.update()
+        assert first.commander_component.current_order.public_phase == 'returning_to_source'
+        tank.current_amount = 0
+    elif state == 'queued':
+        assert issue(game, dict(type='resupply_nearby', unit_ids=(first.id,)), dict(manual, queue=True)).accepted
+        assert first.commander_component.orders_queue[0].parameters['target_unit_id'] == target.id
+    else:
+        first.owner = game.players[1]
+        first.owner.team_id = second.owner.team_id
+        assert issue_for_player(game, first.owner, Command(**manual)).accepted
+        first.commander_component.update()
+        assert first.commander_component.current_order.phase == 'delivering'
+
+    assert issue(game, second_cmd).accepted
+    second.commander_component.update()
+    assert second.commander_component.current_order.active_destination_unit_id == target.id
+
+
+@pytest.mark.parametrize('blocker', ['path', 'fuel', 'failed_waypoint', 'source', 'disabled'])
+def test_nonviable_delivery_stops_covering_recipient_before_supplier_updates(blocker):
+    game, target, ((first, first_cmd), (second, second_cmd)) = competing_routes()
+    assert issue(game, first_cmd, second_cmd).accepted
+    first.commander_component.update()
+    order = first.commander_component.current_order
+    assert order.active_destination_unit_id == target.id
+    if blocker == 'path':
+        first.engines_component.current_hit_points = 0
+    elif blocker == 'fuel':
+        first.position = Position(2300, 0)
+        first.antimatter_component.current_amount = order.return_reserve
+    elif blocker == 'failed_waypoint':
+        first.commander_component.update()  # Start the approach, including its movement waypoint.
+        order.sub_orders[0].sub_orders[0].fail('path_unavailable')
+    elif blocker == 'source':
+        game.galaxy.systems['Sol'].remove_celestial_body(order.source(game.galaxy))
+    else:
+        first.is_disabled = True
+
+    second.commander_component.update()
+    assert second.commander_component.current_order.active_destination_unit_id == target.id
+
+
+@pytest.mark.parametrize('has_alternate', [True, False])
+def test_failed_approach_retry_skips_recipient_covered_by_manual_route(has_alternate):
+    game, target, ((first, first_cmd), (second, second_cmd)) = competing_routes()
+    covered = vessel(game, 'covered recipient', amount=0, position=(1900, 0))
+    alternate = vessel(game, 'alternate', amount=0, position=(2350, 0)) if has_alternate else None
+    assert issue(game, dict(first_cmd, target_id=covered.id), second_cmd).accepted
+    first.commander_component.update()
+    second.commander_component.update()
+    order = second.commander_component.current_order
+    assert order.active_destination_unit_id == target.id
+    second.position = Position(1400, 0)
+    order.sub_orders[0].fail('path_unavailable')
+
+    second.commander_component.update()
+    assert order.status == OrderStatus.IN_PROGRESS
+    if alternate is None:
+        assert order.active_destination_unit_id is None
+        assert order.public_phase == 'returning_to_source'
+        assert order.public_return_reason == 'no_destination'
+    else:
+        assert order.active_destination_unit_id == alternate.id
+
+
+@pytest.mark.parametrize('overlap', [None, 'automatic', 'manual'])
+def test_restored_delivery_commitments_are_observed_and_conflicts_resolve_on_update(overlap):
+    game, target, ((first, first_cmd), (second, second_cmd)) = competing_routes()
+    alternate = vessel(game, 'alternate', amount=0, position=(2300, 0))
+    if overlap == 'manual':
+        second_cmd['target_id'] = target.id
+    assert issue(game, first_cmd, second_cmd).accepted
+    first.commander_component.update()
+    if overlap == 'automatic':
+        # A second leg can commit while the first ship cannot move, then overlap after repair.
+        engines = first.engines_component
+        hit_points = engines.current_hit_points
+        engines.current_hit_points = 0
+        second.commander_component.update()
+        engines.current_hit_points = hit_points
+    elif overlap == 'manual':
+        second.commander_component.update()
+
+    def snapshot(unit):
+        return (unit.position.x, unit.position.y, unit.antimatter_component.current_amount)
+
+    before = [snapshot(unit) for unit in (first, second, target, alternate)]
+    saved = json.loads(json.dumps(serialize_game_state(game)))
+    assert deserialize_game_state(game, saved)
+    first, second, target, alternate = [game.galaxy.get_unit_by_id(unit.id)
+                                       for unit in (first, second, target, alternate)]
+    assert [snapshot(unit) for unit in (first, second, target, alternate)] == before
+    assert first.commander_component.current_order.active_destination_unit_id == target.id
+    assert second.commander_component.current_order.active_destination_unit_id == (target.id if overlap else None)
+
+    winner, yielding = (second, first) if overlap == 'manual' else (first, second)
+    yielding_order = yielding.commander_component.current_order
+    old_approach = yielding_order.sub_orders[0] if overlap else None
+    yielding.commander_component.update()
+    winner.commander_component.update()
+    assert yielding_order.active_destination_unit_id == alternate.id
+    assert winner.commander_component.current_order.active_destination_unit_id == target.id
+    if old_approach is not None:
+        assert old_approach.status == OrderStatus.CANCELLED
 
 
 @pytest.mark.parametrize('harvesting', [False, True])
