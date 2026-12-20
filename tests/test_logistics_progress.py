@@ -121,3 +121,46 @@ def test_source_return_is_movement_then_wait_in_public_views_and_after_load(harv
             break
     assert root.public_phase == ('harvesting' if harvesting else 'loading')
     assert root.public_waiting_reason == 'no_destination'
+
+
+@pytest.mark.parametrize('action', ['cancel_orders', 'cancel_order', 'unload_resources', 'fail'])
+def test_mining_authority_ends_with_the_active_order(action):
+    from domain.celestials import MetalAsteroid
+    from unit_components.mining import MiningComponent, MetalRefineryComponent
+    game = campaign()
+    game.galaxy.game = game
+    unit, refinery = ship(game), ship(game)
+    unit.add_component(MiningComponent(unit))
+    refinery.add_component(MetalRefineryComponent(refinery))
+    body = MetalAsteroid((0, 0), 'Sol')
+    game.galaxy.systems['Sol'].add_celestial_body(body)
+    unit.position = refinery.position = Position(180, 0)
+    uid = unit.id
+    mine = Command('continuous_mine', (uid,), target_id=body.id)
+    assert issue(game, unit.owner, mine).accepted
+    unit.update()
+    assert unit.mining_component.mining_target is body
+    assert deserialize_game_state(game, json.loads(json.dumps(serialize_game_state(game))))
+    unit = game.galaxy.get_unit_by_id(uid)
+    root = unit.commander_component.current_order
+    mining = unit.mining_component
+    before = mining.raw_metal_cargo
+    unit.update()
+    assert mining.raw_metal_cargo == before + 10
+    if action == 'fail':
+        root.sub_orders[0].fail()
+    else:
+        kwargs = {'target_id': refinery.id} if action == 'unload_resources' else {}
+        if action == 'cancel_order':
+            kwargs['order_id'] = root.public_id
+        assert issue(game, unit.owner, Command(action, (uid,), **kwargs)).accepted
+    assert mining.mining_target is None
+    cargo = mining.raw_metal_cargo
+    if action == 'unload_resources':
+        assert cargo == 0
+    unit.update()
+    assert mining.raw_metal_cargo == cargo
+    # A legacy save may still reference the asteroid after cancellation.
+    mining.set_target(game.galaxy.get_celestial_body_by_id(body.id))
+    assert deserialize_game_state(game, json.loads(json.dumps(serialize_game_state(game))))
+    assert game.galaxy.get_unit_by_id(uid).mining_component.mining_target is None

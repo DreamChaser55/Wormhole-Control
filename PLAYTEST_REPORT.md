@@ -4,9 +4,7 @@
 
 Vega Watch captured Planet 14 and held **five of seven colonies** when I stopped at the start of R201. Both teams were still active. The controller completed 200 End Turns and Redshift delivered 200 accepted plans. Three plans needed an automatic repair. No skips, manual recoveries, partial commits or crashes occurred.
 
-**I would fix mining cancellation and repeated sabotage first.** A stopped miner kept producing resources even after a save and reload. Repeating antimatter sabotage cut a ship's fuel to a quarter before its owner could respond. The other three high-priority findings concern stale travel destinations, rejected long-range attacks and AI orders that cancel an emergency delivery in the same plan.
-
-The report covers [five high-priority findings](#high-priority-gameplay-and-planning-findings), [orders and controller feedback](#orders-navigation-and-controller-feedback), [AI decisions and memory](#opponent-decisions-and-memory), [live request usage](#live-ai-performance-and-cost-drivers), [successful tests](#what-worked-and-how-it-was-checked) and [coverage limits](#coverage-and-limits).
+The report covers [high-priority findings](#high-priority-gameplay-and-planning-findings), [orders and controller feedback](#orders-navigation-and-controller-feedback), [AI decisions and memory](#opponent-decisions-and-memory), [live request usage](#live-ai-performance-and-cost-drivers), [successful tests](#what-worked-and-how-it-was-checked) and [coverage limits](#coverage-and-limits).
 
 | At the R201 opening | Vega Watch · Codex | Redshift · OpenAI |
 | --- | ---: | ---: |
@@ -28,21 +26,6 @@ I launched the visible game with `DEBUG_LOG=true` through `.venv\Scripts\python.
 - Manual checkpoints in `saves/` use `playtest_90fc7012_rNNN.json`. Use **033** for queued orders and the bay, **077** for mining, **149** before the invasion, **159** for pursuit, **194** for low-fuel mines and **201** to resume. These are local saves. End Turn after loading can trigger another paid request.
 
 ## High-priority gameplay and planning findings
-
-### A stopped miner keeps extracting whenever space opens · High
-
-The controller received a successful Stop and an empty order list, yet the miner kept working. This affected both players. The R77 manual save reproduces it.
-
-| Round | Miner 46 in Gliese 581 [-3, 2] | Raw metal |
-| --- | --- | ---: |
-| 74 | Issued `cancel_orders` during `continuous_mine` at Metal Asteroid 6. History event 33 recorded cancellation. | 70 |
-| 75–77 | No active or queued work. The mining component still referenced body 6. | 80 → 90 → 100 |
-| 77 | Saved, returned to the menu, reloaded and issued `unload_resources` at refinery 49. | 0 |
-| 78–80 | R78 reported “Idle after finishing orders”. No new mining command until after the R80 observation. | 10 → 20 → 30 |
-
-To reproduce from the save, load `playtest_90fc7012_r077.json` and submit `{"type":"unload_resources","unit_ids":[46],"target_id":49}`. Inspect after End Turn. The idle miner should stay empty. Redshift independently replaced miner 37's continuous order with an unload at refinery 41 on R70. On R71 it was idle with 10 new raw metal before Redshift reissued mining. See the R70–71 telemetry and the `unit_components.mining` records for 46 at 15:43:33–15:44:34 local time.
-
-[MineOrder](unit_orders/mining.py#L63) sets the target and clears it on full completion. [MiningComponent.update](unit_components/mining.py#L97) checks the stored target, capacity and range without requiring a live order. Clear the mining target on cancellation, replacement and failure of the owning action. Reconcile stale targets on load. Cover Stop, cancelling the parent, immediate unload, reload and resuming a valid loop in tests.
 
 ### Same-turn antimatter sabotage stacks on demand · High
 

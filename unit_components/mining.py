@@ -87,6 +87,19 @@ class MiningComponent(UnitComponent):
     def clear_target(self) -> None:
         self.mining_target = None
 
+    def reconcile_target(self) -> None:
+        """Only a running Mine leaf may keep the extraction actuator armed."""
+        if self.mining_target is None:
+            return
+        from unit_orders.base import OrderStatus, OrderType
+        commander = self.unit.commander_component
+        order = commander.current_order if commander else None
+        while order and order.status == OrderStatus.IN_PROGRESS and order.sub_orders:
+            order = order.sub_orders[0]
+        if not (order and order.status == OrderStatus.IN_PROGRESS and order.order_type == OrderType.MINE
+                and order.parameters.get("target_id") == self.mining_target.id):
+            self.clear_target()
+
     def get_cargo_fullness(self) -> float:
         """Returns the percentage of cargo that is full (0.0 to 1.0)."""
         total_cargo = self.raw_metal_cargo + self.raw_crystal_cargo

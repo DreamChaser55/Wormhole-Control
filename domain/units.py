@@ -662,6 +662,7 @@ class Unit(GameObject):
             self.repair_component.update(self.in_galaxy)
 
         if self.mining_component and self.in_galaxy:
+            self.mining_component.reconcile_target()
             self.mining_component.update(self.in_galaxy)
 
         # Tick ability cooldowns and apply ongoing ability effects

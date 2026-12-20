@@ -462,6 +462,8 @@ def reconcile(candidate):
     # Carrier effects depend on restored explicit wing roots as well as the object graph.
     for obj, _ in list(iter_units(galaxy)):
         sm._restore_saved_commander(obj, candidate)
+        if obj.mining_component:
+            obj.mining_component.reconcile_target()
         wing = obj.strikecraft_wing_component
         if wing:
             from campaign_graph import is_deployed

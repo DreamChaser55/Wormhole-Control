@@ -22,6 +22,20 @@ class MineOrder(Order):
     def __init__(self, unit: 'Unit', parameters: Dict[str, Any] = None, parent_order: Optional[Order] = None):
         super().__init__(unit, OrderType.MINE, parameters, parent_order)
 
+    def _release_target(self):
+        commander = self.unit.commander_component
+        if (self.status == OrderStatus.IN_PROGRESS and self.unit.mining_component
+                and (commander is None or commander.is_order_on_active_front_chain(self))):
+            self.unit.mining_component.clear_target()
+
+    def cancel(self):
+        self._release_target()
+        super().cancel()
+
+    def fail(self, reason="execution_failed"):
+        self._release_target()
+        super().fail(reason)
+
     def execute(self, galaxy_ref: 'Galaxy') -> None:
         super().execute(galaxy_ref)
 
