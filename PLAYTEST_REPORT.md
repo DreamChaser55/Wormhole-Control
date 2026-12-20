@@ -27,12 +27,6 @@ I launched the visible game with `DEBUG_LOG=true` through `.venv\Scripts\python.
 
 ## Orders, navigation and controller feedback
 
-### Recommended load and remainder disagree · Low
-
-At R29 Moon 12 had 20.2 people. Ship 28 received a recommended load of 10 and a recommended remainder of 10.1. Loading exactly 10 left **10.2**, confirmed by the immediate `loading_outcome` (event 8). The reserve check correctly rejected 10.21. Across 201 opening observations, 412 recommendations on 197 openings had a mismatch, including repeated targets. At R51 the same moon had 12.6961, with a recommendation to load 2 and retain 10, which would actually leave 10.6961.
-
-[Population advice](game_ai/colony_planning.py#L16) floors the load but reports the pre-rounding target for retention. Return current population minus the final recommendation, or label the independent target as a threshold. Test fractional growth and limited hold space.
-
 ### The briefing footer is easy to misread · Low
 
 The [briefing window](turn_briefing.py#L416) starts at End Turn as documented. R2 showed +23.59125 credits alongside a fortification event, although starting credits fell from 20,000 to about 17,941.59 after the upgrade and two builds. R30 reported +1.599371 population even though the R29 immediate load of 10 took opening-to-opening population from 80.09485 to 71.69422. Both figures reconcile using the post-command baseline. Label the window explicitly and provide planning debits or an opening-to-opening delta so a planner can balance the full turn.

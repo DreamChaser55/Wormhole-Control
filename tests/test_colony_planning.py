@@ -75,7 +75,8 @@ def test_reuse_evaluation_requires_loading_before_queued_settlement():
     assert not score_plan(case, TurnPlan((), CommandBatch((settle, load)), {})).passed
 
 
-@pytest.mark.parametrize('population, recommended, retained', [(10.1, 0, 10), (50, 25, 25), (0.1, 0, 0.1)])
+@pytest.mark.parametrize('population, recommended, retained', [
+    (10.1, 0, 10.1), (50, 25, 25), (0.1, 0, 0.1), (20.2, 10, 10.2), (12.6961, 2, 10.6961)])
 def test_current_source_exposes_growth_tradeoff_without_mutation(population, recommended, retained):
     game = campaign()
     game.galaxy.game = game
@@ -107,3 +108,12 @@ def test_current_source_exposes_growth_tradeoff_without_mutation(population, rec
         result = issue(game, unit.owner, Command('load_colonists', (unit.id,), target_id=source.id, amount=10))
         assert not result.accepted and result.errors[0].code == 'insufficient_population'
         assert source.population == pytest.approx(10.1)
+
+
+def test_retention_uses_actual_recommendation_when_cargo_space_is_limited():
+    from game_ai.colony_planning import colonist_load_advice
+    moon = Moon((0, 0), 'Sol')
+    moon.population = 37.25
+    advice = colonist_load_advice(moon, 2.75)
+    assert advice['recommended_amount'] == 2
+    assert advice['recommended_retained_population'] == 35.25
