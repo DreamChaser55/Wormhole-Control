@@ -325,6 +325,11 @@ from disclosed briefings separately from editable prose. A destruction occupies 
 event slot. Rewording cannot redate it. Each combat history retains up to 16 facts.
 Planning instructions require objectives and commitments to match accepted orders, compare mission value with remaining
 travel before replacement, and consult terminal history before repeating failures.
+Attack options include `hull_intercept_owner_turns` by visible hull target ID.
+Zero means already in firing range. Travel assumes a stationary target, sufficient
+fuel and current known terrain. Component shots can require closer approaches.
+`recent_combat_hull_damage` on an owned unit sums disclosed hull hits in the
+current briefing. A trimmed briefing can understate damage.
 Zero-command plans are valid when useful work should continue.
 
 ### Quiet turns

@@ -52,7 +52,7 @@ Uncached input totaled **8,607,131 tokens**. Output includes 61,110 reasoning to
 | Siege and recovery | Four bombardments took Planet 14 to 25% readiness. R149's invasion roll was 63.9% against a 76.8% threshold. Ten of 40 troops died and fortification fell from 3 to 2 on capture. Upgraded and recruited 10 on R150. Readiness reached 100% by R158. |
 | Intelligence | Deployed, relocated, extracted and reused capacity. Economy sabotage added 2.353 credits to projected income, relocation cleared the old effect, growth sabotage froze Moon 23 at 19.2031 population, extraction restored growth by R184, and the enemy identified our covert ship by its public Patrol Escort name. |
 
-Redshift built and fortified two colonies beyond its homeworld, established mining and fuel service, and redirected interceptors after losing Planet 14. Its R186 decision to send five units after one escort, including four in a different sector, left nearby threats free to attack. It retasked three ships to 66 on R187. Both Interceptor 62 and Escort 48 attempted late withdrawals and died on R198 and R200. Consider comparing time to intercept and incoming damage before committing an entire formation or waiting to retreat.
+Redshift built and fortified two colonies beyond its homeworld, established mining and fuel service, and redirected interceptors after losing Planet 14.
 
 ## Coverage and limits
 

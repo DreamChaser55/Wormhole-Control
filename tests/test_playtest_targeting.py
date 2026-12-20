@@ -113,7 +113,9 @@ def test_station_can_fire_its_longer_turret_but_cannot_approach():
     from unit_components.weapons import Turret
     from unit_components.enums import TurretType
     unit.weapons_component.add_turret(Turret(TurretType.BEAM, range=800, damage=20, cooldown=1, parent_unit=unit))
-    assert target.id in observed(game, player, unit)['command_options']['attack']['target_ids']
+    attack = observed(game, player, unit)['command_options']['attack']
+    assert target.id in attack['target_ids']
+    assert attack['hull_intercept_owner_turns'][str(target.id)] == 0
     assert issue(game, player, Command('attack', (unit.id,), target_id=target.id)).accepted
     root = unit.commander_component.current_order
     assert root.status == OrderStatus.IN_PROGRESS and not root.sub_orders
@@ -128,7 +130,9 @@ def test_feasible_sector_approach_remains_legal():
     target = create_combat_ship(game.galaxy, enemy, 'Enemy', (0, 1), pos=(100, 0))
     create_combat_ship(game.galaxy, player, 'Scout', (0, 1))
     unit.add_component(AntimatterStorage(unit, max_capacity=1000))
-    assert target.id in observed(game, player, unit)['command_options']['attack']['target_ids']
+    attack = observed(game, player, unit)['command_options']['attack']
+    assert target.id in attack['target_ids']
+    assert attack['hull_intercept_owner_turns'][str(target.id)] > 0
     assert issue(game, player, Command('attack', (unit.id,), target_id=target.id)).accepted
     assert unit.commander_component.current_order.sub_orders
 
@@ -175,3 +179,16 @@ def test_failed_deployment_retains_docked_unit_and_reports_unsafe_placement(monk
     assert order.status == OrderStatus.FAILED
     assert child in carrier.hangar_component.docked_units
     assert player.order_history[-1]['reason'] == 'unsafe_placement'
+
+
+def test_recent_hull_damage_sums_disclosed_owned_hits_only():
+    from turn_briefing import BriefingEntry, BriefingState, TurnSummary
+    game, player, enemy, unit = world()
+    target = create_combat_ship(game.galaxy, enemy, 'Enemy', (0, 0), pos=(100, 0))
+    def hit(index, victim, amount):
+        return BriefingEntry(index, 199, "combat", victim.id, victim.name, "Sol", (0, 0),
+                             "Hull damage (HP)", amount=amount)
+    player.briefing = BriefingState(current=TurnSummary(entries=(
+        hit(1, unit, 6), hit(2, target, 8), hit(3, unit, 4.855))))
+    assert observed(game, player, unit)["recent_combat_hull_damage"] == 10.855
+    assert "recent_combat_hull_damage" not in observed(game, player, target)

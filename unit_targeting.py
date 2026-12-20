@@ -108,20 +108,26 @@ def attack_range(unit, target, *, long_range_only=False, target_component=None):
 
 
 def attack_blocker(unit, target, galaxy, *, long_range_only=False, target_component=None):
+    blocker, _ = attack_approach(unit, target, galaxy, long_range_only=long_range_only,
+                                 target_component=target_component)
+    return blocker
+
+
+def attack_approach(unit, target, galaxy, *, long_range_only=False, target_component=None):
+    """Return blocker and owner turns to firing range using the same route check."""
     reach = attack_range(unit, target, long_range_only=long_range_only, target_component=target_component)
     if reach is None or reach <= 0:
-        return "capability_unavailable"
+        return "capability_unavailable", None
     same_sector = unit.in_system == target.in_system and unit.in_hex == target.in_hex
     if same_sector and distance(unit.position, target.position) < reach:
-        return None
+        return None, 0
     standoff = attack_standoff(reach)
     blocker = approach_blocker(unit, target, galaxy, standoff, check_path=False)
     if blocker:
-        return blocker
+        return blocker, None
     from antimatter_logistics import estimate_approach
-    if estimate_approach(unit, galaxy, target, approach_range=standoff, attack=True, known_only=True) is None:
-        return "path_unavailable"
-    return None
+    estimate = estimate_approach(unit, galaxy, target, approach_range=standoff, attack=True, known_only=True)
+    return ("path_unavailable", None) if estimate is None else (None, estimate.turns)
 
 
 def attack_standoff(reach):

@@ -385,7 +385,7 @@ def command_guidance(
             if discovered and operational:
                 legal.add("eliminate_agent")
 
-    from unit_targeting import attack_blocker, legacy_target_blocker
+    from unit_targeting import attack_approach, attack_blocker, legacy_target_blocker
     target_options = {
         "protect": [candidate.id for candidate in friendly_units],
         "repair": [candidate.id for candidate in friendly_units],
@@ -460,17 +460,21 @@ def command_guidance(
     for kind in ("attack", "attack_long_range"):
         if kind not in supported:
             continue
-        hulls, components = [], {}
+        hulls, components, intercepts = [], {}, {}
         for candidate in enemy_units:
             ranged = kind == "attack_long_range"
-            if attack_blocker(unit, candidate, game.galaxy, long_range_only=ranged) is None:
+            blocker, turns = attack_approach(unit, candidate, game.galaxy, long_range_only=ranged)
+            if blocker is None:
                 hulls.append(candidate.id)
+                intercepts[str(candidate.id)] = turns
             names = public_target_components(candidate)
             # All public subsystems use the same half-range policy.
             if names and attack_blocker(unit, candidate, game.galaxy, long_range_only=ranged,
                                         target_component=names[0]) is None:
                 components[str(candidate.id)] = names
         options[kind] = {"target_ids": hulls, "target_components": components}
+        if intercepts:
+            options[kind]["hull_intercept_owner_turns"] = intercepts
         if hulls or components:
             legal.add(kind)
 

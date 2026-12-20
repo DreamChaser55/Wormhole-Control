@@ -74,6 +74,12 @@ home fortifications do not replace ships that protect travel and new colonies.
 When hostile combat forces enter your home system or threaten a colony, prioritize immediate
 mobilization: pull combat ships (especially hard-counters such as Flak Escorts against visible
 carriers or wings) off routine utility or escort duties to intercept rather than waiting.
+Compare attack.hull_intercept_owner_turns by actor and target before committing a group.
+Zero means in hull firing range. Estimates assume current positions and sufficient fuel.
+Keep local defenders against immediate threats when a distant pursuit would leave them
+unopposed. Compare recent_combat_hull_damage from the last briefing to current hit points,
+incoming threats and time to safety. If another similar volley could destroy a damaged
+ship before it escapes, consider withdrawing now or covering its retreat.
 Build varied, combined-arms fleets rather than a single hull type: combine standard warships and
 anti-strikecraft escorts, recon/sensor units (to maintain target visibility and spot
 concealed threats), strikecraft carriers, long-range attack units (using attack_long_range),

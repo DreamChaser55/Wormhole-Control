@@ -32,7 +32,7 @@ from component_visibility import public_components
 from order_history import history_view
 from turn_briefing import summary_view
 
-OBSERVATION_SCHEMA_VERSION = 64
+OBSERVATION_SCHEMA_VERSION = 65
 COMMAND_HELP = {name: spec.description for name, spec in COMMAND_SPECS.items()}
 
 
@@ -178,6 +178,15 @@ def build_observation(game: Any, player: Any) -> dict[str, Any]:
     )
     economy = recurring_economy(galaxy, player)
     history = history_view(player)
+    summary = summary_view(player, game)
+    damage: dict[int, float] = {}
+    for event in summary.get("entries", ()):
+        if event.get("category") == "combat" and event.get("detail") == "Hull damage (HP)":
+            identity = event["subject_id"]
+            damage[identity] = damage.get(identity, 0.0) + event["amount"]
+    for row in units:
+        if row["relation"] == "self" and row["id"] in damage:
+            row["recent_combat_hull_damage"] = round(damage[row["id"]], 3)
     from .logistics_view import logistics_view
     homeworld_id = getattr(player, "homeworld_id", None)
     homeworld = galaxy.get_celestial_body_by_id(homeworld_id) if homeworld_id is not None else None
@@ -286,7 +295,7 @@ def build_observation(game: Any, player: Any) -> dict[str, Any]:
             "construction_templates": construction_templates,
             "wing_templates": _wing_catalog(visible_unit_objects, player),
         },
-        "turn_summary": summary_view(player, game),
+        "turn_summary": summary,
     }
 
 

@@ -87,7 +87,7 @@ changing the others. The table is generated from their runtime constants.
 | Contract | Current version / identifier | Source |
 | --- | --- | --- |
 | Campaign save | 4.23 | [CURRENT_SAVE_VERSION](../save_manager.py) |
-| Observation | 64 | [OBSERVATION_SCHEMA_VERSION](../game_ai/observation.py) |
+| Observation | 65 | [OBSERVATION_SCHEMA_VERSION](../game_ai/observation.py) |
 | Command contract | 29 | [CONTRACT_VERSION](../game_ai/command_spec.py) |
 | Response schema | wormhole_control_turn_v21 | [TURN_PLAN_SCHEMA_NAME](../game_ai/schema.py) |
 | Prompt cache | wormhole-control-turn-v65 | [PROMPT_CACHE_KEY](../game_ai/adapters/openai_responses.py) |
