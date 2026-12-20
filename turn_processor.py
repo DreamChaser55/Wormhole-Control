@@ -197,11 +197,19 @@ class TurnProcessor:
         """Settle lost contacts for every owner without running their next orders."""
         from campaign_graph import iter_units
         snapshots = {}
+        confirmed = {}
         for unit, _ in iter_units(self.game.galaxy):
             commander = unit.commander_component
             if not commander:
                 continue
             snapshot = None
+            if unit.owner is not None:
+                if unit.owner.id not in confirmed:
+                    briefing = getattr(unit.owner, 'briefing', None)
+                    confirmed[unit.owner.id] = {e.subject_id for e in getattr(briefing, 'pending', ())
+                                                if e.category == 'enemy_losses' and e.subject_id is not None}
+                if confirmed[unit.owner.id]:
+                    commander.settle_confirmed_losses(confirmed[unit.owner.id])
             if commander.attack_for_visibility_check() and unit.owner is not None:
                 if unit.owner.id not in snapshots:
                     snapshots[unit.owner.id] = VisibilityService.compute(

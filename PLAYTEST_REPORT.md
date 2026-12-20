@@ -27,12 +27,6 @@ I launched the visible game with `DEBUG_LOG=true` through `.venv\Scripts\python.
 
 ## Orders, navigation and controller feedback
 
-### Destroyed targets can leave confusing attack state · Medium
-
-On R125 ship 50 destroyed Patrol Escort 52. Its own attack completed. The R126 briefing confirmed the loss, yet Wing 42 still showed an active `attack_long_range` with unavailable target, an active Move and waypoint, and suspended stance. On R127 its history showed event 64, a generic cancellation dated R126. I gave it no replacement order in between. The R59 contact loss for Frigate 47 produced the useful `target_not_visible` reason and promoted its queued move.
-
-[Combat visibility checks](unit_orders/combat.py#L96) deliberately distinguish dead targets from lost contact. Settle other attacks on a confirmed kill before the next observation or make the pending cleanup clear. Expose a terminal reason such as “target already destroyed” only when the viewer knows the loss. Test two attackers arriving at different times.
-
 ### Two colony catalogs answer different questions · Medium
 
 At R2, ship 28 already carried 20 colonists and could legally colonize. `action_catalogs.colonization_target_ids` was empty. Its own `command_options.colonize.target_ids` listed 16, 23, 14, 9, 12 and 8. Moon 12 was unknown, the R1 load-and-settle queue worked, and the R29 briefing confirmed the colony. [The global list](game_ai/observation.py#L262) requires current, confirmed vacancy. [The ship list](game_ai/rules.py#L447) allows exploration. On R1 the global source also advertised 50 available population on world 4, while 26 was exportable after the reserve.

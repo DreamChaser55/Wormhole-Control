@@ -502,6 +502,27 @@ class Commander(UnitComponent):
             return None
         return next((order for order in self._active_front_chain() if isinstance(order, AttackOrder)), None)
 
+    def settle_confirmed_losses(self, lost_ids):
+        """End attacks on witnessed casualties without starting the next owner's work."""
+        from unit_orders.combat import AttackOrder
+        attack = self.attack_for_visibility_check()
+        for order in (attack, *tuple(self.orders_queue)):
+            if not isinstance(order, AttackOrder) or order.parameters.get('target_unit_id') not in lost_ids:
+                continue
+            for child in order.sub_orders:
+                child.cancel()
+            order.sub_orders.clear()
+            order.failure_reason = 'target_destroyed'
+            order.status = OrderStatus.COMPLETED
+            if order is self.current_order:
+                self._release_current_order()
+            elif order is attack:
+                self._clear_weapon_target()
+                if order.parent_order:
+                    order.parent_order.sub_orders.remove(order)
+            else:
+                self.orders_queue.remove(order)
+
     def cancel_hidden_attack(self, galaxy_ref, visibility_snapshot=None) -> bool:
         """Cancellation only: never promote queued work or advance a parent mission."""
         attack = self.attack_for_visibility_check()

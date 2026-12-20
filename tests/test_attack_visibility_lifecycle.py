@@ -385,3 +385,24 @@ def test_turn_end_reuses_read_only_owner_snapshot(battle, monkeypatch):
     monkeypatch.setattr(VisibilityService, 'compute', compute)
     TurnProcessor(game)._cancel_hidden_attacks()
     compute.assert_called_once_with(game.galaxy, attacker.owner, record_intel=False)
+
+
+def test_witnessed_kill_settles_other_pursuit_before_next_observation(battle):
+    from turn_briefing import begin_window, finish_window
+    from game_ai.observation import build_observation
+    game, slow, target = battle
+    close = create_combat_ship(game.galaxy, slow.owner, 'Close', (0, 0), pos=(530, 0))
+    pursuit = attack_ship(slow, target, AttackLongRangeOrder)
+    attack_ship(close, target)
+    target.current_hit_points = .01
+    begin_window(game, slow.owner)
+    TurnProcessor(game).process_player_turn(slow.owner)
+    finish_window(game, slow.owner)
+    assert any(e.subject_id == target.id and e.category == 'enemy_losses' for e in slow.owner.briefing.current.entries)
+    assert pursuit.status == OrderStatus.COMPLETED and not pursuit.sub_orders
+    assert slow.engines_component.move_target is None
+    observation = build_observation(game, slow.owner)
+    view = next(u for u in observation['units'] if u['id'] == slow.id)
+    assert view['current_order'] is None
+    events = [e for e in history_view(slow.owner)['events'] if e['order_id'] == pursuit.public_id]
+    assert len(events) == 1 and events[0]['reason'] == 'target_destroyed'
