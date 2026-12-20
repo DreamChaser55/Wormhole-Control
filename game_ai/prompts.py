@@ -30,6 +30,9 @@ send scouts or restore sensors, or cancel the order. Fresh intel can invalidate 
 Stale population and defenses are omitted and invasion success_probability is null. Historical
 load/recruitment limits reflect cargo/credits only; population is rechecked on contact. These
 pending actions can support queued prerequisites but cannot finance immediate replacement work.
+The global colonization_target_ids list covers confirmed vacant sites. Use each ship's
+command_options.colonize.target_ids for reachable sites including unknown ownership.
+Colonist sources distinguish current_population from exportable_population after the reserve.
 Remote colonizable counts describe physical capacity, not available colony targets.
 
 The construction_templates catalog explains roles, equipment, prices and support dependencies.

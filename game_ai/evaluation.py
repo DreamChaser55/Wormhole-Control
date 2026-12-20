@@ -272,7 +272,7 @@ def colony_opening_case() -> EvaluationCase:
         "action_catalogs": {
             "colonization_target_ids": [202],
             "colonist_sources": [
-                {"target_id": 201, "available_population": 50}
+                {"target_id": 201, "current_population": 50, "exportable_population": 30}
             ],
         },
     }
@@ -420,7 +420,7 @@ def colony_load_forecast_case() -> EvaluationCase:
     observation['turn_number'] = 2
     source = observation['systems'][0]['celestial_bodies'][0]
     source.update(name='Planet 2', population=25.25, max_population=60, ownership_observed_turn=2)
-    observation['action_catalogs']['colonist_sources'][0]['available_population'] = source['population']
+    observation['action_catalogs']['colonist_sources'][0].update(current_population=25.25, exportable_population=13.25)
     actor = observation['units'][0]
     actor['capability_details']['colony']['population_cargo'] = 25
     actor['capability_details']['colony'].pop('settlement_blocker', None)

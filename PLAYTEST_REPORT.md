@@ -27,12 +27,6 @@ I launched the visible game with `DEBUG_LOG=true` through `.venv\Scripts\python.
 
 ## Orders, navigation and controller feedback
 
-### Two colony catalogs answer different questions · Medium
-
-At R2, ship 28 already carried 20 colonists and could legally colonize. `action_catalogs.colonization_target_ids` was empty. Its own `command_options.colonize.target_ids` listed 16, 23, 14, 9, 12 and 8. Moon 12 was unknown, the R1 load-and-settle queue worked, and the R29 briefing confirmed the colony. [The global list](game_ai/observation.py#L262) requires current, confirmed vacancy. [The ship list](game_ai/rules.py#L447) allows exploration. On R1 the global source also advertised 50 available population on world 4, while 26 was exportable after the reserve.
-
-Label global entries as confirmed vacant sites and current population. Expose exportable population separately and direct planners to each ship's reachable targets, including unknown sites. Keep unknown ownership private.
-
 ### Recommended load and remainder disagree · Low
 
 At R29 Moon 12 had 20.2 people. Ship 28 received a recommended load of 10 and a recommended remainder of 10.1. Loading exactly 10 left **10.2**, confirmed by the immediate `loading_outcome` (event 8). The reserve check correctly rejected 10.21. Across 201 opening observations, 412 recommendations on 197 openings had a mismatch, including repeated targets. At R51 the same moon had 12.6961, with a recommendation to load 2 and retain 10, which would actually leave 10.6961.

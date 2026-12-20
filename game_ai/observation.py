@@ -32,7 +32,7 @@ from component_visibility import public_components
 from order_history import history_view
 from turn_briefing import summary_view
 
-OBSERVATION_SCHEMA_VERSION = 63
+OBSERVATION_SCHEMA_VERSION = 64
 COMMAND_HELP = {name: spec.description for name, spec in COMMAND_SPECS.items()}
 
 
@@ -140,6 +140,7 @@ def build_observation(game: Any, player: Any) -> dict[str, Any]:
     construction_templates = _construction_catalog(visible_unit_objects, player, resource_budget['available'])
     from .intelligence import intelligence_observation
     from planetary_intel import current_ownership
+    from unit_components.colony import exportable_population
     current_bodies = [body for body in exact_bodies
                       if current_ownership(galaxy, player, body, visibility)]
     intelligence, player_intelligence_options = intelligence_observation(
@@ -259,6 +260,7 @@ def build_observation(game: Any, player: Any) -> dict[str, Any]:
                                      resource_budget['available'], economy),
         "command_legality_note": "Legal means issuable now; future execution can still fail. Hardware support does not imply present legality.",
         "action_catalogs": {
+            "colonization_scope": "Confirmed vacant sites only. Use each ship's command_options.colonize.target_ids for reachable sites, including unknown ownership.",
             "colonization_target_ids": [
                 int(body.id)
                 for body in current_bodies
@@ -267,9 +269,10 @@ def build_observation(game: Any, player: Any) -> dict[str, Any]:
             "colonist_sources": [
                 {
                     "target_id": int(body.id),
-                    "available_population": _rounded(getattr(body, "population", 0)),
+                    "current_population": float(body.population),
+                    "exportable_population": exportable_population(body),
                 }
-                for body in exact_bodies
+                for body in current_bodies
                 if is_colonizable_body(body)
                 and is_self_owned(player, getattr(body, "owner", None))
                 and float(getattr(body, "population", 0)) > 0

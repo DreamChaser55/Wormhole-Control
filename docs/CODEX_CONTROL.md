@@ -5,6 +5,11 @@ Wormhole Control exposes a loopback-only JSON service so Codex can play one visi
 See the [current formats and protocols](DEVELOPMENT.md#current-formats-and-protocols) for the independent
 save, observation, command and transport identifiers.
 
+The global `action_catalogs.colonization_target_ids` lists confirmed vacancies.
+Use each ship's `command_options.colonize.target_ids` for reachable sites including
+unvisited bodies. Source rows separate `current_population` from
+`exportable_population` after the reserve. The ship's maximum also accounts for cargo space.
+
 For colonizable bodies, inspect `ownership_status` before acting. `current`
 authorizes colony actions; `last_known` describes `ownership_observed_turn` and
 requires renewed sensor contact. `unknown` does not mean uninhabited. Remote
@@ -212,7 +217,7 @@ Requires the active player to be controlled by Codex. It returns a new opaque tu
 ```
 
 ```json
-{"data":{"turn_token":"opaque-value","observation":{"schema_version":63}}}
+{"data":{"turn_token":"opaque-value","observation":{"schema_version":64}}}
 ```
 
 Treat the observation as the only permitted source of game facts. Never infer hidden targets from saves, source files, logs, rendered pixels, or previous campaigns. IDs and available options in an old observation may be stale.

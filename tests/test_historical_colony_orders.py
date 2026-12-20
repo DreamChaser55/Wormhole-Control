@@ -469,3 +469,17 @@ def test_unknown_colonization_revalidates_new_contact_at_commit(monkeypatch):
     assert not result.accepted and result.failure_stage == 'commit'
     assert unit.commander_component.current_order is existing
     assert effects(game, body, unit) == before
+
+
+def test_catalog_separates_confirmed_vacancy_and_exportable_population_from_ship_reach():
+    game, body, unit = scenario('colonize', approaching=True, unknown=True)
+    source = Moon((0, 0), 'Sol')
+    source.owner, source.population, source.max_population = unit.owner, 50, 120
+    source.position = Position(-4000, 0)
+    game.galaxy.systems['Sol'].add_celestial_body(source)
+    observation = build_observation(game, unit.owner)
+    catalog = observation['action_catalogs']
+    assert catalog['colonist_sources'] == [dict(target_id=source.id, current_population=50, exportable_population=26)]
+    assert body.id not in catalog['colonization_target_ids']
+    actor = next(actor for actor in observation['units'] if actor['id'] == unit.id)
+    assert body.id in actor['command_options']['colonize']['target_ids']
