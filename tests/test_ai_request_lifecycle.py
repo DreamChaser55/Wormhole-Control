@@ -356,7 +356,7 @@ def test_owned_sdk_client_configuration_and_idempotent_close(monkeypatch):
     for name in ("SSLKEYLOGFILE", "SSL_CERT_FILE", "SSL_CERT_DIR"):
         monkeypatch.delenv(name, raising=False)
     response = SimpleNamespace(id="offline", usage=None, output_text='{"plan":[],"commands":[],"memory_patch":'
-        '{"strategy":null,"objectives":null,"commitments":null,"beliefs":null,"important_events":null,"lessons":null,"misc":null},"end_turn":true}')
+        '{"agreement_changes":null,"strategy":null,"objectives":null,"commitments":null,"beliefs":null,"important_events":null,"lessons":null,"misc":null},"end_turn":true}')
     client = SimpleNamespace(responses=SimpleNamespace(create=AsyncMock(return_value=response)), close=AsyncMock())
     factory = Mock(return_value=client)
     monkeypatch.setattr("openai.AsyncOpenAI", factory)

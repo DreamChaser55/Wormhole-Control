@@ -261,6 +261,7 @@ def test_luna_coordinator_and_codex_control_use_identical_gateway_effects():
             "plan": ["Disrupt the hostile ship."],
             "commands": [strict_command],
             "memory_patch": {
+                "agreement_changes": None,
                 "strategy": None,
                 "objectives": None,
                 "commitments": None,

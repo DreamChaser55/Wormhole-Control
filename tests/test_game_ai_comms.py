@@ -92,6 +92,30 @@ class TestGameAIComms(unittest.TestCase):
         self.assertEqual(msg.recipient_id, self.player0.id)
         self.assertEqual(msg.text, "We propose open borders and trade.")
 
+    def test_builtin_pending_question_filter_keeps_warnings_and_material_updates(self):
+        from game_ai.diplomacy import DialogueReview
+        from game_ai.memory import AgentMemory
+
+        partner = self.player0.id
+        self.game.send_message(self.player1, partner, "Can you confirm your intentions?")
+        memory = AgentMemory()
+        obs = build_observation(self.game, self.player1)
+        review = DialogueReview(obs, memory)
+        cmd = Command(type="send_message", target_id=partner, message="Please clarify your plans.")
+        gateway = CommandGateway(self.game, review.review)
+        result = gateway.apply_batch(self.player1, CommandBatch(commands=(cmd,)))
+        assert result.accepted and result.applied_count == 0
+        assert review.receipts and len(self.game.get_conversation(partner, self.player1.id).messages) == 1
+        assert review.review(partner, "Please withdraw. Let us know your intentions.") == "Please withdraw."
+        assert review.review(self.player2.id, cmd.message) == cmd.message
+        obs["units"].append({"id": 38, "relation": "enemy", "owner_id": partner, "components": ["Weapons"]})
+        changed = DialogueReview(obs, AgentMemory.from_dict(memory.to_dict()))
+        assert changed.review(partner, cmd.message) == cmd.message
+        self.game.send_message(self.player0, self.player1.id, "We're withdrawing.")
+        replied = DialogueReview(build_observation(self.game, self.player1), memory)
+        assert not memory.pending_questions
+        assert replied.review(partner, cmd.message) == cmd.message
+
     def test_command_gateway_send_message_validation(self):
         gateway = CommandGateway(self.game)
 
@@ -165,3 +189,37 @@ class TestCommsContracts(unittest.TestCase):
         plan = TurnPlan.from_dict(raw_plan)
         self.assertEqual(len(plan.batch.commands), 1)
         self.assertEqual(plan.batch.commands[0].message, "Alliance proposal.")
+
+
+def test_agreement_fields_survive_rewrites_and_expire_after_inclusive_turn():
+    from game_ai.diplomacy import DialogueReview
+    from game_ai.memory import AgentMemory
+    from game_ai.contracts import ContractError
+    from tests.support.ai import EMPTY_PATCH
+
+    terms = dict(partner_id=0, subject="truce", action="agree", through_turn=35,
+                 scope="No armed patrols in each other's systems", exclusions="Unarmed scouts")
+    plan = TurnPlan((), CommandBatch(), dict(EMPTY_PATCH, agreement_changes=[terms]))
+    assert TurnPlan.from_dict(plan.to_dict(), strict=True) == plan
+    for bad in [dict(terms, through_turn=True), dict(terms, action="proposal"), dict(terms, exclusions=1)]:
+        with pytest.raises(ContractError):
+            TurnPlan.from_dict(dict(plan.to_dict(), memory_patch={"agreement_changes": [bad]}))
+
+    obs = dict(active_player={"id": 1}, turn_number=2, conversations=[
+        dict(partner_id=0, messages=[dict(sender_id=0, turn_sent=2, text="Truce through R35?")])])
+    memory = AgentMemory()
+    review = DialogueReview(obs, memory)
+    review.commit(memory, [terms])
+    assert not memory.agreements
+    review.review(0, "Agreed.")
+    review.commit(memory, [terms])
+    assert memory.agreements[0]["participants"] == [1, 0]
+    memory = AgentMemory.from_dict(memory.to_dict())
+    memory.apply_patch({"important_events": ["Truce"], "commitments": []}, turn=30)
+    review = DialogueReview(dict(obs, turn_number=30), memory)
+    review.review(0, "Still observing truce.")
+    review.commit(memory, [dict(terms, scope="All ships", exclusions="")])
+    DialogueReview(dict(obs, turn_number=35), memory)
+    assert memory.agreements[0]["exclusions"] == "Unarmed scouts"
+    DialogueReview(dict(obs, turn_number=36), memory)
+    assert not memory.agreements

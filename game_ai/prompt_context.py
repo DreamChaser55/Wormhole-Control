@@ -12,7 +12,7 @@ CONTEXT_INSTRUCTIONS = (
     "still restrict each constructor's hardware and construct.template_names lists issuable builds. "
     "Preserve useful current/queued orders; compare replacement commands with those roots and "
     "update objectives/commitments to match the orders you actually issue. Lessons are merged "
-    "into durable memory; other memory sections replace their prior values."
+    "into durable memory. Agreement changes update individual terms. Other editable sections replace prior values."
     " Each JSON message may contain shared_values. An object with only $shared names an "
     "exact JSON value in that same message's shared_values; follow references "
     "recursively. These references deduplicate data, including command options and rules; "

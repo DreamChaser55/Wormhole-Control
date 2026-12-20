@@ -122,11 +122,16 @@ class TurnPlan:
             raise ContractError("plan exceeds its limits.")
         if not isinstance(patch, dict):
             raise ContractError("memory_patch must be an object.")
-        limits = {"strategy": 3000, "objectives": 12, "commitments": 12, "beliefs": 16, "important_events": 16, "lessons": 16, "misc": 16}
+        limits = {"agreement_changes": 12, "strategy": 3000, "objectives": 12, "commitments": 12, "beliefs": 16, "important_events": 16, "lessons": 16, "misc": 16}
         if set(patch) - limits.keys():
             raise ContractError("Unknown memory field.")
         for key, value in patch.items():
             if value is None:
+                continue
+            if key == "agreement_changes":
+                from .diplomacy import valid_change
+                if not isinstance(value, list) or len(value) > limits[key] or not all(map(valid_change, value)):
+                    raise ContractError("Invalid agreement change.")
                 continue
             valid = isinstance(value, str) and len(value) <= 3000 if key == "strategy" else isinstance(value, list) and len(value) <= limits[key] and all(isinstance(v, str) and len(v) <= 500 for v in value)
             if not valid:

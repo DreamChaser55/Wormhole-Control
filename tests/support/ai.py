@@ -1,6 +1,7 @@
 from types import SimpleNamespace
 
 EMPTY_PATCH = {
+    "agreement_changes": None,
     "strategy": None,
     "objectives": None,
     "commitments": None,

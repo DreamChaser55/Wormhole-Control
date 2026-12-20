@@ -1,9 +1,10 @@
 """Strict JSON Schema for an agent's complete turn response."""
 
 from .command_spec import COMMAND_PROPERTIES
+from .diplomacy import TERM_FIELDS
 
 
-TURN_PLAN_SCHEMA_NAME = "wormhole_control_turn_v20"
+TURN_PLAN_SCHEMA_NAME = "wormhole_control_turn_v21"
 
 TURN_PLAN_SCHEMA = {
     "type": "object",
@@ -28,6 +29,11 @@ TURN_PLAN_SCHEMA = {
             "type": "object",
             "additionalProperties": False,
             "properties": {
+                "agreement_changes": {
+                    "type": ["array", "null"], "maxItems": 12,
+                    "items": {"type": "object", "properties": TERM_FIELDS, "required": list(TERM_FIELDS),
+                              "additionalProperties": False},
+                },
                 "strategy": {"type": ["string", "null"], "maxLength": 3000},
                 "objectives": {
                     "type": ["array", "null"],
@@ -61,6 +67,7 @@ TURN_PLAN_SCHEMA = {
                 },
             },
             "required": [
+                "agreement_changes",
                 "strategy",
                 "objectives",
                 "commitments",

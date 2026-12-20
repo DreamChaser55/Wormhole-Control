@@ -11,6 +11,7 @@ from typing import Any, Iterable, Mapping
 from persistence_paths import validate_identity, sidecar_paths
 
 
+from .diplomacy import active_terms, pending_questions
 from .combat_memory import CombatFact, briefing_facts, confirmed_facts, mark_commitments
 
 
@@ -31,6 +32,8 @@ class AgentMemory:
     misc: list[str] = field(default_factory=list)
     receipts: list[str] = field(default_factory=list)
     updated_turn: int = 0
+    agreements: list[dict] = field(default_factory=list)
+    pending_questions: list[dict] = field(default_factory=list)
     combat_events: list[CombatFact] = field(default_factory=list)
 
     @classmethod
@@ -46,6 +49,8 @@ class AgentMemory:
             lessons=_merge_lessons(_text_list(raw.get("lessons"), 16)),
             misc=_text_list(raw.get("misc"), 16),
             receipts=_bound_receipts(raw.get("receipts")),
+            agreements=active_terms(raw.get("agreements"), _int(raw.get("updated_turn"), 0)),
+            pending_questions=pending_questions(raw.get("pending_questions")),
             combat_events=confirmed_facts(raw.get("combat_events")),
             updated_turn=_int(raw.get("updated_turn"), 0),
         )
@@ -107,6 +112,8 @@ class AgentMemory:
     def to_dict(self) -> dict[str, Any]:
         return {
             "version": MEMORY_VERSION,
+            "agreements": list(self.agreements),
+            "pending_questions": list(self.pending_questions),
             "combat_events": [asdict(fact) for fact in self.combat_events],
             "strategy": self.strategy,
             "objectives": list(self.objectives),
@@ -137,6 +144,10 @@ class AgentMemory:
         for title, items in (
             ("Objectives", self.objectives),
             ("Commitments", self.commitments),
+            ("Agreements", [f"{t['participants']} {t['subject']} through {t['through_turn'] or 'open end'} — "
+                            f"{t['scope']} (excluded {t['exclusions']})" for t in self.agreements]),
+            ("Awaiting replies", [f"Player {q['partner_id']} since turn {q['turn']} — {q['topic']}"
+                                 for q in self.pending_questions]),
             ("Beliefs", self.beliefs),
             ("Important events in previous turns", self.important_events),
             ("Lessons", self.lessons),

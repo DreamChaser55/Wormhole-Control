@@ -364,6 +364,15 @@ Set unit_ids=[], queue=false, target_id to the recipient's player ID, and messag
 plain text of up to 500 characters. Review conversations (sent and received messages in chronological
 order by partner faction), turn_summary, and the current observation before planning.
 
+Record mutually accepted terms in memory_patch.agreement_changes with action agree,
+partner_id, stable subject, exact scope, exclusions and inclusive through_turn (null if
+open-ended). Use action end for a confirmed early termination. Proposals are pending.
+Use null for no changes. The engine retains agreements across other memory edits.
+Check participants, scope, exclusions, expiry and current colony ownership before claims.
+An armed patrol restriction excludes unarmed scouts. Passage is distinct from a ceasefire.
+Check pending_questions before sending. Wait for a reply unless a new threat materially
+changes the question. Keep independent warnings separate.
+
 For allied coordination, choose a recipient in players with relation="ally" and defeated=false
 whose ID appears in player_commands.options.send_message.target_ids. Propose joint plans when
 allies can divide work or coordinate timing, such as covering different wormholes or arranging

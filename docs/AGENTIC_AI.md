@@ -300,7 +300,12 @@ field, carrier and blocker constraints take retention priority. Public semantic
 repair errors produce lessons keyed by command/error/actor (and ability where
 applicable), including the carrier's disclosed slot indices. They persist only
 after a repaired plan commits successfully; rejected model memory patches never
-apply. An empty lesson list does not erase learned constraints. Other patched
+apply. An empty lesson list does not erase learned constraints. Agreement changes
+merge by partner and subject after an exchange. The engine retains participants,
+scope, exclusions and inclusive expiry until the terms end. Only a new reply can
+revise an existing agreement. The built-in planner tracks outstanding questions
+by partner and topic. Repeated intentions queries wait for a reply or newly seen
+armed contacts. Human and controller transmissions bypass this filter. Other patched
 sections replace their previous contents. Strategy describes the multi-turn approach.
 Objectives state measurable outcomes. Commitments track accepted work. Beliefs capture
 estimates with evidence and uncertainty, including suspected enemy staging areas and
@@ -315,6 +320,9 @@ sensor coverage, and fleet patrols.
 Each active combat commitment includes one actor and an explicit `[target:ID]` marker.
 Confirmed enemy losses in the owner briefing close matching commitments and enter
 important events before planning and when accepted memory is saved.
+The engine stores confirmed loss and attack subjects, original rounds and locations
+from disclosed briefings separately from editable prose. A destruction occupies one
+event slot. Rewording cannot redate it. Each combat history retains up to 16 facts.
 Planning instructions require objectives and commitments to match accepted orders, compare mission value with remaining
 travel before replacement, and consult terminal history before repeating failures.
 Zero-command plans are valid when useful work should continue.

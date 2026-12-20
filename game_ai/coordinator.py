@@ -18,6 +18,7 @@ from .adapters.base import (
     RepairIssue,
 )
 from .adapters.openai_responses import OpenAIResponsesProvider
+from .diplomacy import DialogueReview
 from .commands import CommandGateway, CommandResult
 from .contracts import TurnPlan, ContractError
 from .memory import AgentMemory, write_memory_sidecar, rejection_lessons
@@ -156,6 +157,7 @@ class AgentTurnCoordinator:
         try:
             observation = build_observation(self.game, player)
             memory = AgentMemory.from_dict(getattr(player, "ai_memory", None))
+            DialogueReview(observation, memory)
             memory.reconcile_combat_losses(observation.get('turn_summary', {}),
                                            systems=observation.get('systems', ()), units=observation.get('units', ()))
         except Exception as exc:
@@ -298,7 +300,9 @@ class AgentTurnCoordinator:
                 response_id=result.response_id, usage=result.usage,
                 latency_seconds=result.latency_seconds, prompt_metrics=result.prompt_metrics))
             return
-        command_result = CommandGateway(self.game).apply_batch(
+        memory = AgentMemory.from_dict(getattr(player, "ai_memory", None))
+        dialogue = DialogueReview(self._base_request.observation if self._base_request else {}, memory)
+        command_result = CommandGateway(self.game, dialogue.review).apply_batch(
             player, result.plan.batch,
             review_replacements=self._repair_attempts_used == 0 and self._base_request is not None,
         )
@@ -345,7 +349,7 @@ class AgentTurnCoordinator:
             self._fail(f"AI command failure ({command_result.failure_stage}): {messages}", category=command_result.failure_stage or "preflight")
             return
 
-        memory = AgentMemory.from_dict(getattr(player, "ai_memory", None))
+        dialogue.commit(memory, result.plan.memory_patch.get("agreement_changes"))
         memory.apply_patch(
             result.plan.memory_patch,
             turn=int(getattr(self.game, "turn_number", 1)),
@@ -355,13 +359,14 @@ class AgentTurnCoordinator:
             observation = self._base_request.observation
             memory.reconcile_combat_losses(observation.get('turn_summary', {}), systems=observation.get('systems', ()),
                                            units=observation.get('units', ()), commands=result.plan.batch.commands)
-        memory.add_receipts(command_result.receipts or ("No commands issued.",),
+        receipts = (*command_result.receipts, *dialogue.receipts)
+        memory.add_receipts(receipts or ("No commands issued.",),
                             turn=int(getattr(self.game, "turn_number", 1)))
         player.ai_memory = memory.to_dict()
         player.last_ai_report = {
             "plan": list(result.plan.plan),
             "operation_results": list(command_result.operation_results),
-            "receipts": list(command_result.receipts),
+            "receipts": list(receipts),
             "model": result.model,
             "reasoning_effort": result.reasoning_effort,
             "usage": result.usage,

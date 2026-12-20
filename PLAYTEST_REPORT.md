@@ -4,7 +4,7 @@
 
 Vega Watch captured Planet 14 and held **five of seven colonies** when I stopped at the start of R201. Both teams were still active. The controller completed 200 End Turns and Redshift delivered 200 accepted plans. Three plans needed an automatic repair. No skips, manual recoveries, partial commits or crashes occurred.
 
-The report covers [AI decisions and memory](#opponent-decisions-and-memory), [live request usage](#live-ai-performance-and-cost-drivers), [successful tests](#what-worked-and-how-it-was-checked) and [coverage limits](#coverage-and-limits).
+The report covers [live request usage](#live-ai-performance-and-cost-drivers), [successful tests](#what-worked-and-how-it-was-checked) and [coverage limits](#coverage-and-limits).
 
 | At the R201 opening | Vega Watch · Codex | Redshift · OpenAI |
 | --- | ---: | ---: |
@@ -24,14 +24,6 @@ I launched the visible game with `DEBUG_LOG=true` through `.venv\Scripts\python.
 - **R** means the numbered round. Actions resolve during that round and usually appear in the next opening briefing. **AM** means antimatter. Unit and body numbers are campaign IDs. Opponent balances and exact fuel figures in this report come from save inspection.
 - Local evidence includes `game.log`, `saves/control_stderr.log`, `saves/ai_telemetry.jsonl` filtered to this campaign and snapshots of `saves/agent_memory/90fc7012/4f306ed0/memory.md`. The current memory file is a rolling export. The ignored local folder `.cache/wc2012/` holds opening observations (`tNNN.gz`), opponent memory snapshots (`mNNN.gz`), autosave snapshots from R20 (`sNNN.gz`) and a request journal.
 - Manual checkpoints in `saves/` use `playtest_90fc7012_rNNN.json`. Use **033** for queued orders and the bay, **077** for mining, **149** before the invasion, **159** for pursuit, **194** for low-fuel mines and **201** to resume. These are local saves. End Turn after loading can trigger another paid request.
-
-## Opponent decisions and memory
-
-### Diplomatic terms drift and repeated questions · Low
-
-The R2 truce excluded armed patrols through R35. Redshift's R30 message invoked it against an unarmed scout. Redshift sought clarification of our intentions on R54, R56 and R59 while contact changed, then asked about the carrier again on R61 after the R60 reply. Preserve participants, exclusions and expiry as explicit fields. Suppress equivalent questions while a reply is pending unless the new contact materially changes the request.
-
-There was useful follow-through. Redshift redirected its escort after my objection on R60, distinguished reciprocal scout passage through R100 from a military ceasefire on R73, and on R170 paired its acceptance of a combat pause with full Stop on 48, 56, 58, 62, 64 and 67. R175 asked about our forces near “our colony” in the context of [3, -1], despite the recorded loss of Planet 14. It acknowledged the correction on R176. No combat appeared during R170–185. With my weapons still silent, Redshift ordered five ships to attack 50 on R186. Its timing was exact.
 
 ## Live AI performance and cost drivers
 

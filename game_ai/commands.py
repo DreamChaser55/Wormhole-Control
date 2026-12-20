@@ -954,8 +954,9 @@ def construction_budget(game, player, units, *, queue):
 class CommandGateway:
     """Preflight a complete batch, then commit it on the game thread."""
 
-    def __init__(self, game: Any):
+    def __init__(self, game: Any, message_review=None):
         self.game = game
+        self.message_review = message_review
 
     def apply_batch(self, player: Any, batch: CommandBatch, *, review_replacements=False) -> CommandResult:
         """Preflight atomically; commit can partially apply and requires observation on failure.
@@ -1892,6 +1893,10 @@ class CommandGateway:
             raise _Rejected("empty_message", "send_message requires non-empty message text.")
 
         clean_text = str(message_text).strip()[:500]
+        if self.message_review:
+            clean_text = self.message_review(target_id, clean_text)
+            if not clean_text:
+                return []
 
         def apply(sender=player, recipient_id=target_id, text=clean_text):
             self.game.send_message(sender, recipient_id, text)
