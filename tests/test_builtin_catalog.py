@@ -31,7 +31,7 @@ def create(game, key, owner=0):
 def test_catalog_coverage_and_canonical_values():
     from scripts.generate_reference import component_rows
     from unit_components.enums import AbilityType
-    assert len(BUILTINS) == 90
+    assert len(BUILTINS) == 91
     assert validate_builtin_catalog(BUILTINS) == {}
     assert {a.value for a in AbilityType} == {a for t in BUILTINS.values() for a in t['abilities']}
     assert all(any(t[row['key']] for t in BUILTINS.values()) for row in component_rows())
@@ -300,7 +300,29 @@ def test_production_gateway_rejections_are_atomic():
     assert not issue(game, carrier.owner, valid).accepted
 
 
-def test_normal_start_builds_economy_escort_and_bomber_carrier():
+def test_mobile_carrier_progression():
+    escort, large, fleet = (
+        describe_template(key, UNIT_TEMPLATES[key])
+        for key in ('ESCORT_CARRIER', 'LARGE_STRIKECRAFT_CARRIER', 'FLEET_CARRIER')
+    )
+    assert (large['category'], large['kind'], large['hull_size']) == ('Carriers', 'ship', 'LARGE')
+    assert [entry['support']['strikecraft_bay']['strikecraft_bay_slots']
+            for entry in (escort, large, fleet)] == [2, 4, 8]
+    assert large['movement'] == escort['movement'] == fleet['movement']
+    assert large['abilities'] == ['attack_run']
+    assert [weapon['variant'] for weapon in large['weapons']] == ['ANTI_STRIKECRAFT']
+    for field in ('hit_points', 'fuel_capacity', 'turns', 'upkeep'):
+        assert escort[field] < large[field] < fleet[field]
+    for group in ('resource_cost', 'defenses'):
+        for field, value in large[group].items():
+            assert escort[group][field] < value < fleet[group][field]
+
+
+@pytest.mark.parametrize('carrier_key,slots,can_recover', [
+    ('LARGE_STRIKECRAFT_CARRIER', 4, False),
+    ('FLEET_CARRIER', 8, True),
+])
+def test_normal_start_builds_economy_escort_and_bomber_carrier(carrier_key, slots, can_recover):
     from campaign_graph import iter_units
     from game_setup import prepare_new_campaign
     from campaign_persistence import commit_campaign
@@ -315,7 +337,7 @@ def test_normal_start_builds_economy_escort_and_bomber_carrier():
     assert harvester.hyperdrive_component.drive_type.name == 'ADVANCED'
     constructed = {}
     for key in ('CIVILIAN_HABITAT', 'MINING_SHIP_SMALL', 'METAL_REFINERY_STATION',
-                'CRYSTAL_REFINERY_STATION', 'KINETIC_FRIGATE', 'FLEET_CARRIER'):
+                'CRYSTAL_REFINERY_STATION', 'KINETIC_FRIGATE', carrier_key):
         before = {u.id for u, _ in iter_units(game.galaxy)}
         position = (builder.position.x + 100, builder.position.y)
         credits = player.credits
@@ -327,16 +349,19 @@ def test_normal_start_builds_economy_escort_and_bomber_carrier():
             builder.constructor_component.update(game.galaxy)
         constructed[key] = next(u for u, _ in iter_units(game.galaxy) if u.id not in before)
         builder.commander_component.update()
-    carrier = constructed['FLEET_CARRIER']
+    carrier = constructed[carrier_key]
     bay = carrier.strikecraft_bay_component
-    assert bay.slots[0]['production_template_name'] is None
+    assert len(bay.slots) == bay.max_slots == slots
+    assert all(slot['production_template_name'] is None for slot in bay.slots)
     credits = player.credits
     bay.update(game.galaxy)
     assert not bay.constructing and player.credits == credits
-    assert issue(game, player, Command('set_wing_production', (carrier.id,), slot_index=0, template_name='BOMBER_WING')).accepted
+    produce = Command('set_wing_production', (carrier.id,), slot_index=slots - 1, template_name='BOMBER_WING')
+    assert issue(game, player, produce).accepted
     for _ in range(1 + BUILTINS['BOMBER_WING']['build_time']):
         bay.update(game.galaxy)
     bomber = bay.docked_units[0]
+    assert bay.slot_for_wing(bomber) == slots - 1
     assert issue(game, player, Command('deploy_all_wings', (carrier.id,))).accepted
     assert bomber in bay.launched_units
     enemy = instantiate_unit_from_template('PATROL_CUTTER', game.players[1], carrier.in_system, carrier.in_hex,
@@ -350,7 +375,8 @@ def test_normal_start_builds_economy_escort_and_bomber_carrier():
     start_owner_turn(game.galaxy, player, game.turn_number)
     bomber.weapons_component.update(game.galaxy)
     assert enemy.current_hit_points < health
-    assert issue(game, player, Command('use_ability', (carrier.id,), ability='emergency_recovery', target_id=bomber.id)).accepted
+    recover = Command('use_ability', (carrier.id,), ability='emergency_recovery', target_id=bomber.id)
+    assert issue(game, player, recover).accepted is can_recover
 
 
 def test_general_intelligence_performs_both_roles():
@@ -460,6 +486,7 @@ def test_catalogue_updates_are_visible_and_buildable_for_automated_players(contr
         'ARTILLERY_CRUISER': 'Ranged Missile Cruiser',
         'BATTLESHIP': 'Kinetic Battleship',
         'COMBINED_BATTLESHIP': 'Combined Battleship',
+        'LARGE_STRIKECRAFT_CARRIER': 'Large Strikecraft Carrier',
         'ARTILLERY_FRIGATE': 'Artillery Frigate',
         'ARTILLERY_BATTERY': 'Artillery Battery',
         'RANGED_MISSILE_FRIGATE': 'Ranged Missile Frigate',

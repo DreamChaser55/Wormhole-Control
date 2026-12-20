@@ -615,6 +615,10 @@ credit, metal and crystal price. The window title shows the construction site.
 The details panel shows any Build or Queue restrictions with the price, accounting
 for existing reservations and refunds from work replaced by Build.
 
+The Escort Carrier has two wing slots. The Large Strikecraft Carrier has four
+and can coordinate bomber strikes with **Attack Run**. The Fleet Carrier has
+eight and adds **Evasive Formation** and **Emergency Recovery**.
+
 Wings are produced in Strikecraft Bays aboard mobile carriers and strikecraft
 stations and are not listed in the Constructor catalogue. Each bay slot has its
 own future wing design and optional
@@ -706,6 +710,7 @@ report mandatory returns and endurance losses.
 | Medium Strikecraft Station | Carriers | MEDIUM station | 47.70/50 | 1931 | 73 | 24 | 20 | 0.48 | A fixed strikecraft base for maintaining a local patrol screen or bomber group. Its bays build and replenish wings on site. |
 | Escort Carrier | Carriers | MEDIUM ship | 49.30/50 | 1979 | 75 | 25 | 20 | 0.49 | A compact mobile base that produces and replenishes wings for a patrol or escort group. Its own gun helps screen it against hostile strikecraft. |
 | Large Strikecraft Station | Carriers | LARGE station | 87.20/100 | 3616 | 138 | 44 | 28 | 0.87 | A large fixed base for sustaining multiple strikecraft groups over an important sector. Its bays can support a mix of bomber and fighter production. |
+| Large Strikecraft Carrier | Carriers | LARGE ship | 95.80/100 | 3874 | 146 | 48 | 29 | 0.96 | Builds and replenishes wings in four slots. Use Attack Run to coordinate bomber strikes and the mass driver to fend off enemy strikecraft. |
 | Fleet Carrier | Carriers | HUGE ship | 166.60/200 | 6998 | 267 | 84 | 37 | 1.67 | A fleet command carrier that produces and replenishes wings. It coordinates bomber runs, helps individual wings evade fire and recalls them at speed. |
 | Patrol Cutter | Combat | TINY ship | 9.88/10 | 396 | 15 | 5 | 6 | 0.10 | A Tiny gunboat for local patrols and convoy work. A Hangar transport can carry it to another sector. |
 | Missile Platform | Combat | SMALL station | 12.40/25 | 622 | 25 | 7 | 9 | 0.12 | A compact fixed battery that covers local approaches with guided missiles. Its fire is best aimed at ships and stations. |
