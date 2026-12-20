@@ -46,6 +46,8 @@ class Player:
         self.ai_repair_retries: int = normalize_repair_retries(
             ai_repair_retries
         )
+        # Experimental planning policy is opt-in for this session only.
+        self.ai_quiet_mode = "off"
         self.ai_memory: Dict[str, Any] = dict(ai_memory or {})
         self.homeworld_id: Optional[int] = homeworld_id
         self.defeated: bool = False

@@ -2,6 +2,7 @@
 import logging
 import typing
 
+from game_ai.quiet_turns import MODES
 from game_ai.runtime import normalize_repair_retries
 from player_controller import PlayerController
 
@@ -69,6 +70,11 @@ def handle_update_ai_repair_retries(game, action: dict) -> None:
         agent_id = str(getattr(player, "agent_id", ""))
         if agent_id in values:
             player.ai_repair_retries = normalize_repair_retries(values[agent_id])
+        modes = action.get("quiet_modes")
+        mode = modes.get(agent_id) if isinstance(modes, dict) else None
+        if mode in MODES and mode != player.ai_quiet_mode:
+            game.ai_coordinator.interrupt_continuation(agent_id)
+            player.ai_quiet_mode = mode
 
 
 def handle_toggle_unit_editor(game, action: dict) -> None:

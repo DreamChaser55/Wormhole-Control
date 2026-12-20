@@ -4,6 +4,7 @@ import typing
 import pygame
 import pygame_gui
 
+from game_ai.quiet_turns import MODES
 from game_ai.runtime import (
     MAX_REPAIR_RETRIES,
     MIN_REPAIR_RETRIES,
@@ -23,7 +24,7 @@ _INGAME_MENU_BUTTONS = [
 
 
 class AISettingsDialog:
-    """Modal editor for per-AI semantic-repair retry limits."""
+    """Modal editor for per-AI retry limits and session planning policy."""
 
     def __init__(self, gui) -> None:
         self.gui = gui
@@ -38,13 +39,15 @@ class AISettingsDialog:
             )
             for player in self.ai_players
         }
+        self.quiet_modes = {str(p.agent_id): getattr(p, "ai_quiet_mode", "off") for p in self.ai_players}
+        self.quiet_buttons: typing.List[pygame_gui.elements.UIButton] = []
         self.minus_buttons: typing.List[pygame_gui.elements.UIButton] = []
         self.plus_buttons: typing.List[pygame_gui.elements.UIButton] = []
         self.value_labels: typing.List[pygame_gui.elements.UILabel] = []
 
-        window_width = int(520 * gui.scale_x)
+        window_width = int(660 * gui.scale_x)
         row_height = int(42 * gui.scale_y)
-        window_height = int((170 + 42 * len(self.ai_players)) * gui.scale_y)
+        window_height = int((228 + 42 * len(self.ai_players)) * gui.scale_y)
         window_rect = pygame.Rect(
             (gui.screen_res.x - window_width) // 2,
             (gui.screen_res.y - window_height) // 2,
@@ -62,11 +65,13 @@ class AISettingsDialog:
         content_width = window_width - int(48 * gui.scale_x)
         pygame_gui.elements.UITextBox(
             html_text=(
-                "Repair retries are additional requests made after invalid AI "
-                "output. Changes take effect on each AI player's next turn."
+                "− / + adjusts retries after invalid plans. Quiet turns (this session only)<br>"
+                "Continue keeps existing orders for up to two quiet rounds until contact, "
+                "damage, low fuel, order changes, messages or treaty expiry. Off cancels it. "
+                "Audit requests plans as usual and logs what skipping would miss."
             ),
             relative_rect=pygame.Rect(
-                pad_x, int(8 * gui.scale_y), content_width, int(52 * gui.scale_y)
+                pad_x, int(8 * gui.scale_y), content_width, int(108 * gui.scale_y)
             ),
             manager=gui.manager,
             container=self.window,
@@ -75,7 +80,7 @@ class AISettingsDialog:
 
         name_width = int(290 * gui.scale_x)
         control_width = int(38 * gui.scale_x)
-        y = int(66 * gui.scale_y)
+        y = int(122 * gui.scale_y)
         for index, player in enumerate(self.ai_players):
             pygame_gui.elements.UILabel(
                 relative_rect=pygame.Rect(pad_x, y, name_width, row_height),
@@ -112,6 +117,11 @@ class AISettingsDialog:
                 container=self.window,
                 object_id=f"#ai_repair_retries_plus_{index}",
             )
+            self.quiet_buttons.append(pygame_gui.elements.UIButton(
+                relative_rect=pygame.Rect(controls_x + control_width * 3 + int(14 * gui.scale_x), y,
+                                          int(170 * gui.scale_x), row_height),
+                text="", manager=gui.manager, container=self.window, object_id=f"#ai_quiet_{index}",
+            ))
             self.minus_buttons.append(minus)
             self.value_labels.append(value)
             self.plus_buttons.append(plus)
@@ -159,6 +169,7 @@ class AISettingsDialog:
         for index, player in enumerate(self.ai_players):
             current = self.values[str(player.agent_id)]
             self.value_labels[index].set_text(str(current))
+            self.quiet_buttons[index].set_text("Quiet turns · " + self.quiet_modes[str(player.agent_id)].title())
             if current <= MIN_REPAIR_RETRIES:
                 self.minus_buttons[index].disable()
             else:
@@ -172,6 +183,12 @@ class AISettingsDialog:
         if event.type != pygame_gui.UI_BUTTON_PRESSED:
             return None
         element = event.ui_element
+        for index, button in enumerate(self.quiet_buttons):
+            if element is button:
+                agent_id = str(self.ai_players[index].agent_id)
+                self.quiet_modes[agent_id] = MODES[(MODES.index(self.quiet_modes[agent_id]) + 1) % len(MODES)]
+                self._refresh_bounds()
+                return {"action": "ui_handled"}
         for index, button in enumerate(self.minus_buttons):
             if element is button:
                 agent_id = str(self.ai_players[index].agent_id)
@@ -194,6 +211,7 @@ class AISettingsDialog:
             return {
                 "action": "update_ai_repair_retries",
                 "values": values,
+                "quiet_modes": dict(self.quiet_modes),
             }
         if element is self.cancel_button:
             self.gui.close_ai_settings_dialog()

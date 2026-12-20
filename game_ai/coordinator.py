@@ -31,6 +31,7 @@ from .runtime import (
     normalize_repair_retries,
 )
 from player_controller import PlayerController
+from .quiet_turns import QuietWindow
 from .provider_errors import classify_provider_error, MESSAGES
 from .progress import AIAttemptStatistics, AITurnProgress
 
@@ -55,6 +56,8 @@ class AgentTurnCoordinator:
         self.provider = provider if provider is not None else OpenAIResponsesProvider()
         self._runtime = AsyncPlanningRuntime(self.provider)
         self._closed = False
+        self._quiet_windows: dict[tuple[str, str], QuietWindow] = {}
+        self._auditing = False
         self._generation = 0
         self._request_generation = 0
         self._handle: PlanningHandle | None = None
@@ -172,10 +175,35 @@ class AgentTurnCoordinator:
             observation=observation,
             memory=memory.to_dict(),
         )
+        key = request.campaign_id, request.agent_id
+        window = self._quiet_windows.pop(key, None)
+        mode = getattr(player, "ai_quiet_mode", "off")
+        self._auditing = False
+        if window and window.covers(QuietWindow.capture(observation, memory, mode)):
+            self._quiet_windows[key] = window
+            if mode == "continue":
+                self._continue_orders(player, request, memory)
+                return True
+            self._auditing = True
         self._base_request = request
         self._rejection_lessons = []
         self._submit(request, repairing=False)
         return True
+
+    def _continue_orders(self, player, request, memory) -> None:
+        receipt = "Continuing current orders until contact, a change in status or the next review."
+        memory.add_receipt(receipt, turn=request.turn_number)
+        player.ai_memory = memory.to_dict()
+        player.last_ai_report = {"plan": [receipt], "receipts": [receipt], "operation_results": [],
+                                 "continued": True, "avoided_requests": 1}
+        self._write_memory(player, memory)
+        self._append_telemetry({"campaign_id": request.campaign_id, "agent_id": request.agent_id,
+                                "turn": request.turn_number, "status": "continued", "avoided_requests": 1,
+                                "commands": 0, "applied_operations": 0, "would_miss_response": None})
+        self._resolve_turn(True)
+
+    def interrupt_continuation(self, agent_id):
+        self._quiet_windows.pop((str(self.game.campaign_id), str(agent_id)), None)
 
     def update(self) -> None:
         future = self._future
@@ -230,6 +258,8 @@ class AgentTurnCoordinator:
     def reset(self) -> None:
         """Invalidate this generation and cancel I/O without waiting on cleanup."""
         self._generation += 1
+        self._quiet_windows.clear()
+        self._auditing = False
         if self._handle is not None:
             self._runtime.cancel(self._handle)
             self._record_cancelled_attempt(self._handle)
@@ -377,6 +407,17 @@ class AgentTurnCoordinator:
         self._record_telemetry(
             result, command_result, status="accepted", will_retry=False
         )
+        if self._base_request:
+            key = self._base_request.campaign_id, self._base_request.agent_id
+            mode = getattr(player, "ai_quiet_mode", "off")
+            window = QuietWindow.capture(self._base_request.observation, memory, mode)
+            if result.plan.batch.commands or self._repair_attempts_used or not window:
+                self._quiet_windows.pop(key, None)
+            else:
+                self._quiet_windows.setdefault(key, window)
+        self._resolve_turn(result.plan.batch.end_turn)
+
+    def _resolve_turn(self, end_turn: bool) -> None:
         self._set_phase("resolving")
         resolving_progress = self._progress
         generation = self._generation
@@ -386,7 +427,7 @@ class AgentTurnCoordinator:
         self._base_request = None
         self._turn_token = None
         self._set_end_turn_enabled(True)
-        if result.plan.batch.end_turn:
+        if end_turn:
             try:
                 self.game.end_turn()
             except Exception as exc:
@@ -516,6 +557,9 @@ class AgentTurnCoordinator:
             ],
             "will_retry": will_retry,
         }
+        if self._auditing and status == "accepted":
+            record.update(quiet_audit=True, avoided_requests=0,
+                          would_miss_response=bool(result.plan.batch.commands))
         self._append_telemetry(record)
         logger.info(
             "AI attempt completed: turn=%s attempt=%s status=%s commands=%s errors=%s",
@@ -650,6 +694,8 @@ class AgentTurnCoordinator:
             logger.warning("Could not write AI telemetry.", exc_info=True)
 
     def _fail(self, message: str, *, category="provider_error") -> None:
+        if self._current_identity() is not None:
+            self.interrupt_continuation(self.game.current_player.agent_id)
         self.state = "error"
         self.status_message = "attention"
         self.last_error = message

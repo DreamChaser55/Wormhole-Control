@@ -117,6 +117,48 @@ class TestCoordinator(unittest.TestCase):
         coordinator._future.result(timeout=2)
         coordinator.update()
 
+    def test_quiet_continuation_counts_avoided_requests_and_interrupts(self):
+        plan = TurnPlan((), CommandBatch(), EMPTY_PATCH)
+        player, game, ended, provider, coordinator = self._coordinator_fixture(1, [plan] * 4)
+        player.ai_quiet_mode = "continue"
+        try:
+            with patch("game_ai.coordinator.build_observation", side_effect=lambda *_: quiet_observation(game.turn_number)), \
+                    patch.object(coordinator, "_write_memory"), patch.object(coordinator, "_append_telemetry") as log:
+                for turn in range(3, 10):
+                    game.turn_number = turn
+                    if turn == 8:
+                        coordinator.interrupt_continuation(player.agent_id)
+                        player.ai_quiet_mode = "off"
+                    assert coordinator.start_current_turn()
+                    if coordinator._future is not None:
+                        self._finish_pending_request(coordinator)
+                    assert not coordinator.is_busy
+                assert len(ended) == 7
+                assert [r.turn_number for r in provider.requests] == [3, 6, 8, 9]
+                assert sum(c.args[0].get("avoided_requests", 0) for c in log.call_args_list) == 3
+        finally:
+            coordinator.shutdown()
+
+    def test_quiet_audit_measures_missed_command_without_skipping(self):
+        plans = [TurnPlan((), CommandBatch(), EMPTY_PATCH), TurnPlan((), CommandBatch((
+            Command(type="message_developer", message="Testing"),)), EMPTY_PATCH)]
+        player, game, ended, provider, coordinator = self._coordinator_fixture(1, plans)
+        player.ai_quiet_mode = "audit"
+        try:
+            with patch("game_ai.coordinator.build_observation", side_effect=lambda *_: quiet_observation(game.turn_number)), \
+                    patch.object(coordinator, "_write_memory"), patch.object(coordinator, "_append_telemetry") as log, \
+                    patch("game_ai.coordinator.CommandGateway") as gateway:
+                gateway.return_value.apply_batch.return_value = CommandResult(True)
+                for turn in (3, 4):
+                    game.turn_number = turn
+                    assert coordinator.start_current_turn()
+                    self._finish_pending_request(coordinator)
+                assert len(ended) == len(provider.requests) == 2
+                assert log.call_args.args[0]["would_miss_response"] is True
+                assert log.call_args.args[0]["avoided_requests"] == 0
+        finally:
+            coordinator.shutdown()
+
     def test_fake_provider_completes_turn_and_persists_receipt(self):
         player = _Player(1, 1)
         player.controller = PlayerController.OPENAI
@@ -676,3 +718,37 @@ class TestEvaluation(unittest.TestCase):
         self.assertEqual(report.reasoning_effort, "medium")
         self.assertEqual(report.to_dict()["reasoning_effort"], "medium")
         self.assertEqual(provider.runtime_configs[0].model, "gpt-6-luna")
+
+
+def quiet_observation(turn):
+    return dict(turn_number=turn, turn_summary={"from_turn": turn - 1, "entries": []},
+                units=[dict(id=1, relation="self", hit_points={"current": 50},
+                            antimatter={"current": 40, "maximum": 100},
+                            current_order=dict(type="move", order_id="order", status="in_progress", active=True))])
+
+
+def test_quiet_wake_guards():
+    from game_ai.quiet_turns import QuietWindow
+    from game_ai.memory import AgentMemory
+
+    memory = AgentMemory()
+    window = QuietWindow.capture(quiet_observation(20), memory, "continue")
+    assert QuietWindow.capture(quiet_observation(20), memory, "off") is None
+    assert window.covers(QuietWindow.capture(quiet_observation(21), memory, "continue"))
+    for change in (
+        lambda ob: ob["units"].append(dict(id=9, relation="enemy")),
+        lambda ob: ob.update(undetailed_enemy_presence=[{"hex_coord": [2, -1]}]),
+        lambda ob: ob["units"][0]["hit_points"].update(current=49),
+        lambda ob: ob["units"][0]["antimatter"].update(current=20),
+        lambda ob: ob["units"][0].update(current_order=None),
+        lambda ob: ob.update(order_history={"events": [{"event_id": 3, "outcome": "failed"}]}),
+        lambda ob: ob.update(conversations=[{"partner_id": 9, "messages": [{"text": "Peace?"}]}]),
+        lambda ob: ob["turn_summary"].update(omitted_count=1),
+        lambda ob: ob["turn_summary"].update(entries=[{"category": "combat"}]),
+        lambda ob: ob.update(turn_number=23),
+    ):
+        observation = quiet_observation(21)
+        change(observation)
+        assert not window.covers(QuietWindow.capture(observation, memory, "continue"))
+    memory.agreements = [{"through_turn": 22}]
+    assert QuietWindow.capture(quiet_observation(21), memory, "continue") is None

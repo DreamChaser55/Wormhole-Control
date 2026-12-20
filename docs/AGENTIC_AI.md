@@ -326,6 +326,22 @@ event slot. Rewording cannot redate it. Each combat history retains up to 16 fac
 Planning instructions require objectives and commitments to match accepted orders, compare mission value with remaining
 travel before replacement, and consult terminal history before repeating failures.
 Zero-command plans are valid when useful work should continue.
+
+### Quiet turns
+
+In the in-game **AI Settings** dialog, each opponent starts with **Quiet turns · Off**.
+**Continue** lets existing orders run for up to two more rounds after a command-free
+plan with active work. A contact, briefing event, damage, fuel need or tank at or
+below 20%, order change, new message or agreement expiring within one round restores
+full planning. Select **Off** and apply to interrupt. Reloading starts with Off.
+The normal turn resolution and progress handoff still run once per round.
+
+**Audit** keeps requesting plans. Accepted candidates have `quiet_audit=true` in
+AI telemetry. Count `would_miss_response=true` to measure candidates that produced
+commands, including messages. This proxy cannot measure the value of a memory-only
+update. Continue records `status=continued` and `avoided_requests=1` for actual
+skips. Their missing counterfactual is null. Compare both modes before changing
+defaults. Neither writes the content of messages or orders to these fields.
 An empty hold reports `settlement_blocker` next to `population_cargo` and lists
 the conditional load-then-queue sequence when a donor and destination are available.
 Colonist-loading options separate `current_population` from advisory retained

@@ -39,12 +39,6 @@ The integrated `gpt-6-luna` opponent used low reasoning effort and up to two rep
 
 Uncached input totaled **8,607,131 tokens**. Output includes 61,110 reasoning tokens. Median request latency was 4.56 s, p95 was 7.09 s and the maximum was 10.05 s. Telemetry recorded 958.3 s of combined request latency and 114 applied operations. It did not supply the account's billed amount.
 
-### Full planning requests on quiet rounds · Medium
-
-The 128 decisions with no commands accounted for **5,383,582 uncached input tokens**, 62.5% of all uncached input. These decisions often preserved useful construction, service routes, combat or treaty commitments. The dynamic request grew from 56,090 characters on R1 to 185,629 on R200, including 102,682 for units. The cached prefix stayed at 39,971 tokens after the first request.
-
-Offer an opt-in, time-limited instruction to continue current orders until a named event. Wake on contact changes, damage, a fuel threshold, a failed or finished order, incoming messages, an expiring agreement or a short maximum interval. Keep the player able to interrupt. Measure actual avoided requests alongside missed responses before enabling this by default.
-
 ### AI memory size is always reported as two characters · Medium
 
 [PlanningRequest.to_dict](game_ai/adapters/base.py#L81) writes `long_term_memory`. [The metric](game_ai/prompt_context.py#L236) reads `memory` with an empty-object fallback, so it measures `{}`. All 203 live telemetry rows reported 2. The existing [empty memory test](tests/test_compact_planning.py#L121) cannot detect this. The in-game opponent remembered the negotiations and retained repair lessons.

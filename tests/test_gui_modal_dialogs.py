@@ -125,6 +125,11 @@ class TestGUIModalDialogs(unittest.TestCase):
 
         self.gui.show_ai_settings_dialog()
         dialog = self.gui.ai_settings_dialog
+        assert ai_one.ai_quiet_mode == "off"
+        for _ in range(2):
+            dialog.process_event(pygame.event.Event(pygame_gui.UI_BUTTON_PRESSED,
+                                                   {"ui_element": dialog.quiet_buttons[0]}))
+        assert dialog.quiet_modes["ai-one"] == "continue"
         dialog.values["ai-one"] = 3
         dialog.values["ai-two"] = 5
         self.game.ai_coordinator.state = "thinking"
@@ -136,6 +141,7 @@ class TestGUIModalDialogs(unittest.TestCase):
         )
         self.game.handle_gui_action(apply_action)
         self.game.ai_coordinator.state = "idle"
+        assert ai_one.ai_quiet_mode == "continue" and ai_two.ai_quiet_mode == "off"
         self.assertEqual(ai_one.ai_repair_retries, 3)
         self.assertEqual(ai_two.ai_repair_retries, 5)
         self.assertIsNone(self.gui.ai_settings_dialog)
