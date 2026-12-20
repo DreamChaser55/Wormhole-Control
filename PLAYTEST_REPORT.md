@@ -27,12 +27,6 @@ I launched the visible game with `DEBUG_LOG=true` through `.venv\Scripts\python.
 
 ## Orders, navigation and controller feedback
 
-### Remote construction loses five movement steps · Medium
-
-On R29 I queued a Metal Refinery Station for Constructor 27 at Gliese 581 [-3, 2], (330, 0). Its 500-unit range covered the site at the R42 opening, when it was at (800.15, 0). It stayed in `approaching` through R46, spent another 2.5 AM, and reached (330, 0) at R47 with the first construction step still to come. The hull and site then coincided.
-
-[ConstructOrder](unit_orders/construction.py#L76) computes a stand-off for local movement but sends a builder in another sector to the exact site. Recheck range on arrival in the destination sector and stop as soon as the fixed site is reachable. Keep the site unchanged. Test identical sites with local and remote starts.
-
 ### Debris travel overstates fuel despite correct travel time · Medium
 
 On R98 Hazard Escort 57 had 88 AM after jumping to the center of medium Debris Field 10. Its 800-unit leg stayed entirely in the field. The journey showed 11 owner turns, 27.5 AM remaining and 0.38 AM for the next movement step. With Hazard Shielding enabled, the ship used exactly 0.375 propulsion and 2 upkeep per step. At R109 it was at (800, 0) with 61.875 AM before any transfer. Actual consumption was **26.125**, an overestimate of 1.375. Abrasion took 0.5 HP per movement as expected. Unshielded ships 29 and 59 took 2 HP per qualifying move.

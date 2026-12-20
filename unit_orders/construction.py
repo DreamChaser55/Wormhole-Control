@@ -91,7 +91,23 @@ class ConstructOrder(Order):
             if in_same_hex:
                 dest_pos = position_at_distance_from_target(self.unit.position, target_pos, constructor.build_range - 5.0)
             else:
-                dest_pos = target_pos
+                from types import SimpleNamespace
+                from geometry import validate_destination_clearance, NoSafePathError
+                from unit_targeting import approach_positions
+                from .movement import get_hex_collision_obstacles
+                sector = galaxy_ref.systems[target_sys].hexes[target_hex]
+                site = SimpleNamespace(in_system=target_sys, in_hex=target_hex, position=target_pos)
+                obstacles = get_hex_collision_obstacles(galaxy_ref, target_sys, target_hex, self.unit)
+                for dest_pos in approach_positions(self.unit, site, sector, sector.static_inhibition_zones,
+                                                   max(0, constructor.build_range - 5)):
+                    try:
+                        validate_destination_clearance(dest_pos, obstacles, boundary=sector.boundary_circle)
+                        break
+                    except NoSafePathError:
+                        continue
+                else:
+                    self.fail("path_unavailable")
+                    return
 
             move_params = {
                 "destination_system_name": target_sys,
@@ -127,6 +143,20 @@ class ConstructOrder(Order):
             self.record_charge(buildable.resource_cost, self.unit.owner.id)
         else:
             self.fail("construction_unavailable")
+
+    def refresh_approach(self, galaxy_ref):
+        """Stop an active approach as soon as the fixed site is reachable."""
+        constructor = self.unit.constructor_component
+        if (constructor and self.sub_orders and self.sub_orders[0].order_type == OrderType.MOVE
+                and self.unit.in_system == self.parameters["target_system_name"]
+                and self.unit.in_hex == self.parameters["target_hex_coord"]
+                and distance(self.unit.position, self.parameters["target_position"]) <= constructor.build_range):
+            self.sub_orders.popleft().cancel()
+
+    def update(self, galaxy_ref):
+        if self.status == OrderStatus.IN_PROGRESS:
+            self.refresh_approach(galaxy_ref)
+            super().update(galaxy_ref)
 
     def check_completion_conditions(self) -> None:
         if self.sub_orders:

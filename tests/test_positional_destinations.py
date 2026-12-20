@@ -418,3 +418,19 @@ def test_construct_routes_through_wormhole_to_another_system():
     built = [u for u, _ in iter_units(game.galaxy) if u.id != builder.id]
     assert len(built) == 1
     assert (built[0].in_system, built[0].in_hex, built[0].position) == ("Beta", (0, 0), Position(2000, 0))
+
+
+@pytest.mark.parametrize('coord', [(0, 0), (1, 0)])
+def test_constructor_stops_at_first_reachable_position_without_moving_site(coord):
+    from turn_processor import TurnProcessor
+    from geometry import distance
+    game, builder = build_world()
+    builder.position = Position(1500, 0)
+    site = Position(330, 0)
+    assert issue(game, builder.owner, build_command(builder, coord=coord, pos=(330, 0))).accepted
+    TurnProcessor(game)._process_movement(builder.owner)
+    builder.update()
+    constructor = builder.constructor_component
+    assert 0 < distance(builder.position, site) <= constructor.build_range
+    assert constructor.current_construction_target['position'] == site
+    assert builder.engines_component.move_target is None

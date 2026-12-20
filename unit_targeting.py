@@ -128,8 +128,8 @@ def attack_standoff(reach):
     return max(reach - 5.0, min(1.0, reach / 2))
 
 
-def firing_positions(unit, target, sector, zones, standoff):
-    """Try the direct or outward shot first, then other bearings and shorter shots."""
+def approach_positions(unit, target, sector, zones, standoff):
+    """Try the direct or outward shot first, then other bearings and shorter offsets."""
     import math
     from geometry import is_point_in_circle, Vector
     local = (unit.in_system, unit.in_hex) == (target.in_system, target.in_hex)
