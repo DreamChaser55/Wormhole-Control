@@ -4,7 +4,7 @@
 
 Vega Watch captured Planet 14 and held **five of seven colonies** when I stopped at the start of R201. Both teams were still active. The controller completed 200 End Turns and Redshift delivered 200 accepted plans. Three plans needed an automatic repair. No skips, manual recoveries, partial commits or crashes occurred.
 
-The report covers [orders and controller feedback](#orders-navigation-and-controller-feedback), [AI decisions and memory](#opponent-decisions-and-memory), [live request usage](#live-ai-performance-and-cost-drivers), [successful tests](#what-worked-and-how-it-was-checked) and [coverage limits](#coverage-and-limits).
+The report covers [AI decisions and memory](#opponent-decisions-and-memory), [live request usage](#live-ai-performance-and-cost-drivers), [successful tests](#what-worked-and-how-it-was-checked) and [coverage limits](#coverage-and-limits).
 
 | At the R201 opening | Vega Watch · Codex | Redshift · OpenAI |
 | --- | ---: | ---: |
@@ -24,12 +24,6 @@ I launched the visible game with `DEBUG_LOG=true` through `.venv\Scripts\python.
 - **R** means the numbered round. Actions resolve during that round and usually appear in the next opening briefing. **AM** means antimatter. Unit and body numbers are campaign IDs. Opponent balances and exact fuel figures in this report come from save inspection.
 - Local evidence includes `game.log`, `saves/control_stderr.log`, `saves/ai_telemetry.jsonl` filtered to this campaign and snapshots of `saves/agent_memory/90fc7012/4f306ed0/memory.md`. The current memory file is a rolling export. The ignored local folder `.cache/wc2012/` holds opening observations (`tNNN.gz`), opponent memory snapshots (`mNNN.gz`), autosave snapshots from R20 (`sNNN.gz`) and a request journal.
 - Manual checkpoints in `saves/` use `playtest_90fc7012_rNNN.json`. Use **033** for queued orders and the bay, **077** for mining, **149** before the invasion, **159** for pursuit, **194** for low-fuel mines and **201** to resume. These are local saves. End Turn after loading can trigger another paid request.
-
-## Orders, navigation and controller feedback
-
-### Random homeworlds give unequal openings · Balance
-
-The [population cap](game_setup.py#L69) gave Vega Watch 50 people on oceanic Planet 4 (capacity 120) and Redshift 40 on barren Planet 16 (capacity 40). After both exported 20, the home populations before growth were 30 and 20. The Gliese 581 system also contained four of the seven colonizable bodies. This limits what the final score says about player strength. Show the effective starting population during setup or offer a balanced-start option. For AI comparisons, replay with the homes swapped.
 
 ## Opponent decisions and memory
 

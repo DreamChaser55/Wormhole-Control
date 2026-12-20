@@ -35,7 +35,7 @@ MIN_SYSTEMS, MAX_SYSTEMS = 2, 30
 MIN_SYSTEM_RADIUS, MAX_SYSTEM_RADIUS = 3, 12
 SETUP_SCALAR_FIELDS = ('num_systems', 'min_system_distance', 'max_system_distance', 'wormhole_density',
     'system_radius_min', 'system_radius_max', 'starting_credits', 'starting_metal', 'starting_crystal',
-    'starting_population', 'seed', 'home_system_assignment_mode')
+    'starting_population', 'equal_starting_population', 'seed', 'home_system_assignment_mode')
 
 
 @dataclass(frozen=True)
@@ -168,6 +168,7 @@ class GameSettings:
     starting_metal: float = 1_000.0
     starting_crystal: float = 500.0
     starting_population: int = 50
+    equal_starting_population: bool = False
 
     # --- Spawn profile ---
     spawn_profile: SpawnProfile = SpawnProfile.NORMAL
@@ -212,6 +213,8 @@ class GameSettings:
             value = getattr(self, name)
             if not _finite(value) or value < 0:
                 add(name, f'{name} must be a finite non-negative number.')
+        if type(self.equal_starting_population) is not bool:
+            add('equal_starting_population', 'Equal starting population must be a boolean.')
         if not _integer(self.starting_population) or self.starting_population < 0:
             add('starting_population', 'Starting population must be a non-negative integer.')
         try:
@@ -262,6 +265,8 @@ class GameSettings:
 
     @classmethod
     def from_setup_dict(cls, data):
+        if isinstance(data, dict):
+            data = {'equal_starting_population': False, **data}
         if (not isinstance(data, dict) or set(data) != {*SETUP_SCALAR_FIELDS, 'spawn_profile', 'players'}
                 or not isinstance(data.get('players'), list)):
             raise ValueError('Invalid setup metadata.')

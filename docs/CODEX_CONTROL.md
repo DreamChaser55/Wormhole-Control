@@ -201,7 +201,8 @@ map preview requires that original map as well as its settings for replay.
     "starting_credits": 10000,
     "starting_metal": 1000,
     "starting_crystal": 500,
-    "starting_population": 50
+    "starting_population": 50,
+    "equal_starting_population": false
   }
 }
 ```

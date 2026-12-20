@@ -70,7 +70,11 @@ Loading a Testing save keeps existing ships but uses the normal catalogue; see
 Both profiles choose unowned colonizable planets without changing their types.
 If none is available, setup creates a Terran world in an empty noncentral sector;
 without such a sector, setup fails. Starting population is capped to the world's
-capacity. A failed start leaves the current campaign and map preview intact.
+capacity. In Starting Economy, click **Population capped separately per home**
+to switch to **Equal population for all**. Everyone then starts at the lower of
+the requested population and the smallest assigned homeworld capacity. Terrain,
+growth rates and neighboring worlds remain unchanged. For paired comparisons
+swap specified home systems on the same map. A failed start leaves the current campaign and map preview intact.
 
 ### Setup limits
 

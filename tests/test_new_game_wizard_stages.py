@@ -293,6 +293,9 @@ def test_wizard_start_action_generates_valid_settings(wizard_env):
     wizard, manager, screen = wizard_env
     wizard.go_to_stage(2)
 
+    wizard.process_event(pygame.event.Event(pygame_gui.UI_BUTTON_PRESSED,
+                                            {"ui_element": wizard._equal_population_button}))
+    assert 'Equal population' in wizard._equal_population_button.text
     # Set distinct home systems in specified mode
     wizard._home_system_mode = "specified"
     sys_names = sorted(list(wizard._generated_galaxy.systems.keys()))
@@ -312,6 +315,7 @@ def test_wizard_start_action_generates_valid_settings(wizard_env):
 
     settings = action["settings"]
     assert isinstance(settings, GameSettings)
+    assert settings.equal_starting_population
     assert settings.pregenerated_galaxy is wizard._generated_galaxy
     assert settings.home_system_assignment_mode == "specified"
     assert settings.player_configs[0].home_system_name == sys_names[0]

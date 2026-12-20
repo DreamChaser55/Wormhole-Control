@@ -109,6 +109,7 @@ def wizard_input():
     wizard._sys_radius_min = wizard._sys_radius_max = 12
     wizard._credits_str = wizard._metal_str = wizard._crystal_str = '0'
     wizard._population_str = '0'
+    wizard._equal_population = False
     wizard._spawn_profile = 'normal'
     wizard._generated_galaxy = None
     return wizard

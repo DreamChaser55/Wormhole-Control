@@ -158,6 +158,11 @@ def _prepare_new_campaign(settings):
             world = _homeworld(system, player, settings.starting_population)
             homes[player] = (system.name, world.in_hex, world.position)
             player.credits, player.metal, player.crystal = settings.starting_credits, settings.starting_metal, settings.starting_crystal
+        if settings.equal_starting_population:
+            worlds = [galaxy.get_celestial_body_by_id(player.homeworld_id) for player in candidate.players]
+            common_population = min(world.population for world in worlds)
+            for world in worlds:
+                world.population = common_population
         candidate.player_homeworlds = homes
         spawn_units(candidate, player_homeworlds=homes, spawn_profile=settings.spawn_profile, templates=templates)
         expected_units = 4 if settings.spawn_profile == SpawnProfile.NORMAL else 12

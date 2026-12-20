@@ -185,3 +185,24 @@ def test_control_protocol_uses_normal_topology_validation():
         player['home_system_name'] = 'Sol'
     with pytest.raises(ProtocolError, match='distinct'):
         _parse_new_game_settings({'num_systems': 5, 'players': players})
+
+
+@pytest.mark.parametrize("swapped", [False, True])
+def test_equal_population_uses_smallest_home_without_changing_map(swapped):
+    galaxy = campaign().galaxy
+    for name, kind in [('Sol', PlanetType.OCEANIC), ('Beta', PlanetType.BARREN)]:
+        galaxy.systems[name].add_celestial_body(Planet((0, 0), name, kind))
+    settings = settings_for(galaxy)
+    if swapped:
+        settings.player_configs.reverse()
+    def opening():
+        state = prepare_new_campaign(settings).state
+        return [state.galaxy.get_celestial_body_by_id(p.homeworld_id).population for p in state.players]
+    assert opening() == ([40, 50] if swapped else [50, 40])
+    settings.equal_starting_population = True
+    assert opening() == [40, 40]
+    assert GameSettings.from_setup_dict(settings.to_setup_dict()).equal_starting_population
+    settings.starting_population = 30
+    assert opening() == [30, 30]
+    with pytest.raises(ValueError):
+        GameSettings(equal_starting_population=1)

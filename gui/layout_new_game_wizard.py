@@ -143,6 +143,8 @@ class NewGameWizard:
 
         # --- Player & Faction State ---
         self._num_players: int = 3
+        self._equal_population = False
+        self._equal_population_button = None
         self._spawn_profile: SpawnProfile = DEFAULT_SPAWN_PROFILE
         self._player_names: typing.List[str] = [f"Player {i + 1}" for i in range(self._num_players)]
         self._player_color_indices: typing.List[int] = [i % len(PLAYER_COLOR_PALETTE) for i in range(self._num_players)]
@@ -545,6 +547,10 @@ class NewGameWizard:
 
         return y + row_h + self._sy(6)
 
+    def _population_mode_text(self):
+        return ("Equal population for all (smallest home limit)" if self._equal_population
+                else "Population capped separately per home")
+
     def _build_economy_grid(self, y: int, width: int) -> int:
         """Constructs a 2x2 grid for Starting Economy parameters."""
         row_h = self._sy(_ROW_H)
@@ -632,6 +638,14 @@ class NewGameWizard:
         self._population_entry.set_text(self._population_str)
         self._population_entry.set_allowed_characters("numbers")
         self._stage_elements.append(self._population_entry)
+
+        y += row_h + self._sy(6)
+        self._equal_population_button = pygame_gui.elements.UIButton(
+            relative_rect=pygame.Rect(pad, y, width - 2 * pad, row_h),
+            text=self._population_mode_text(), manager=self.manager, container=self._scrollable,
+            object_id="#equal_population_button",
+        )
+        self._stage_elements.append(self._equal_population_button)
 
         return y + row_h + self._sy(6)
 
@@ -1184,6 +1198,7 @@ class NewGameWizard:
         self._generate_map_btn = None
         self._scrollable = None
         self._spawn_profile_button = None
+        self._equal_population_button = None
         self._home_mode_button = None
         self._player_minus_btn = None
         self._player_plus_btn = None
@@ -1260,10 +1275,14 @@ class NewGameWizard:
             "metal": self._metal_str,
             "crystal": self._crystal_str,
             "population": self._population_str,
+            "equal_starting_population": self._equal_population,
         }
 
     def _restore_snapshot(self, snap: dict) -> None:
         """Restores state and widget values from snapshot dict."""
+        self._equal_population = snap.get('equal_starting_population', False)
+        if self._equal_population_button:
+            self._equal_population_button.set_text(self._population_mode_text())
         if "spawn_profile" in snap:
             self._spawn_profile = normalize_spawn_profile(snap["spawn_profile"])
             if self._spawn_profile_button:
@@ -1430,6 +1449,11 @@ class NewGameWizard:
                 return None
 
             # Stage 2: Spawn profile & Home mode
+            if element is self._equal_population_button and element is not None:
+                self._equal_population = not self._equal_population
+                element.set_text(self._population_mode_text())
+                return None
+
             if element is self._spawn_profile_button:
                 self._cycle_spawn_profile()
                 return None
@@ -1720,6 +1744,7 @@ class NewGameWizard:
             starting_metal=metal_,
             starting_crystal=crystal_,
             starting_population=pop_,
+            equal_starting_population=self._equal_population,
             spawn_profile=self._spawn_profile,
             pregenerated_galaxy=self._generated_galaxy,
             home_system_assignment_mode=self._home_system_mode,

@@ -696,6 +696,7 @@ _SETTINGS_FIELDS = {
     "starting_metal",
     "starting_crystal",
     "starting_population",
+    "equal_starting_population",
     "spawn_profile",
     "home_system_assignment_mode",
     "seed",
