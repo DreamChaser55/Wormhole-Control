@@ -353,3 +353,29 @@ def test_am_sabotage_once_per_host_in_batch_and_across_extraction_and_reload():
     game.turn_number += 1
     assert host.apply_sabotage(new_agent, "antimatter")
     assert host.antimatter_component.current_amount == 25
+
+
+def test_infiltrator_replans_before_movement_and_stops_inside_operational_range():
+    game, player, _, spy, target, _ = intelligence_world()
+    target.position = Position(1200, 0)
+    assert issue(game, player, Command('infiltrate_unit', (spy.id,), target_id=target.id)).accepted
+    root = spy.commander_component.current_order
+    target.position = Position(490, 0)
+    spy.commander_component.prepare_for_movement()
+    assert spy.engines_component.move_target is None
+    spy.commander_component.update()
+    assert root.status == OrderStatus.COMPLETED
+    assert target.has_infiltrating_agent_from(player)
+
+
+def test_lost_contact_stops_infiltration_and_releases_old_waypoint():
+    game, player, _, spy, target, _ = intelligence_world()
+    target.position = Position(1200, 0)
+    assert issue(game, player, Command('infiltrate_unit', (spy.id,), target_id=target.id)).accepted
+    root = spy.commander_component.current_order
+    target.position = Position(4700, 0)
+    spy.commander_component.prepare_for_movement()
+    assert spy.engines_component.move_target is None
+    spy.commander_component.update()
+    assert root.failure_reason == 'target_not_visible'
+    assert not target.has_infiltrating_agent_from(player)

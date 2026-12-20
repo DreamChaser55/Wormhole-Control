@@ -27,14 +27,6 @@ I launched the visible game with `DEBUG_LOG=true` through `.venv\Scripts\python.
 
 ## High-priority gameplay and planning findings
 
-### An infiltrator keeps heading to a ship's old sector · High
-
-At R149 I sent 50 to infiltrate Interceptor 62 in Betelgeuse [3, -1]. The interceptor jumped into the infiltrator's sector [2, -1] by R154 and closed the distance. At the R157 opening the two ships were only 417 units apart, inside the 500-unit range. Ship 50 continued the old outbound leg for two more turns while under fire.
-
-In `playtest_90fc7012_r159.json`, compare 50's current order to `command_options.infiltrate_unit.approach_quotes["62"]`. The current order still had **9 turns / 14.05 AM** left, including egress and a jump. The fresh quote was **0 turns / 0 AM** at a separation of 193. I reissued `{"type":"infiltrate_unit","unit_ids":[50],"target_id":62}`. History events 86 and 87 cancelled the old root and completed the new one immediately. Agent 2 appeared on 62.
-
-[The approach](unit_orders/movement.py#L381) caches a resolved endpoint. [Order updates](unit_orders/base.py#L213) run children before the parent can recheck range. Invalidate the child when a visible target changes sector or enters service range. Test the same crossover for other unit-directed support orders, with separate handling for lost contact.
-
 ### An accepted AI plan cancelled its own emergency fuel delivery · High
 
 In the R135 opening state, Flak Escort 56 had **0.45117 AM**, below the 1 AM shot cost. Kinetic Frigate 58 had 126.5 AM and was about 91 units away, within the 200-unit exchange range. Redshift issued these operations in order.

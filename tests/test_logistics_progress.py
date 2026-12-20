@@ -164,3 +164,27 @@ def test_mining_authority_ends_with_the_active_order(action):
     mining.set_target(game.galaxy.get_celestial_body_by_id(body.id))
     assert deserialize_game_state(game, json.loads(json.dumps(serialize_game_state(game))))
     assert game.galaxy.get_unit_by_id(uid).mining_component.mining_target is None
+
+
+def test_refinery_crossing_into_range_aborts_outbound_jump():
+    from unit_components.mining import MiningComponent, MetalRefineryComponent
+    from unit_components.movement import Engines, Hyperdrive
+    from unit_components.enums import HyperdriveType
+    game = campaign()
+    game.galaxy.game = game
+    unit, refinery = ship(game), ship(game, sector=(1, 0))
+    unit.add_component(MiningComponent(unit))
+    unit.add_component(Engines(unit, speed=100))
+    unit.add_component(Hyperdrive(unit, drive_type=HyperdriveType.BASIC, jump_range=2))
+    unit.add_component(AntimatterStorage(unit, max_capacity=500))
+    unit.mining_component.raw_metal_cargo = 10
+    refinery.add_component(MetalRefineryComponent(refinery))
+    assert issue(game, unit.owner, Command('unload_resources', (unit.id,), target_id=refinery.id)).accepted
+    sectors = game.galaxy.systems['Sol'].hexes
+    sectors[refinery.in_hex].units.remove(refinery)
+    refinery.in_hex = unit.in_hex
+    sectors[unit.in_hex].units.append(refinery)
+    before = unit.owner.metal
+    TurnProcessor(game)._process_movement(unit.owner)
+    unit.update()
+    assert unit.in_hex == (0, 0) and unit.owner.metal == before + 10

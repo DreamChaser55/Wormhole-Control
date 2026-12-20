@@ -378,6 +378,57 @@ class MoveOrder(Order):
         else:
             logger.debug(f"[{format_unit_for_log(self.unit)}] MoveOrder.check_completion_conditions: {self.order_type.name} (id:{self.local_order_id}): IN_PROGRESS (sub-orders not finished and/or unit has not reached destination).")
 
+    def refresh_service_approach(self, galaxy_ref):
+        """Refresh the Move preceding a deferred action without executing that action early."""
+        target_id = self.parameters.get("target_unit_id")
+        if target_id is None or self.status != OrderStatus.IN_PROGRESS or not self.parent_order:
+            return
+        kind = self.parent_order.order_type
+        if kind not in {OrderType.INFILTRATE_UNIT, OrderType.EXTRACT_AGENT, OrderType.ELIMINATE_AGENT,
+                        OrderType.UNLOAD_RESOURCES, OrderType.DOCK, OrderType.TRADE, OrderType.REFIT_UNIT,
+                        OrderType.USE_ABILITY}:
+            return
+        target = galaxy_ref.get_unit_by_id(target_id)
+        from domain.players import are_enemies
+        if target is not None and are_enemies(self.unit.owner, target.owner):
+            from visibility import VisibilityService, is_unit_visible
+            snapshot = VisibilityService.compute(galaxy_ref, self.unit.owner, record_intel=False)
+            if not is_unit_visible(snapshot, target):
+                target = None
+        if target is not None:
+            from unit_targeting import utility_approach_range
+            if kind in {OrderType.EXTRACT_AGENT, OrderType.ELIMINATE_AGENT, OrderType.INFILTRATE_UNIT}:
+                from unit_orders.intelligence import INTELLIGENCE_OPERATIONAL_RANGE
+                reach = INTELLIGENCE_OPERATIONAL_RANGE
+            elif kind in {OrderType.REFIT_UNIT, OrderType.USE_ABILITY}:
+                reach = self.parameters['standoff_distance'] + 5
+            else:
+                reach = utility_approach_range(self.unit, target, kind.name.lower())
+            sector = target.in_system, target.in_hex
+            arrived = (sector == (self.unit.in_system, self.unit.in_hex)
+                       and distance(self.unit.position, target.position) <= reach)
+            if (not arrived and sector == (self.parameters['destination_system_name'],
+                                          self.parameters['destination_hex_coord'])
+                    and distance(self.parameters['destination_position'], target.position) <= reach):
+                return
+        for child in self.sub_orders:
+            child.cancel()
+        self.sub_orders.clear()
+        if target is None:
+            self.fail("target_not_visible")
+        elif arrived:
+            self.status = OrderStatus.COMPLETED
+        else:
+            self.parameters["approach_position_resolved"] = False
+            self.execute(galaxy_ref)
+            if self.status == OrderStatus.IN_PROGRESS:
+                super().update(galaxy_ref)
+
+    def update(self, galaxy_ref):
+        self.refresh_service_approach(galaxy_ref)
+        if self.status == OrderStatus.IN_PROGRESS:
+            super().update(galaxy_ref)
+
     def _resolve_unit_approach_destination(self, galaxy_ref: 'Galaxy') -> bool:
         """Resolve an optional target-unit move to a point on its standoff circle."""
         target_unit_id = self.parameters.get("target_unit_id")

@@ -605,6 +605,11 @@ class Commander(UnitComponent):
                 attack.update(galaxy_ref)
             elif self.current_order and hasattr(self.current_order, "refresh_approach"):
                 self.current_order.refresh_approach(galaxy_ref)
+            else:
+                from unit_orders.movement import MoveOrder
+                move = next((node for node in self._active_front_chain() if isinstance(node, MoveOrder)), None)
+                if move:
+                    move.refresh_service_approach(galaxy_ref)
 
         # A Do Nothing standing policy must not leave a stale weapon lock from
         # an order that was removed by an external integration.
