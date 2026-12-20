@@ -155,3 +155,16 @@ def test_stationary_sites_use_disclosed_clearance_and_actor_lessons():
         assert issue(game, yard.owner, Command('construct', (yard.id,), template_name='METAL_REFINERY_STATION',
                                                system_name=site['system_name'], hex_coord=tuple(site['hex_coord']),
                                                position=tuple(site['position']))).accepted
+
+
+@pytest.mark.parametrize("repair", [None, RepairContext(None, ())])
+def test_memory_characters_use_original_unicode_payload_before_factoring(repair):
+    repeated = "星 Ω — переговоры 🛰" * 20
+    memory = {"important_events": [repeated] * 4, "strategy": "防御"}
+    request = PlanningRequest("campaign", "agent", "One", 9, {}, memory, repair)
+    messages, metrics = planning_context(request)
+    body = json.loads(messages[-1]["content"])
+    assert "shared_values" in body
+    assert expand_shared_values(body)["long_term_memory"] == memory
+    expected = json.dumps(memory, sort_keys=True, ensure_ascii=False, separators=(",", ":"))
+    assert metrics["memory_chars"] == len(expected) < len(expected.encode("utf-8"))

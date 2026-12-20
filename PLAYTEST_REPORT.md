@@ -39,12 +39,6 @@ The integrated `gpt-6-luna` opponent used low reasoning effort and up to two rep
 
 Uncached input totaled **8,607,131 tokens**. Output includes 61,110 reasoning tokens. Median request latency was 4.56 s, p95 was 7.09 s and the maximum was 10.05 s. Telemetry recorded 958.3 s of combined request latency and 114 applied operations. It did not supply the account's billed amount.
 
-### AI memory size is always reported as two characters · Medium
-
-[PlanningRequest.to_dict](game_ai/adapters/base.py#L81) writes `long_term_memory`. [The metric](game_ai/prompt_context.py#L236) reads `memory` with an empty-object fallback, so it measures `{}`. All 203 live telemetry rows reported 2. The existing [empty memory test](tests/test_compact_planning.py#L121) cannot detect this. The in-game opponent remembered the negotiations and retained repair lessons.
-
-I checked the serializer offline using socket observations and the AI's saved memory as test inputs. After expanding shared references, R33 and R77 contained 3,290 and 7,026 serialized memory characters respectively. Both metrics were 2. These figures describe the offline fixtures only. Measure the actual serialized field before factoring and add a nonempty Unicode fixture for initial and repair requests.
-
 ### All constructor prices become exceptions · Medium
 
 [The compact planner](game_ai/prompt_context.py#L195) keys base prices by display `name`, then looks them up by `template_name`. For example, “Constructor” and `CONSTRUCTOR_MK1` never match. Each R1 builder sent 86 price exceptions even though all 86 costs matched the catalog. Only two entries per builder needed nonzero shortfalls. This also asks the model to reconcile display names in availability lists with machine keys in command options.
