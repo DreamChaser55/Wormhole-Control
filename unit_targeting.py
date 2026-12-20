@@ -114,7 +114,39 @@ def attack_blocker(unit, target, galaxy, *, long_range_only=False, target_compon
     same_sector = unit.in_system == target.in_system and unit.in_hex == target.in_hex
     if same_sector and distance(unit.position, target.position) < reach:
         return None
-    return approach_blocker(unit, target, galaxy, max(1.0, reach - 5.0))
+    standoff = attack_standoff(reach)
+    blocker = approach_blocker(unit, target, galaxy, standoff, check_path=False)
+    if blocker:
+        return blocker
+    from antimatter_logistics import estimate_approach
+    if estimate_approach(unit, galaxy, target, approach_range=standoff, attack=True, known_only=True) is None:
+        return "path_unavailable"
+    return None
+
+
+def attack_standoff(reach):
+    return max(reach - 5.0, min(1.0, reach / 2))
+
+
+def firing_positions(unit, target, sector, zones, standoff):
+    """Try the direct or outward shot first, then other bearings and shorter shots."""
+    import math
+    from geometry import is_point_in_circle, Vector
+    local = (unit.in_system, unit.in_hex) == (target.in_system, target.in_hex)
+    zone = next((z for z in zones if is_point_in_circle(target.position, z)), None)
+    if local:
+        direction = unit.position - target.position
+    elif zone:
+        direction = target.position - zone.center
+    else:
+        direction = sector.boundary_circle.center - target.position
+    direction = direction.normalize() if direction.magnitude_sq() > 1e-9 else Vector(1, 0)
+    for fraction in (1, .75, .5, .25, 0):
+        for i in range(24 if fraction else 1):
+            angle = i * math.pi / 12
+            offset = direction if i == 0 else Vector(math.cos(angle) * direction.x - math.sin(angle) * direction.y,
+                                                     math.sin(angle) * direction.x + math.cos(angle) * direction.y)
+            yield target.position + offset * (standoff * fraction)
 
 
 def legacy_target_blocker(unit, kind, target, galaxy, *, approach=True, execution=False, check_path=True):

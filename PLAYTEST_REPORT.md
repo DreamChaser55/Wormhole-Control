@@ -27,17 +27,6 @@ I launched the visible game with `DEBUG_LOG=true` through `.venv\Scripts\python.
 
 ## High-priority gameplay and planning findings
 
-### Long-range hull attack rejected where a shorter shot is legal · High
-
-At the start of R53, Artillery Frigate 47 in Gliese 581 could see Redshift Colonizer 32 at (1200.22, 0) in Betelgeuse [2, -1]. The frigate's functioning long-range missile had range 1,200 and the second turret had range 300. Standard Attack offered 32. The long-range list was empty and the action was missing from legal commands.
-
-* `{"type":"attack_long_range","unit_ids":[47],"target_id":32}` failed preflight with `path_unavailable`.
-* Adding `"target_component":"Engines"` to that command succeeded in the same position, despite halving the range. The component was public under ordinary Attack. The log for Move 238 shows an outward destination at (1795.22, 0) with a 595-unit standoff.
-
-The [range check](unit_targeting.py#L110) subtracts five, then the [travel estimate](antimatter_logistics.py#L413) subtracts another five and measures from the exit wormhole's local origin. That puts the hull preview near (10.22, 0), inside Moon 23's 125.01 radius plus clearance. [Actual movement](unit_orders/movement.py#L445) chooses the outward side of an inhibition field for remote targets. An outward hull approach near (2395.22, 0) is clear. A shorter legal approach would also put the long-range weapon in range.
-
-Use the same safe endpoint selection and one margin for preview and execution. Search viable points within reach before rejecting. Test both target modes against this geometry and include legal component-only shots in discovery. Otherwise a planner that follows the catalog never sees a working command.
-
 ### An infiltrator keeps heading to a ship's old sector · High
 
 At R149 I sent 50 to infiltrate Interceptor 62 in Betelgeuse [3, -1]. The interceptor jumped into the infiltrator's sector [2, -1] by R154 and closed the distance. At the R157 opening the two ships were only 417 units apart, inside the 500-unit range. Ship 50 continued the old outbound leg for two more turns while under fire.
@@ -190,7 +179,7 @@ Redshift built and fortified two colonies beyond its homeworld, established mini
 
 ## Coverage and limits
 
-I submitted **171 commands across 44 of 56 command types** in 63 distinct accepted batches. This excludes the duplicate ID replay and 12 rejected command requests. The accepted batches applied 183 operations, including the two mine orders that failed during execution. Most rejections were boundary tests. R53's hull attack exposed an unexpected failure.
+I submitted **171 commands across 44 of 56 command types** in 63 distinct accepted batches. This excludes the duplicate ID replay and 12 rejected command requests. The accepted batches applied 183 operations, including the two mine orders that failed during execution. Most rejections were boundary tests.
 
 I audited all 201 opening observations, including the final one. Treasury minus reservations matched available resources, reservation rows reconciled, upkeep totals matched the breakdown and owned fuel stayed within tank bounds. I found no duplicate IDs in a single unit list or terminal history, no missing briefing entries flagged by the omission counter, and no enemy order, storage balance or intelligence component in the checked enemy unit views. The session's control log contained no warning, error, critical or traceback entries.
 

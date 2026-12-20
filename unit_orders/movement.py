@@ -427,7 +427,14 @@ class MoveOrder(Order):
             and self.unit.in_hex == target_unit.in_hex
         )
 
-        if same_sector:
+        if self.parent_order and self.parent_order.order_type in {OrderType.ATTACK, OrderType.ATTACK_LONG_RANGE}:
+            from antimatter_logistics import estimate_approach
+            shot = estimate_approach(self.unit, galaxy_ref, target_unit, approach_range=standoff_distance, attack=True)
+            if shot is None:
+                self.fail("path_unavailable")
+                return False
+            resolved_position = shot.position
+        elif same_sector:
             resolved_position = position_at_distance_from_target(
                 self.unit.position,
                 target_position,

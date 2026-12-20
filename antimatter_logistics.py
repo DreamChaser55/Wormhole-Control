@@ -245,7 +245,7 @@ class JourneyEstimate:
 
 
 def estimate_approach(unit, galaxy, target, origin=None, *, approach_range=ANTIMATTER_TRANSFER_RANGE,
-                      known_only=False, remaining_local_waypoints=()):
+                      known_only=False, remaining_local_waypoints=(), attack=False):
     """Estimate a deterministic feasible approach without orders, IDs or mutations.
 
     Uses navigation's topology, jump waypoints, collision avoidance and fuel costs.
@@ -410,6 +410,23 @@ def estimate_approach(unit, galaxy, target, origin=None, *, approach_range=ANTIM
                     exit_wormhole.in_hex,
                     exit_wormhole.position,
                 )
+        if attack:
+            # The firing standoff already includes the weapon margin. Validate the
+            # whole final leg, including a possible inhibited landing and detour.
+            from unit_targeting import firing_positions
+            from geometry import validate_destination_clearance
+            dest = galaxy.systems[system].hexes[target.in_hex]
+            fields = known_inhibition_zones(dest, unit.owner, snapshot) if known_only else dest.get_all_inhibition_zones()
+            obstacles = get_hex_collision_obstacles(galaxy, system, target.in_hex, unit)
+            arrival = coord, point, fuel, turns, recharge
+            for endpoint in firing_positions(unit, target, dest, fields, approach_range):
+                try:
+                    validate_destination_clearance(endpoint, obstacles, boundary=boundary)
+                    local(target.in_hex, endpoint)
+                    return result()
+                except NoSafePathError:
+                    coord, point, fuel, turns, recharge = arrival
+            return None
         endpoint = position_at_distance_from_target(
             point, target.position, approach_range - 5
         )

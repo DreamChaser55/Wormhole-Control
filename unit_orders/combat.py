@@ -1,5 +1,6 @@
 from tactical_abilities import combat_target
 from unit_orders.base import OrderTargetField
+from unit_targeting import attack_standoff
 import logging
 from game_logging import format_unit_for_log
 from typing import Dict, Optional, Any, TYPE_CHECKING
@@ -209,7 +210,7 @@ class AttackOrder(Order):
             move_order = MoveOrder.for_unit_approach(
                 self.unit,
                 target_unit,
-                max(1.0, min_turret_range - 5.0),
+                attack_standoff(min_turret_range),
                 parent_order=self,
             )
             self.add_sub_order(move_order)
@@ -251,7 +252,7 @@ class AttackOrder(Order):
                 weapons.clear_target()
             return
 
-        standoff_distance = max(1.0, min_turret_range - 5.0)
+        standoff_distance = attack_standoff(min_turret_range)
 
         in_the_same_system_and_hex = (self.unit.in_system == target_unit.in_system and self.unit.in_hex == target_unit.in_hex)
         
@@ -283,7 +284,8 @@ class AttackOrder(Order):
                         approach_resolved = current_sub.parameters.get("approach_position_resolved", True)
                         if approach_resolved:
                             current_offset = distance(dest_pos, target_unit.position)
-                            if abs(current_offset - standoff_distance) > 15.0:
+                            if (current_offset >= min_turret_range or
+                                    current_sub.parameters.get("standoff_distance") != standoff_distance):
                                 target_moved = True
 
                     if target_moved:

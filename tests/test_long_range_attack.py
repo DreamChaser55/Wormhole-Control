@@ -519,3 +519,29 @@ def test_pursuit_moves_and_fires_when_target_retreats(battle, kind, distance):
         assert attacker.position == Position(step - 50, 0)
         assert target.current_hit_points < hp
         assert attacker.commander_component.current_order is order
+
+
+@pytest.mark.parametrize('component, expected_x', [(None, 2395.22), ('Engines', 1795.22)])
+def test_remote_moon_attack_and_preview_share_outward_endpoint(battle, component, expected_x):
+    from domain.celestials import Moon
+    game, player, unit, target = battle
+    system = game.galaxy.systems['Sol']
+    system.hexes[target.in_hex].units.remove(target)
+    target.in_hex = (0, 1)
+    target.position = Position(1200.22, 0)
+    system.hexes[target.in_hex].units.append(target)
+    system.add_celestial_body(Moon(target.in_hex, 'Sol'))
+    system.hexes[target.in_hex].update_static_inhibition_zones()
+    create_combat_ship(game.galaxy, player, 'Spotter', target.in_hex, pos=(1500, 0))
+    for turret in unit.weapons_component.turrets:
+        if turret.variant == TurretVariant.LONG_RANGE:
+            turret.range = 1200
+    actor = next(v for v in build_observation(game, player)['units'] if v['id'] == unit.id)
+    options = actor['command_options']['attack_long_range']
+    assert target.id in options['target_ids']
+    assert 'Engines' in options['target_components'][str(target.id)]
+    assert issue(game, player, Command('attack_long_range', (unit.id,), target_id=target.id,
+                                       target_component=component)).accepted
+    unit.commander_component.prepare_for_movement()
+    move = unit.commander_component.current_order.sub_orders[0]
+    assert move.parameters['destination_position'].x == pytest.approx(expected_x)

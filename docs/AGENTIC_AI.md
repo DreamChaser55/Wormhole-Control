@@ -751,6 +751,11 @@ complete equipment validation, including removals. See [field refitting](REFEREN
 for costs and settlement, and [retrofit persistence](SAVE_FORMAT.md#retrofit-settlement)
 for saved payer and salvage ownership.
 
+For both attack modes, `target_ids` lists hull shots. Check `target_components`
+independently for legal subsystem shots, including targets with no hull approach.
+Preview and execution try alternate bearings and shorter firing positions if the
+preferred position is blocked.
+
 `attack` and `attack_long_range` share `unit_ids`, `target_id`, optional
 `target_component`, and `queue`; coordinates are unused. Discovery exposes eligible
 unit and deployable targets. The long-range command requires functional Weapons and

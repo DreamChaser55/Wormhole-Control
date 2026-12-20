@@ -358,10 +358,6 @@ def command_guidance(
 
     from unit_targeting import attack_blocker, legacy_target_blocker
     target_options = {
-        "attack": [candidate.id for candidate in enemy_units if attack_blocker(unit, candidate, game.galaxy) is None],
-        "attack_long_range": [candidate.id for candidate in enemy_units
-                              if getattr(unit, "weapons_component", None)
-                              and attack_blocker(unit, candidate, game.galaxy, long_range_only=True) is None],
         "protect": [candidate.id for candidate in friendly_units],
         "repair": [candidate.id for candidate in friendly_units],
         "unload_resources": [
@@ -413,9 +409,8 @@ def command_guidance(
             legal.add('continuous_antimatter_transport')
     for command_type, target_ids in target_options.items():
         if command_type in supported:
-            if command_type not in {"attack", "attack_long_range"}:
-                target_ids = [candidate.id for candidate in friendly_units if candidate.id in target_ids
-                              and utility_approach_blocker(unit, candidate, game.galaxy, command_type) is None]
+            target_ids = [candidate.id for candidate in friendly_units if candidate.id in target_ids
+                          and utility_approach_blocker(unit, candidate, game.galaxy, command_type) is None]
             options[command_type] = {"target_ids": target_ids}
             if target_ids:
                 legal.add(command_type)
@@ -434,8 +429,21 @@ def command_guidance(
                                     'same_unit': True, 'queue': True})
 
     for kind in ("attack", "attack_long_range"):
-        if kind in options:
-            options[kind]["target_components"] = {str(candidate.id): public_target_components(candidate) for candidate in enemy_units if candidate.id in options[kind]["target_ids"]}
+        if kind not in supported:
+            continue
+        hulls, components = [], {}
+        for candidate in enemy_units:
+            ranged = kind == "attack_long_range"
+            if attack_blocker(unit, candidate, game.galaxy, long_range_only=ranged) is None:
+                hulls.append(candidate.id)
+            names = public_target_components(candidate)
+            # All public subsystems use the same half-range policy.
+            if names and attack_blocker(unit, candidate, game.galaxy, long_range_only=ranged,
+                                        target_component=names[0]) is None:
+                components[str(candidate.id)] = names
+        options[kind] = {"target_ids": hulls, "target_components": components}
+        if hulls or components:
+            legal.add(kind)
 
     colony = getattr(unit, "colony_component", None)
     if colony is not None:
