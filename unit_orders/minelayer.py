@@ -38,7 +38,7 @@ class LayMinefieldOrder(Order):
         minelayer = self.unit.get_component(MinelayerComponent)
         if not minelayer or minelayer.is_destroyed:
             logger.debug(f"{format_unit_for_log(self.unit)} cannot lay minefield: Minelayer component missing or destroyed.")
-            self.status = OrderStatus.FAILED
+            self.fail('capability_unavailable')
             return self.status
 
         system_name = self.unit.in_system
@@ -52,6 +52,6 @@ class LayMinefieldOrder(Order):
             self.status = OrderStatus.COMPLETED
         else:
             logger.debug(f"{format_unit_for_log(self.unit)} failed to deploy minefield.")
-            self.status = OrderStatus.FAILED
+            self.fail(minelayer.deployment_quote(target_galaxy)['blocker'] or 'deployment_unavailable')
 
         return self.status

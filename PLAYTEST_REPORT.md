@@ -27,15 +27,6 @@ I launched the visible game with `DEBUG_LOG=true` through `.venv\Scripts\python.
 
 ## Orders, navigation and controller feedback
 
-### Mine deployment fails immediately with no useful reason · Medium
-
-Minelayer 69 laid an anti-ship field on R187 and deployed a queued anti-strikecraft field after moving on R191. On R194 five more fields at one position cost 1,500 credits and 100 AM. The fields each showed five mines and a 300-unit radius. Two independent failures produced the same feedback.
-
-- **Insufficient fuel.** With 8 AM remaining, `lay_minefield` was still in `legal_commands` and offered both types without costs. From `playtest_90fc7012_r194.json`, issue `{"type":"lay_minefield","unit_ids":[69]}`. The command returned accepted and applied. The immediate terminal outcome in event 114 was `failed` with reason `failed`. Only the debug log explained the 20 AM requirement.
-- **Full sector.** After a 35 AM refill in two installments and a successful eighth field, 69 had 23 AM left on R199. A ninth field failed identically in event 118. The log identified the separate 8/8 sector limit. Neither failure charged resources. The following briefings both said “Idle after finishing orders”.
-
-[Issuance and execution are distinct](docs/AGENTIC_AI.md#commit-guarantees-and-lifecycle-feedback). Add cost, current shortfall and visible sector capacity to [the options](game_ai/rules.py#L618). Propagate safe reason codes from [the component](unit_components/minelayer.py#L74) through [the order](unit_orders/minelayer.py#L44). Avoid disclosing hidden enemy fields. Recheck on arrival for queued deployments.
-
 ### Remote construction loses five movement steps · Medium
 
 On R29 I queued a Metal Refinery Station for Constructor 27 at Gliese 581 [-3, 2], (330, 0). Its 500-unit range covered the site at the R42 opening, when it was at (800.15, 0). It stayed in `approaching` through R46, spent another 2.5 AM, and reached (330, 0) at R47 with the first construction step still to come. The hull and site then coincided.
@@ -158,7 +149,7 @@ Redshift built and fortified two colonies beyond its homeworld, established mini
 
 ## Coverage and limits
 
-I submitted **171 commands across 44 of 56 command types** in 63 distinct accepted batches. This excludes the duplicate ID replay and 12 rejected command requests. The accepted batches applied 183 operations, including the two mine orders that failed during execution. Most rejections were boundary tests.
+I submitted **171 commands across 44 of 56 command types** in 63 distinct accepted batches. This excludes the duplicate ID replay and 12 rejected command requests. The accepted batches applied 183 operations, including synchronous orders. Most rejections were boundary tests.
 
 I audited all 201 opening observations, including the final one. Treasury minus reservations matched available resources, reservation rows reconciled, upkeep totals matched the breakdown and owned fuel stayed within tank bounds. I found no duplicate IDs in a single unit list or terminal history, no missing briefing entries flagged by the omission counter, and no enemy order, storage balance or intelligence component in the checked enemy unit views. The session's control log contained no warning, error, critical or traceback entries.
 

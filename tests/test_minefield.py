@@ -464,3 +464,48 @@ def test_mine_crossing_without_final_contact_and_lethal_overlap():
     processor._process_minefield_detonations(victim.owner)
     assert victim.current_hit_points == 0 and victim not in sector.units
     assert [field.mines_remaining for field in fields] == [1, 2]
+
+
+def test_mine_options_preflight_and_safe_terminal_reasons():
+    from tests.support.campaigns import campaign, ship
+    from tests.support.commands import issue
+    from game_ai.contracts import Command
+    from game_ai.observation import build_observation
+    game = campaign()
+    game.galaxy.game = game
+    unit = ship(game)
+    unit.add_component(MinelayerComponent(unit))
+    unit.owner.credits = 3000
+    tank = unit.antimatter_component
+    tank.current_amount = 8
+    sector = game.galaxy.systems['Sol'].hexes[(0, 0)]
+    command = Command('lay_minefield', (unit.id,))
+    def view():
+        return build_observation(game, unit.owner)['units'][0]
+    quote = view()['command_options']['lay_minefield']
+    assert quote['shortfall']['antimatter'] == MINEFIELD_ANTIMATTER_COST - 8
+    assert 'lay_minefield' not in view()['legal_commands']
+    assert issue(game, unit.owner, command).errors[0].code == 'insufficient_antimatter'
+    unit.commander_component.add_order(LayMinefieldOrder(unit))
+    assert unit.owner.order_history[-1]['reason'] == 'insufficient_antimatter'
+    tank.current_amount = 50
+    for _ in range(8):
+        sector.add_minefield(Minefield(game.players[1], Position(0, 0), (0, 0), 'Sol'))
+    assert view()['command_options']['lay_minefield']['visible_fields'] == 0
+    assert issue(game, unit.owner, command).accepted
+    assert unit.owner.order_history[-1]['reason'] == 'deployment_unavailable'
+    for field in sector.minefields:
+        field.reveal_to(unit.owner)
+    assert issue(game, unit.owner, command).errors[0].code == 'sector_minefield_limit'
+    unit.commander_component.clear_explicit_orders()
+    unit.commander_component.add_order(LayMinefieldOrder(unit))
+    assert unit.owner.order_history[-1]['reason'] == 'sector_minefield_limit'
+    assert unit.owner.credits == 3000 and tank.current_amount == 50
+    # A queued deployment behind travel is checked in its arrival sector.
+    from unit_components.movement import Engines
+    unit.add_component(Engines(unit, speed=100))
+    move = Command('move', (unit.id,), system_name='Sol', hex_coord=(0, 0), position=(600, 0))
+    assert issue(game, unit.owner, move, Command('lay_minefield', (unit.id,), queue=True)).accepted
+    tank.current_amount = 8
+    unit.commander_component.cancel_order(unit.commander_component.current_order.local_order_id)
+    assert unit.owner.order_history[-1]['reason'] == 'insufficient_antimatter'

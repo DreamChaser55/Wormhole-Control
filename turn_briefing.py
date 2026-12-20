@@ -260,7 +260,8 @@ def order_outcome(order, outcome, reason, *, jump_fuel_failure=None):
         if jump_fuel_failure:
             detail += (f" (jump requires {jump_fuel_failure['required_antimatter']:g} AM, "
                        f"short by {jump_fuel_failure['shortfall_antimatter']:g} AM)")
-        record(_game(order.unit), player, "problem", detail, subject=order.unit)
+        record(_game(order.unit), player, "problem", detail, subject=order.unit,
+               during_planning=order.order_type.name == "LAY_MINEFIELD")
     elif outcome == "completed" and order.order_type.name in {
         "INFILTRATE_UNIT", "INFILTRATE_PLANET", "RELOCATE_AGENT", "SABOTAGE",
         "ELIMINATE_AGENT", "EXTRACT_AGENT",
@@ -423,6 +424,12 @@ def finish_window(game, player):
         return
     refresh_discoveries(game)
     previously_busy = set(state.busy_unit_ids)
+    # Failed deployments have a problem entry, including failures during planning.
+    for event in reversed(getattr(player, 'order_history', ())):
+        if event['turn'] < state.from_turn:
+            break
+        if event['type'] == 'lay_minefield' and event['outcome'] == 'failed':
+            previously_busy.discard(event['unit_id'])
     if previously_busy:
         for unit in _owned_units(game, player):
             if unit.id in previously_busy and not _has_orders(unit):

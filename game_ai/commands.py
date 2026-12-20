@@ -125,6 +125,8 @@ class _BatchProjection:
         self._am_sabotage_hosts: set[int] = set()
         self._agent_sabotage: dict[int, str | None] = {}
         self._ci_credit_spend = 0.0
+        self._mine_spend = 0.0
+        self._mine_counts = {}
         self._ci_antimatter: dict[int, float] = {}
         self._ci_cooldowns: dict[int, int] = {}
         self._tactical_spent = {}
@@ -286,7 +288,7 @@ class _BatchProjection:
         treasury = resource_balances(self.player)
         self._available = {name: treasury[name] + getattr(self._refunds, name)
                            - getattr(self._planetary_upgrade_spend, name) for name in RESOURCE_NAMES}
-        self._credits -= self._ci_credit_spend
+        self._credits -= self._ci_credit_spend + self._mine_spend
         self._resource_reservations = []
         self._docking_slots = dict(self._settled_docks)
         for unit_id, entries in self._order_ledger.items():
@@ -759,7 +761,21 @@ class _BatchProjection:
         entry = entries[0]
         entry["started"] = True
         params, kind = entry["parameters"], entry["type"]
-        if kind == 'dismantle_unit':
+        if kind == 'lay_minefield':
+            from unit_components.minelayer import MinelayerComponent
+            layer = unit.get_component(MinelayerComponent)
+            sector = unit.in_system, unit.in_hex
+            count = self._mine_counts.get(sector, 0)
+            quote = layer.deployment_quote(self.game.galaxy, credits=self._credits,
+                                           fuel=self.tactical_budget(unit), additional_fields=count)
+            if quote['blocker']:
+                raise _Rejected(quote['blocker'], "Mine deployment unavailable: " + quote['blocker'].replace('_', ' '))
+            self._mine_counts[sector] = count + 1
+            self._mine_spend += layer.credit_cost
+            self._credits -= layer.credit_cost
+            self._tactical_spent[unit.id] = self._tactical_spent.get(unit.id, 0) + layer.antimatter_cost
+            entry['settled'] = True
+        elif kind == 'dismantle_unit':
             from campaign_graph import find_unit
             from dismantling import evaluate, in_range, tree, bays_for
             target = find_unit(self.game.galaxy, params.get('target_unit_id'))

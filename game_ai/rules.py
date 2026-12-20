@@ -624,10 +624,10 @@ def command_guidance(
             legal.add('toggle_ability')
 
     if "lay_minefield" in supported:
-        options["lay_minefield"] = {
-            "minefield_types": ["anti_ship", "anti_strikecraft"]
-        }
-        legal.add("lay_minefield")
+        quote = _component_by_name(unit, "MinelayerComponent").deployment_quote(game.galaxy)
+        options["lay_minefield"] = dict(quote, minefield_types=["anti_ship", "anti_strikecraft"])
+        if not quote['blocker']:
+            legal.add("lay_minefield")
 
     inhibitor = getattr(unit, "inhibitor_component", None)
     if "toggle_inhibitor" in supported and inhibitor is not None:

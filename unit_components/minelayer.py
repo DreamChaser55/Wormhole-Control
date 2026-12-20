@@ -69,6 +69,34 @@ class MinelayerComponent(UnitComponent):
         })
         return data
 
+    def deployment_quote(self, galaxy, *, credits=None, fuel=None, additional_fields=0):
+        """Public limits only. Hidden mines can still prevent placement at execution."""
+        from domain.players import are_allies
+        unit = self.unit
+        sector = galaxy.systems[unit.in_system].hexes[unit.in_hex]
+        count = additional_fields + sum(are_allies(m.owner, unit.owner) or m.is_revealed_to(unit.owner)
+                                        for m in sector.minefields)
+        tank = unit.antimatter_component
+        if credits is None:
+            credits = unit.owner.credits
+        if fuel is None:
+            fuel = tank.current_amount if tank and not tank.is_destroyed else 0
+        shortfall = dict(credits=max(0, self.credit_cost - credits), antimatter=max(0, self.antimatter_cost - fuel))
+        blocker = None
+        if self.is_destroyed:
+            blocker = 'capability_unavailable'
+        elif shortfall['credits']:
+            blocker = 'insufficient_credits'
+        elif not tank or tank.is_destroyed:
+            blocker = 'storage_unavailable'
+        elif shortfall['antimatter']:
+            blocker = 'insufficient_antimatter'
+        elif count >= MAX_MINEFIELDS_PER_HEX:
+            blocker = 'sector_minefield_limit'
+        return dict(cost=dict(credits=self.credit_cost, antimatter=self.antimatter_cost),
+                    shortfall=shortfall, visible_fields=count, sector_limit=MAX_MINEFIELDS_PER_HEX,
+                    blocker=blocker, rechecked_on_execution=True)
+
     def can_lay_mine(self, galaxy: 'Galaxy', system_name: str, hex_coord: 'HexCoord') -> Tuple[bool, str]:
         if self.is_destroyed:
             return False, "Minelayer component is destroyed."
@@ -80,7 +108,7 @@ class MinelayerComponent(UnitComponent):
             return False, f"Insufficient credits ({self.unit.owner.credits:.0f}/{self.credit_cost:.0f})."
 
         am_comp = self.unit.antimatter_component
-        if not am_comp or am_comp.current_amount < self.antimatter_cost:
+        if not am_comp or am_comp.is_destroyed or am_comp.current_amount < self.antimatter_cost:
             current_am = am_comp.current_amount if am_comp else 0.0
             return False, f"Insufficient antimatter ({current_am:.1f}/{self.antimatter_cost:.1f})."
 

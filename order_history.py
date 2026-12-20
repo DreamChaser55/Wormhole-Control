@@ -11,6 +11,7 @@ PUBLIC_REASONS = frozenset({"wing_service_required", "wing_endurance_expired", "
     "ability_interrupted", "titan_limit_reached", "firing_blocked", "invalid_target", "link_occupied", "link_cycle",
     "unit_destroyed", "unit_dismantled", "dismantling_conflict", "target_out_of_range", "ownership_lost", "target_unavailable", "target_not_visible", "capability_unavailable",
     "assault_repulsed", "insufficient_troops", "cooldown_active", "insufficient_resources", "insufficient_population", "insufficient_capacity", "invalid_parameters",
+    "insufficient_credits", "sector_minefield_limit", "deployment_unavailable",
     "path_unavailable", "hazard_blocked", "construction_unavailable", "refit_unavailable", "ability_unavailable", "ability_expired"}) | JUMP_FUEL_REASONS
 
 
