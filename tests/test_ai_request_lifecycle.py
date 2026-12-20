@@ -287,7 +287,8 @@ def test_game_observation_and_mutations_stay_on_main_thread(make_coordinator, mo
     def observe(*_):
         assert get_ident() == main
         return {}
-    def apply(*_):
+    def apply(*_, review_replacements):
+        assert review_replacements is True
         assert get_ident() == main
         return CommandResult(accepted=True)
     monkeypatch.setattr("game_ai.coordinator.build_observation", observe)
