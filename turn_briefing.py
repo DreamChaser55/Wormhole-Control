@@ -48,11 +48,13 @@ class TurnSummary:
     entries: tuple[BriefingEntry, ...] = ()
     economy: tuple[tuple[str, float], ...] = tuple((key, 0.0) for key in METRICS)
     omitted_count: int = 0
+    opening_delta: tuple[tuple[str, float], ...] | None = None
 
     def to_dict(self):
         return {"from_turn": self.from_turn, "to_turn": self.to_turn,
                 "entries": [entry.to_dict() for entry in self.entries],
-                "economy": dict(self.economy), "omitted_count": self.omitted_count}
+                "economy": dict(self.economy), "omitted_count": self.omitted_count,
+                "opening_delta": dict(self.opening_delta) if self.opening_delta is not None else None}
 
 
 @dataclass
@@ -63,6 +65,7 @@ class BriefingState:
     sequence: int = 0
     pending: list[BriefingEntry] = field(default_factory=list)
     omitted_count: int = 0
+    opening_balance: dict[str, float] | None = None
     baseline: dict[str, float] = field(default_factory=lambda: dict.fromkeys(METRICS, 0.0))
     seen: dict[str, list[str]] = field(default_factory=dict)
     current: TurnSummary = field(default_factory=TurnSummary)
@@ -438,10 +441,14 @@ def finish_window(game, player):
     previous_low = state.low_antimatter_at_turn_start
     low_ids = (str(ship["unit_id"]) for ship in current_low_antimatter_ships(game, player))
     state.low_antimatter_at_turn_start = {unit_id: unit_id not in previous_low for unit_id in low_ids}
-    delta = tuple((key, round(value - state.baseline[key], 6))
-                  for key, value in economy_snapshot(game, player).items())
+    opening = economy_snapshot(game, player)
+    def changes(baseline):
+        return tuple((key, round(value - baseline[key], 6)) for key, value in opening.items())
     state.current = TurnSummary(state.from_turn, int(game.turn_number),
-        tuple(sorted(state.pending, key=lambda e: (PRIORITY[e.category], e.category, e.event_id))), delta, state.omitted_count)
+        tuple(sorted(state.pending, key=lambda e: (PRIORITY[e.category], e.category, e.event_id))),
+        changes(state.baseline), state.omitted_count,
+        changes(state.opening_balance) if state.opening_balance is not None else None)
+    state.opening_balance = opening
     state.collecting = False
     state.pending, state.omitted_count = [], 0
     state.acknowledged = False
@@ -498,6 +505,7 @@ def current_construction(game, player):
 def summary_view(player, game=None):
     state = _state(player)
     summary = copy.deepcopy((state.current if state else TurnSummary()).to_dict())
+    summary["economy_window"] = "previous_end_turn_to_opening" if summary["from_turn"] else "setup_to_opening"
     if game is not None:
         rows = current_construction(game, player)
         if rows:
@@ -584,7 +592,7 @@ def state_from_dict(raw):
         return result
 
     if isinstance(raw, dict):
-        raw = {"busy_unit_ids": [], "low_antimatter_at_turn_start": {}, **raw}
+        raw = {"opening_balance": None, "busy_unit_ids": [], "low_antimatter_at_turn_start": {}, **raw}
     fields(raw, BriefingState.__dataclass_fields__)
     busy = raw["busy_unit_ids"]
     if not isinstance(busy, list) or len({integer(value) for value in busy}) != len(busy):
@@ -595,6 +603,8 @@ def state_from_dict(raw):
     for key in ("sequence", "from_turn", "omitted_count"):
         integer(raw[key])
     baseline = metrics(raw["baseline"], nonnegative=True)
+    if raw["opening_balance"] is not None:
+        raw["opening_balance"] = metrics(raw["opening_balance"], nonnegative=True)
     waits = raw['fuel_waits']
     if (not isinstance(waits, dict) or len(waits) > MAX_ENTRIES
             or any(not unit_id_key(key) or len(key) > 30
@@ -613,13 +623,16 @@ def state_from_dict(raw):
         if not isinstance(values, list) or any(not isinstance(v, str) or len(v) > 500 for v in values) or len(values) != len(set(values)):
             raise ValueError("Invalid briefing discovery keys")
     report = raw["current"]
-    fields(report, ("from_turn", "to_turn", "entries", "economy", "omitted_count"))
+    if isinstance(report, dict):
+        report = {"opening_delta": None, **report}
+    fields(report, TurnSummary.__dataclass_fields__)
     for key in ("from_turn", "to_turn", "omitted_count"):
         integer(report[key])
     if report["from_turn"] > report["to_turn"]:
         raise ValueError("Invalid briefing window")
     current = TurnSummary(report["from_turn"], report["to_turn"], tuple(entries(report["entries"])),
-                          tuple(metrics(report["economy"]).items()), report["omitted_count"])
+                          tuple(metrics(report["economy"]).items()), report["omitted_count"],
+                          tuple(metrics(report["opening_delta"]).items()) if report["opening_delta"] is not None else None)
     pending = entries(raw["pending"])
     if any(not max(1, current.from_turn) <= entry.turn <= current.to_turn for entry in current.entries):
         raise ValueError("Briefing event outside report window")

@@ -178,6 +178,9 @@ fabricated or remembered hidden ID cannot bypass fog of war.
 Every built-in planning request and Codex observation includes `turn_summary`
 in its observation JSON. It contains `from_turn`,
 `to_turn`, priority-ordered `entries`, net `economy` changes, and `omitted_count`.
+The `economy_window` field labels the End Turn to opening window, or setup to
+first opening. The separate `opening_delta` includes planning effects and is null
+until two opening balances have been recorded.
 Turn zero as `from_turn` means campaign setup. Each entry has an event ID, round,
 category, historical subject ID/name/sector where authorized, detail, occurrence
 count and total amount. Unit combat and loss entries include the subject's

@@ -683,3 +683,24 @@ def test_briefing_reports_idle_transition_once():
         events = unit.owner.briefing.current.entries
         assert sum(e.detail == 'Idle after finishing orders' for e in events) == expected
         game.turn_number += 1
+
+
+def test_opening_delta_keeps_planning_debits_across_save_and_resolution():
+    game = setup()
+    owner = game.players[0]
+    owner.credits = 20000
+    initialize_campaign(game)
+    assert summary_view(owner)['opening_delta'] is None
+    owner.credits -= 2082
+    begin_window(game, owner)
+    restored = prepare_campaign(serialize_game_state(game)).state
+    owner = restored.players[0]
+    owner.credits += 23.59125
+    restored.turn_number += 1
+    finish_window(restored, owner)
+    report = summary_view(owner)
+    assert report['economy_window'] == 'previous_end_turn_to_opening'
+    assert report['economy']['credits'] == 23.59125
+    assert report['opening_delta']['credits'] == -2058.40875
+    owner.credits = 0
+    assert summary_view(owner) == report

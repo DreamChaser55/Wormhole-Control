@@ -77,7 +77,11 @@ def summary_html(summary, low_ships=()):
                 f'{fuel["current"]:g}/{fuel["maximum"]:g} AM'
             ))
     lines.append("<br><b>Economy — net change</b>")
+    lines.append("End Turn to this opening" if summary.from_turn else "Campaign start to this opening")
     lines.extend(f"{key.title()}: {value:+g}" for key, value in summary.economy)
+    if summary.opening_delta is not None:
+        lines.append("<b>Opening to opening, including planning</b>")
+        lines.extend(f"{key.title()}: {value:+g}" for key, value in summary.opening_delta)
     return "<br>".join(lines)
 
 

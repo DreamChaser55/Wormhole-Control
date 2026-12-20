@@ -27,10 +27,6 @@ I launched the visible game with `DEBUG_LOG=true` through `.venv\Scripts\python.
 
 ## Orders, navigation and controller feedback
 
-### The briefing footer is easy to misread · Low
-
-The [briefing window](turn_briefing.py#L416) starts at End Turn as documented. R2 showed +23.59125 credits alongside a fortification event, although starting credits fell from 20,000 to about 17,941.59 after the upgrade and two builds. R30 reported +1.599371 population even though the R29 immediate load of 10 took opening-to-opening population from 80.09485 to 71.69422. Both figures reconcile using the post-command baseline. Label the window explicitly and provide planning debits or an opening-to-opening delta so a planner can balance the full turn.
-
 ### Missing context on the owner's extraction and transfer orders · Low
 
 During R171 I extracted agent 2 and queued retrieval of agent 1. On R173 my own `intelligence` still located agent 1 on Moon 23, yet 50's active `extract_agent` showed empty parameters and progress. Its Move child said the target was unavailable. [Order serialization](game_ai/order_view.py#L250) deliberately redacts private operations. Show the owner a stable reference and distance or ETA when that same observation already discloses the host. Keep allied and enemy views restricted.

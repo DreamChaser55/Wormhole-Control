@@ -210,8 +210,9 @@ intelligence outcomes, and incoming-message counts by sender. Combat and sensor
 discoveries include shared allied information. Production, orders and economy
 remain personal. Repeated hits are aggregated; ordinary movement, successful
 support orders, voluntary cancellations and normal temporary-unit expiration are
-omitted. The economy footer shows net credits, metal, crystal and total colony
-population changes.
+omitted. The economy footer shows changes in credits, metal, crystal and total
+colony population since End Turn. From the second recorded opening, a second
+line for each balance includes planning expenses and immediate population loads.
 
 A surviving owned unit that finishes its orders and becomes idle appears once
 in the next briefing. It stays quiet on later turns until it finishes new work.
