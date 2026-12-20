@@ -303,6 +303,9 @@ def test_commander_stances():
         (0, 1): hex_jump,
         (0, 5): hex_far
     }
+    from constants import SECTOR_CIRCLE_RADIUS_LOGICAL
+    for sector in mock_system.hexes.values():
+        sector.boundary_circle = Circle(Position(0, 0), SECTOR_CIRCLE_RADIUS_LOGICAL)
     mock_galaxy.systems = {"Sol": mock_system}
 
     # Test Stance: DO_NOTHING

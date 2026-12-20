@@ -94,7 +94,8 @@ def test_phases_paint_before_work_and_completion_follows_resolution(make_progres
         clock.return_value += .25
         return {}
 
-    def apply(*_):
+    def apply(*_, review_replacements):
+        assert review_replacements
         phases_at_work.append(coordinator.progress_snapshot().phase)
         clock.return_value += .5
         return CommandResult(accepted=True)
