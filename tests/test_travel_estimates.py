@@ -98,3 +98,28 @@ def test_black_hole_doubles_new_hyperdrive_recharge():
     unit.in_hex = (1, 0)
     drive.start_recharge()
     assert drive.recharge_time_remaining == drive.RECHARGE_DURATION
+
+
+@pytest.mark.parametrize('kind,start,end', [('debris', 0, 800), ('debris', 1850, 2400),
+                                             ('hydrogen', 3900, 3200)])
+def test_propulsion_quote_matches_each_resolved_step(kind, start, end):
+    from constants import HullSize, NebulaType
+    from domain.celestials import DebrisField, Nebula
+    game = campaign()
+    unit = ship(game, hull=HullSize.MEDIUM)
+    unit.position = Position(start, 0)
+    unit.add_component(Engines(unit, speed=100))
+    body = (DebrisField((0, 0), 'Sol') if kind == 'debris'
+            else Nebula((0, 0), 'Sol', NebulaType.HYDROGEN))
+    game.galaxy.systems['Sol'].add_celestial_body(body)
+    dest = SimpleNamespace(in_system='Sol', in_hex=(0, 0), position=Position(end, 0))
+    quote = estimate_approach(unit, game.galaxy, dest, approach_range=5)
+    assert issue(game, unit.owner, Command('move', (unit.id,), system_name='Sol',
+                                           hex_coord=(0, 0), position=(end, 0))).accepted
+    before = unit.antimatter_component.current_amount
+    for _ in range(quote.turns):
+        assert unit.position != dest.position
+        TurnProcessor(game)._process_movement(unit.owner)
+        unit.update()
+    assert unit.position == dest.position
+    assert before - unit.antimatter_component.current_amount == pytest.approx(quote.fuel)

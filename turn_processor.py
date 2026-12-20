@@ -367,12 +367,12 @@ class TurnProcessor:
                         )
                         continue
 
-                    from custom_unit_templates import get_sublight_antimatter_cost_per_turn
-                    from environmental_effects import modifiers_for_unit, sublight_speed
-                    effective_speed = sublight_speed(unit)
+                    from environmental_effects import modifiers_for_unit
+                    from movement_costs import propulsion_step
+                    terrain = modifiers_for_unit(unit)
+                    effective_speed, sublight_cost = propulsion_step(
+                        unit, unit.engines_component.effective_speed, terrain.speed_multiplier, terrain.fuel_multiplier)
                     current_hex_obj = system.hexes.get(unit.in_hex)
-                    sublight_cost = get_sublight_antimatter_cost_per_turn(unit.hull_size, effective_speed)
-                    sublight_cost *= modifiers_for_unit(unit).fuel_multiplier
 
                     target_pos_in_sector = unit.engines_component.move_target
                     new_pos = move_towards_position(unit.position, target_pos_in_sector, effective_speed)

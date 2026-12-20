@@ -51,7 +51,6 @@ def construction_progress(unit, order, active):
 
 def journey_progress(unit, order, known_targets, known_body_ids=None):
     """Describe the active planned leg using public intent and current equipment."""
-    import math
     from types import SimpleNamespace
     from geometry import distance
     from antimatter_logistics import estimate_approach
@@ -126,20 +125,21 @@ def journey_progress(unit, order, known_targets, known_body_ids=None):
         estimate = estimate_approach(unit, galaxy, target, approach_range=5.0, known_only=True,
                                      remaining_local_waypoints=local_waypoints)
     turns = min(10000, estimate.turns) if estimate else None
-    from custom_unit_templates import (get_sublight_antimatter_cost_per_turn,
-                                      get_hyperdrive_hex_jump_cost, get_hyperdrive_system_jump_cost)
-    from environmental_effects import sublight_speed, modifiers_for_unit
-    from movement_costs import fuel_free_sublight
+    from custom_unit_templates import get_hyperdrive_hex_jump_cost, get_hyperdrive_system_jump_cost
+    from environmental_effects import modifiers_for_unit
+    from movement_costs import estimate_leg, propulsion_step
     local_distance = distance(unit.position, destination) if local else None
     leg_turns = None
     leg_kind = 'sublight'
     fuel_step = 0.0
     if local:
-        speed = sublight_speed(unit)
-        if speed > 0:
-            leg_turns = min(10000, math.ceil(local_distance / speed))
-        if local_distance >= 0.01 and not fuel_free_sublight(unit):
-            fuel_step = get_sublight_antimatter_cost_per_turn(unit.hull_size, speed) * modifiers_for_unit(unit).fuel_multiplier
+        engines = unit.engines_component
+        if engines and engines.is_operational:
+            speed = engines.effective_speed
+            leg_turns = min(10000, estimate_leg(unit, sector, unit.position, destination, speed)[0])
+            if local_distance >= 0.01:
+                terrain = modifiers_for_unit(unit)
+                _, fuel_step = propulsion_step(unit, speed, terrain.speed_multiplier, terrain.fuel_multiplier)
     else:
         crossing = unit.in_system != system_name
         leg_kind = 'wormhole_transit' if crossing else 'sector_jump'
@@ -162,8 +162,8 @@ def journey_progress(unit, order, known_targets, known_body_ids=None):
             'drive_status': enum_name(drive.jump_status) if drive else None,
             'drive_recharge_owner_turns': recharge,
             'estimated_remaining_owner_turns': turns,
-            'estimated_remaining_antimatter': round(estimate.fuel, 2) if estimate else None,
-            'next_step_antimatter': round(fuel_step, 2),
+            'estimated_remaining_antimatter': round(estimate.fuel, 6) if estimate else None,
+            'next_step_antimatter': round(fuel_step, 6),
             'waiting_reason': waiting_reason,
             'estimate_conditional': True,
             'estimate_note': 'Current route and equipment; assumes unchanged targets/terrain and sufficient fuel. Future blockers may delay arrival.'}

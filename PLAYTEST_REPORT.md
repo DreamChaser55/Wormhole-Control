@@ -27,12 +27,6 @@ I launched the visible game with `DEBUG_LOG=true` through `.venv\Scripts\python.
 
 ## Orders, navigation and controller feedback
 
-### Debris travel overstates fuel despite correct travel time · Medium
-
-On R98 Hazard Escort 57 had 88 AM after jumping to the center of medium Debris Field 10. Its 800-unit leg stayed entirely in the field. The journey showed 11 owner turns, 27.5 AM remaining and 0.38 AM for the next movement step. With Hazard Shielding enabled, the ship used exactly 0.375 propulsion and 2 upkeep per step. At R109 it was at (800, 0) with 61.875 AM before any transfer. Actual consumption was **26.125**, an overestimate of 1.375. Abrasion took 0.5 HP per movement as expected. Unshielded ships 29 and 59 took 2 HP per qualifying move.
-
-[The estimate](antimatter_logistics.py#L317) applies drag to duration and uses base speed for propulsion. [Resolution](turn_processor.py#L370) uses post-drag speed and a local fuel multiplier. Reuse that calculation for the quote, including hydrogen discounts. Test a leg fully inside a field first, then one crossing the boundary. An overstated quote can make a viable delivery look unaffordable.
-
 ### Destroyed targets can leave confusing attack state · Medium
 
 On R125 ship 50 destroyed Patrol Escort 52. Its own attack completed. The R126 briefing confirmed the loss, yet Wing 42 still showed an active `attack_long_range` with unavailable target, an active Move and waypoint, and suspended stance. On R127 its history showed event 64, a generic cancellation dated R126. I gave it no replacement order in between. The R59 contact loss for Frigate 47 produced the useful `target_not_visible` reason and promoted its queued move.

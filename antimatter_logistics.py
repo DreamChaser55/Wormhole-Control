@@ -18,7 +18,6 @@ from geometry import (
     NoSafePathError,
     is_point_in_circle,
     get_closest_point_on_circle_edge,
-    segment_intersects_circle,
 )
 
 RECIPIENT_PRIORITIES = ('nearest', 'service_urgency')
@@ -62,7 +61,6 @@ def _movement_fuel_stalled(unit):
         return False
     current = unit.antimatter_component.current_amount
     from custom_unit_templates import (
-        get_sublight_antimatter_cost_per_turn,
         get_hyperdrive_hex_jump_cost,
         get_hyperdrive_system_jump_cost,
     )
@@ -249,20 +247,18 @@ def estimate_approach(unit, galaxy, target, origin=None, *, approach_range=ANTIM
     """Estimate a deterministic feasible approach without orders, IDs or mutations.
 
     Uses navigation's topology, jump waypoints, collision avoidance and fuel costs.
-    Terrain drag is conservatively charged for an entire intersecting leg. Future
-    harvesting, propulsion discounts and multiplication never finance a route.
+    Terrain is sampled at step origins. Future harvesting and multiplication
+    never finance a route.
     """
     from unit_orders.movement import get_hex_collision_obstacles
     from pathfinding import find_intersystem_path, find_hex_jump_path
     from custom_unit_templates import (
-        get_sublight_antimatter_cost_per_turn,
         get_hyperdrive_hex_jump_cost,
         get_hyperdrive_system_jump_cost,
     )
     from unit_components.enums import HyperdriveType
-    from celestial_descriptions import describe_body
-    from constants import HullSize, SECTOR_CIRCLE_RADIUS_LOGICAL
-    from movement_costs import fuel_free_sublight
+    from constants import SECTOR_CIRCLE_RADIUS_LOGICAL
+    from movement_costs import estimate_leg
 
     system, coord, point = origin or (unit.in_system, unit.in_hex, unit.position)
     fuel, turns = 0.0, 0
@@ -299,25 +295,8 @@ def estimate_approach(unit, galaxy, target, origin=None, *, approach_range=ANTIM
             boundary=boundary,
         )
         for end in [*waypoints, destination]:
-            drag = 1.0
-            if unit.hull_size != HullSize.STRIKECRAFT_WING:
-                for body in sector().celestial_bodies:
-                    description = describe_body(body)
-                    if description.effect_radius and (
-                        is_point_in_circle(
-                            point, Circle(body.position, description.effect_radius)
-                        )
-                        or segment_intersects_circle(
-                            point, end, Circle(body.position, description.effect_radius)
-                        )
-                    ):
-                        drag = min(
-                            drag, dict(description.effects).get("speed_multiplier", 1.0)
-                        )
-            duration = math.ceil(distance(point, end) / (speed * drag))
-            fuel += duration * (
-                (0.0 if fuel_free_sublight(unit) else get_sublight_antimatter_cost_per_turn(unit.hull_size, speed)) + upkeep
-            )
+            duration, propulsion = estimate_leg(unit, sector(), point, end, speed)
+            fuel += propulsion + duration * upkeep
             turns += duration
             recharge = max(0, recharge - duration)
             point = end
