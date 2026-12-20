@@ -30,20 +30,28 @@ def settings(seed=42, profile='normal'):
 
 
 def test_prompt_catalog_prefix_stays_stable_and_price_exceptions_keep_information():
-    base = {'name': 'Scout', 'resource_cost': {'credits': 100, 'metal': 5, 'crystal': 2}, 'description': 'Scout role'}
-    quotes = [dict(template_name='Scout', resource_cost=base['resource_cost'], replacement_shortfall={'credits': 0}, queued_shortfall={'metal': 0})]
+    base = {'name': 'Scout', 'template_name': 'SCOUT_MK1', 'resource_cost': {'credits': 100, 'metal': 5, 'crystal': 2}, 'description': 'Scout role'}
+    quotes = [dict(template_name='SCOUT_MK1', resource_cost=base['resource_cost'], replacement_shortfall={'credits': 0}, queued_shortfall={'metal': 0})]
     observation = {'ability_catalog': {'ion_bolt': {'range': 300}}, 'command_catalog': command_catalog(),
-        'units': [{'id': i, 'command_options': {'construct': {'template_names': ['Scout'], 'prices': copy.deepcopy(quotes)}}} for i in range(10)],
-        'action_catalogs': {'construction_templates': [{**base, 'resource_shortfall': {'credits': 0}}]}}
+        'units': [{'id': i, 'command_options': {'construct': {'template_names': ['SCOUT_MK1'], 'prices': copy.deepcopy(quotes)}}} for i in range(10)],
+        'action_catalogs': {'construction_templates': [{**base, 'resource_shortfall': {'credits': 2}}]}}
     observation['units'][1]['command_options']['construct']['prices'][0].update(
         resource_cost={'credits': 150, 'metal': 5, 'crystal': 2}, queued_shortfall={'metal': 3})
+    observation['units'][2]['command_options']['construct']['prices'][0].update(
+        replacement_shortfall={'credits': 0, 'metal': 0, 'crystal': 1})
+    observation['action_catalogs']['construction_templates'].append(
+        dict(base, template_name='SCOUT_MK2', resource_shortfall={'metal': 0}, resource_cost={'credits': 200, 'metal': 5, 'crystal': 2}))
     request = PlanningRequest('campaign', 'agent', 'AI', 1, observation, {})
     original = copy.deepcopy(request.to_dict())
     messages, metrics = planning_context(request)
     compact = expand_shared_values(json.loads(messages[-1]['content']))
     assert compact['observation']['units'][0]['command_options']['construct']['price_exceptions'] == []
     assert compact['observation']['units'][1]['command_options']['construct']['price_exceptions'] == [
-        {'template_name': 'Scout', 'resource_cost': {'credits': 150, 'metal': 5, 'crystal': 2}, 'queued_shortfall': {'metal': 3}}]
+        {'template_name': 'SCOUT_MK1', 'resource_cost': {'credits': 150, 'metal': 5, 'crystal': 2}, 'queued_shortfall': {'metal': 3}}]
+    assert compact['observation']['units'][2]['command_options']['construct']['price_exceptions'] == [
+        {'template_name': 'SCOUT_MK1', 'replacement_shortfall': {'credits': 0, 'metal': 0, 'crystal': 1}}]
+    assert compact['observation']['action_catalogs']['construction_template_availability'] == [
+        {'template_name': 'SCOUT_MK1', 'resource_shortfall': {'credits': 2}}]
     assert request.to_dict() == original
     assert metrics['content_input_chars'] < metrics['original_request_chars']
     assert metrics['serialized_input_chars'] < metrics['original_serialized_input_chars']

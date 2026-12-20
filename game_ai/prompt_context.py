@@ -6,8 +6,10 @@ import json
 
 CONTEXT_INSTRUCTIONS = (
     "Catalogs in the preceding developer message are shared definitions for this observation. "
-    "construction_templates and wing_templates are indexed by name. Their current availability "
-    "is in action_catalogs.*_availability. Constructor price_exceptions override the shared "
+    "Join construction_templates and wing_templates to availability and options by template_name. "
+    "The name is for display. Current availability "
+    "is in action_catalogs.*_availability. Rows without shortfalls or blockers may be omitted. "
+    "Constructor price_exceptions override the shared "
     "resource_cost by template_name; omitted shortfalls are zero. buildable_template_names "
     "still restrict each constructor's hardware and construct.template_names lists issuable builds. "
     "Preserve useful current/queued orders; compare replacement commands with those roots and "
@@ -195,12 +197,15 @@ def planning_context(request, *, compact=True, trim_quiet=True):
         definitions, availability = [], []
         for entry in actions.pop(key):
             dynamic = {name: entry.pop(name) for name in ("resource_shortfall", "replacement_blocker", "queued_blocker") if name in entry}
+            if not any(dynamic.get("resource_shortfall", {}).values()):
+                dynamic.pop("resource_shortfall", None)
             definitions.append(entry)
+            template_name = entry["template_name"]
             if dynamic:
-                availability.append({"name": entry["name"], **dynamic})
+                availability.append({"template_name": template_name, **dynamic})
             if key == "construction_templates":
-                prices[entry["name"]] = entry.get("resource_cost")
-        catalogs[key] = sorted(definitions, key=lambda entry: entry["name"])
+                prices[template_name] = entry.get("resource_cost")
+        catalogs[key] = sorted(definitions, key=lambda entry: entry["template_name"])
         actions[key.removesuffix("s") + "_availability"] = availability
     for unit in observation.get("units", []):
         options = unit.get("command_options", {})

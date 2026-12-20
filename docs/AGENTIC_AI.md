@@ -362,7 +362,9 @@ contact returns.
 
 The provider moves public command/ability/template definitions into a stable
 developer-message prefix before changing tactical state, memory and repair details.
-Template affordability and Titan blockers stay in the changing suffix. Constructor
+Template affordability and Titan blockers stay in the changing suffix. The shared
+catalog, availability and command options use `template_name` as their common key.
+Display names can repeat across different designs. Constructor
 quotes use shared template base prices plus explicit price/shortfall exceptions.
 Omitted shortfalls in this planning-only representation mean zero; per-unit buildable
 names and currently issuable names still restrict construction. The ordinary socket

@@ -39,21 +39,6 @@ The integrated `gpt-6-luna` opponent used low reasoning effort and up to two rep
 
 Uncached input totaled **8,607,131 tokens**. Output includes 61,110 reasoning tokens. Median request latency was 4.56 s, p95 was 7.09 s and the maximum was 10.05 s. Telemetry recorded 958.3 s of combined request latency and 114 applied operations. It did not supply the account's billed amount.
 
-### All constructor prices become exceptions · Medium
-
-[The compact planner](game_ai/prompt_context.py#L195) keys base prices by display `name`, then looks them up by `template_name`. For example, “Constructor” and `CONSTRUCTOR_MK1` never match. Each R1 builder sent 86 price exceptions even though all 86 costs matched the catalog. Only two entries per builder needed nonzero shortfalls. This also asks the model to reconcile display names in availability lists with machine keys in command options.
-
-For an offline comparison I expanded the dynamic message, removed only resource costs identical to the shared template, retained nonzero shortfalls, dropped rows containing just the key, then ran the same shared-value factoring again. The baseline re-encoded to the original length.
-
-| Socket fixture | Dynamic characters before | After | Saved |
-| --- | ---: | ---: | ---: |
-| R1 | 55,774 | 47,653 | 8,121 |
-| R33 | 127,906 | 115,906 | 12,000 |
-| R77 | 221,642 | 208,200 | 13,442 |
-| R201 | 220,502 | 213,312 | 7,190 |
-
-Use the machine key throughout the compact catalog and availability join. Test equal costs, an actual differing price, and one independently insufficient resource. These are character savings after deduplication. Token and invoice savings would need separate measurement.
-
 ## What worked and how it was checked
 
 | Area | Evidence from the campaign |
