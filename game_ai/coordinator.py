@@ -297,7 +297,10 @@ class AgentTurnCoordinator:
                 response_id=result.response_id, usage=result.usage,
                 latency_seconds=result.latency_seconds, prompt_metrics=result.prompt_metrics))
             return
-        command_result = CommandGateway(self.game).apply_batch(player, result.plan.batch)
+        command_result = CommandGateway(self.game).apply_batch(
+            player, result.plan.batch,
+            review_replacements=self._repair_attempts_used == 0 and self._base_request is not None,
+        )
         self._finish_attempt(
             status="accepted" if command_result.accepted else (
                 "commit_failed" if command_result.failure_stage == "commit" else "rejected"),

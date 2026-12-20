@@ -176,6 +176,32 @@ class _BatchProjection:
                 return entry
         raise _Rejected("order_unavailable", "The order is unavailable.")
 
+    def review_replacements(self, command, units):
+        """Return a warning only for pending work introduced by this plan."""
+        if command.queue or not COMMAND_SPECS[command.type].queued:
+            return
+        for unit in units:
+            for entry in self._order_ledger.get(unit.id, ()):
+                if entry.get("order") is not None or entry.get("settled"):
+                    continue
+                kind = entry["type"]
+                if entry["started"]:
+                    # These can resolve synchronously without a projected reservation.
+                    if kind in {"lay_minefield", "deploy_unit", "deploy_all_wings", "leave_gas_giant",
+                                "extract_agent", "eliminate_agent", "infiltrate_planet"}:
+                        continue
+                    if kind in {"unload_resources", "trade", "infiltrate_unit"}:
+                        from unit_targeting import utility_approach_range
+                        from geometry import distance
+                        target = self.game.galaxy.get_unit_by_id(entry["parameters"]["target_id"])
+                        if (target and unit.in_system == target.in_system and unit.in_hex == target.in_hex
+                                and distance(unit.position, target.position) <= utility_approach_range(unit, target, kind)):
+                            continue
+                raise _Rejected("superseded_in_batch",
+                    f"Unit {unit.id}: {command.type} replaces pending {kind} in this plan. "
+                    "Split the group and queue the follow-up for this unit. Cap fuel donations with amount. "
+                    "For intentional replacement omit the earlier work.")
+
     def before(self, command, units):
         self._group_links = {}
         self._group_titan_count = 0
@@ -915,7 +941,7 @@ class CommandGateway:
     def __init__(self, game: Any):
         self.game = game
 
-    def apply_batch(self, player: Any, batch: CommandBatch) -> CommandResult:
+    def apply_batch(self, player: Any, batch: CommandBatch, *, review_replacements=False) -> CommandResult:
         """Preflight atomically; commit can partially apply and requires observation on failure.
 
         Unexpected errors retain generic public messages and sanitized internal diagnostics.
@@ -964,6 +990,8 @@ class CommandGateway:
                             raise _Rejected("order_unavailable", "The order is unavailable.")
                         raise
                     self._selected_units = units
+                    if review_replacements:
+                        projection.review_replacements(command, units)
                     projection.before(command, units)
                     from dismantling import projected_offline
                     locked = set().union(*(members for _, members, working in projection.dismantling_claims() if working))
@@ -987,6 +1015,7 @@ class CommandGateway:
             return CommandResult(False, errors=tuple(errors))
 
         results, receipts = [], []
+        issued = {}
         for offset, operation in enumerate(prepared):
             try:
                 if operation.unit_id is not None:
@@ -1008,7 +1037,14 @@ class CommandGateway:
                         'The target is unavailable.' if unavailable else "Execution failed; earlier operations remain applied and the failing operation may have partial effects. Observe before continuing."),),
                     failure_stage="commit", retryable=False, operation_results=tuple(results),
                     may_have_partial_effects=bool(receipts) or not unavailable, requires_observation=True)
+            if operation.public_order_id:
+                issued[operation.public_order_id] = len(receipts)
             receipts.append(operation.receipt)
+            if issued and not batch.commands[operation.command_index].queue:
+                for event in getattr(player, "order_history", ()):
+                    if event["outcome"] == "cancelled" and event["order_id"] in issued:
+                        index = issued.pop(event["order_id"])
+                        receipts[index] += " Superseded in this batch."
             results.append(self._operation_result(operation, "applied"))
             from turn_briefing import refresh_discoveries
             refresh_discoveries(self.game)

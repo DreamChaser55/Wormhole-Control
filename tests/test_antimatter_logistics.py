@@ -1236,3 +1236,26 @@ def test_give_antimatter_before_queued_continuous_resupply_preserves_source_retu
         tick(game, harvester)
     assert harvester.commander_component.current_order.status == OrderStatus.IN_PROGRESS
     assert harvester.antimatter_component.current_amount > 80
+
+
+def test_plan_review_catches_superseded_donation_and_receipt_distinguishes_intent():
+    game = campaign()
+    donor, recipient = vessel(game, moving=True), vessel(game, amount=.45)
+    give = Command('give_antimatter', (donor.id,), target_id=recipient.id, amount=25)
+    move = Command('move', (donor.id,), system_name='Sol', hex_coord=(0, 0), position=(500, 0))
+    gateway = CommandGateway(game)
+    batch = CommandBatch((give, move))
+    result = gateway.apply_batch(donor.owner, batch, review_replacements=True)
+    assert not result.accepted and result.errors[0].code == 'superseded_in_batch'
+    assert donor.commander_component.current_order is None
+    result = gateway.apply_batch(donor.owner, batch)
+    assert result.accepted and "Superseded in this batch" in result.receipts[0]
+    assert recipient.antimatter_component.current_amount == .45
+    from dataclasses import replace
+    result = gateway.apply_batch(donor.owner, CommandBatch((give, replace(move, queue=True))),
+                                 review_replacements=True)
+    assert result.accepted and 'Superseded' not in result.receipts[0]
+    donor.update()
+    assert recipient.antimatter_component.current_amount == 25.45
+    assert donor.owner.order_history[-1]['outcome'] == 'completed'
+    assert donor.owner.order_history[-1]['order_id'] == result.operation_results[0]['order_id']

@@ -255,6 +255,11 @@ identity, actual hull usage, upkeep and construction/refit details are private t
 
 Commands are applied in array order. For orders, queue=false replaces explicit work; queue=true
 appends a separate root. Immediate commands require queue=false and never replace work.
+Do not supersede pending work issued earlier in this plan. Even in range a fuel transfer
+waits until resolution. Cap the donation (at most 25 AM for one turn), queue only the
+donor's follow-up and command the other attackers separately. Verify delivery next turn
+against terminal order history and the recipient's fuel. An issuance receipt alone
+does not confirm delivery.
 Continuous orders block later queue entries until cancelled; this is guidance, not an error.
 Gas-giant orders preserve strict FIFO: Enter, queued Leave, queued Move can resume;
 the gateway rejects Enter, queued Move, queued Leave atomically with invalid_state.

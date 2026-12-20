@@ -4,7 +4,7 @@
 
 Vega Watch captured Planet 14 and held **five of seven colonies** when I stopped at the start of R201. Both teams were still active. The controller completed 200 End Turns and Redshift delivered 200 accepted plans. Three plans needed an automatic repair. No skips, manual recoveries, partial commits or crashes occurred.
 
-The report covers [high-priority findings](#high-priority-gameplay-and-planning-findings), [orders and controller feedback](#orders-navigation-and-controller-feedback), [AI decisions and memory](#opponent-decisions-and-memory), [live request usage](#live-ai-performance-and-cost-drivers), [successful tests](#what-worked-and-how-it-was-checked) and [coverage limits](#coverage-and-limits).
+The report covers [orders and controller feedback](#orders-navigation-and-controller-feedback), [AI decisions and memory](#opponent-decisions-and-memory), [live request usage](#live-ai-performance-and-cost-drivers), [successful tests](#what-worked-and-how-it-was-checked) and [coverage limits](#coverage-and-limits).
 
 | At the R201 opening | Vega Watch · Codex | Redshift · OpenAI |
 | --- | ---: | ---: |
@@ -24,19 +24,6 @@ I launched the visible game with `DEBUG_LOG=true` through `.venv\Scripts\python.
 - **R** means the numbered round. Actions resolve during that round and usually appear in the next opening briefing. **AM** means antimatter. Unit and body numbers are campaign IDs. Opponent balances and exact fuel figures in this report come from save inspection.
 - Local evidence includes `game.log`, `saves/control_stderr.log`, `saves/ai_telemetry.jsonl` filtered to this campaign and snapshots of `saves/agent_memory/90fc7012/4f306ed0/memory.md`. The current memory file is a rolling export. The ignored local folder `.cache/wc2012/` holds opening observations (`tNNN.gz`), opponent memory snapshots (`mNNN.gz`), autosave snapshots from R20 (`sNNN.gz`) and a request journal.
 - Manual checkpoints in `saves/` use `playtest_90fc7012_rNNN.json`. Use **033** for queued orders and the bay, **077** for mining, **149** before the invasion, **159** for pursuit, **194** for low-fuel mines and **201** to resume. These are local saves. End Turn after loading can trigger another paid request.
-
-## High-priority gameplay and planning findings
-
-### An accepted AI plan cancelled its own emergency fuel delivery · High
-
-In the R135 opening state, Flak Escort 56 had **0.45117 AM**, below the 1 AM shot cost. Kinetic Frigate 58 had 126.5 AM and was about 91 units away, within the 200-unit exchange range. Redshift issued these operations in order.
-
-1. `give_antimatter` from 58 to 56, queue false.
-2. `attack` with 58 and 48 against 50, queue false.
-
-All three unit operations were accepted. R135 receipts list both commands on 58 as issued. Its history event 46 records the transfer as cancelled. At R136 the donor had moved and the recipient still had 0.45117 AM. On R139 Redshift ordered 56 to attack Bomber Wing 61. The escort stayed at that balance for **26 consecutive openings, R135–160**. Harvester 33 finally delivered 25 AM by R161. Later, on R178, Redshift used 64 to refuel 48 successfully. That transfer delivered 40 AM by R181.
-
-The second explicit order legitimately replaced the first before transfer. Flag unqueued replacements of newly issued, still-pending work during plan review. For this case, cap the donation and queue 58's attack separately, letting 48 attack immediately. Retain the ability to replace intentionally and exclude immediate effects. Show “superseded in this batch” in receipts, and check delivery against next-turn fuel and terminal history.
 
 ## Orders, navigation and controller feedback
 
