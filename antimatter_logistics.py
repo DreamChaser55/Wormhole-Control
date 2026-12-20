@@ -67,14 +67,13 @@ def _movement_fuel_stalled(unit):
     if unit.in_system == dest_system and unit.in_hex == dest_hex:
         if dest_pos is None or distance(unit.position, dest_pos) < 0.01:
             return False
-        from movement_costs import fuel_free_sublight
-        if fuel_free_sublight(unit):
+        from movement_costs import propulsion_step
+        from environmental_effects import modifiers_for_unit
+        engines = unit.engines_component
+        if not engines or not engines.is_operational:
             return False
-        from environmental_effects import sublight_speed, modifiers_for_unit
-        speed = sublight_speed(unit)
-        if speed <= 0:
-            return False
-        step_cost = get_sublight_antimatter_cost_per_turn(unit.hull_size, speed) * modifiers_for_unit(unit).fuel_multiplier
+        terrain = modifiers_for_unit(unit)
+        _, step_cost = propulsion_step(unit, engines.effective_speed, terrain.speed_multiplier, terrain.fuel_multiplier)
         return step_cost > 0 and current < step_cost
     drive = getattr(unit, 'hyperdrive_component', None)
     if not drive or not drive.is_functional:
