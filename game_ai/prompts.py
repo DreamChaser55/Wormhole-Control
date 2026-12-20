@@ -223,7 +223,9 @@ and order history. Drop completed or abandoned objectives and resolved commitmen
 replace contradicted beliefs, and remove stale events and reminders. Give each active
 combat commitment its own entry with one actor and its target marker, e.g. [target:45].
 Check enemy_losses in turn_summary and terminal order_history before retaining an attack.
-Close a destroyed target's commitment and keep its confirmed loss in important_events.
+Close a destroyed target's commitment. The engine keeps confirmed losses in important_events.
+Use combat_events for original turns and subject IDs. A nearby body is a location.
+Do not paraphrase confirmed losses or change the subject of an attack.
 Retain dates for facts that still inform decisions—especially active enemy sighting and approach locations
 used to prioritize fortifications, Orbital Bastions, sensor coverage, and fleet patrols—and keep
 durable lessons. Use null for unchanged

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import asdict, dataclass, field
 from datetime import datetime, timezone
 from itertools import groupby
 from pathlib import Path
@@ -11,7 +11,10 @@ from typing import Any, Iterable, Mapping
 from persistence_paths import validate_identity, sidecar_paths
 
 
-MEMORY_VERSION = 2
+from .combat_memory import CombatFact, briefing_facts, confirmed_facts, mark_commitments
+
+
+MEMORY_VERSION = 3
 MAX_RECEIPTS_TOTAL_CHARS = 8_000
 
 
@@ -28,6 +31,7 @@ class AgentMemory:
     misc: list[str] = field(default_factory=list)
     receipts: list[str] = field(default_factory=list)
     updated_turn: int = 0
+    combat_events: list[CombatFact] = field(default_factory=list)
 
     @classmethod
     def from_dict(cls, raw: Mapping[str, Any] | None) -> "AgentMemory":
@@ -42,6 +46,7 @@ class AgentMemory:
             lessons=_merge_lessons(_text_list(raw.get("lessons"), 16)),
             misc=_text_list(raw.get("misc"), 16),
             receipts=_bound_receipts(raw.get("receipts")),
+            combat_events=confirmed_facts(raw.get("combat_events")),
             updated_turn=_int(raw.get("updated_turn"), 0),
         )
 
@@ -61,39 +66,36 @@ class AgentMemory:
                 setattr(self, field_name, _text_list(patch.get(field_name), limit))
         if patch.get("lessons") is not None:
             self.lessons = _merge_lessons(self.lessons + _text_list(patch.get("lessons"), 16))
+        if self.combat_events and (patch.get("important_events") is not None or patch.get("commitments") is not None):
+            self._merge_confirmed_events()
         self.updated_turn = max(0, int(turn))
 
     def add_receipt(self, text: str, *, turn: int) -> None:
         self.add_receipts((text,), turn=turn)
 
-    def reconcile_combat_losses(self, summary: Mapping[str, Any]) -> None:
-        """Close explicit commitments to enemies whose destruction the player observed."""
-        losses = {}
-        for event in summary.get('entries', ()):
-            if event.get('category') != 'enemy_losses' or event.get('detail') != 'Destroyed':
-                continue
-            identity = event.get('subject_id')
-            if type(identity) is not int:
-                continue
-            name = event['name']
-            named_id = name if name.endswith(f' {identity}') else f'{name} {identity}'
-            # Support the prompt's explicit target marker and older name-and-ID commitments.
-            losses[identity] = re.compile(
-                rf'\[target:{identity}\]|\b(?:attack(?:ing)?|engag(?:e|ing)|target(?:ing)?)\s+'
-                rf'(?:{re.escape(named_id)}\b|{re.escape(name)}\s*\(id:{identity}\))', re.IGNORECASE)
-            coord = event.get('hex_coord')
-            location = f" in {event['system_name']} {coord}" if coord else ''
-            fact = f"Turn {event['turn']}: {name} (id:{identity}) destroyed{location}."
-            if fact not in self.important_events:
-                self.important_events = [fact, *self.important_events][:16]
+    def reconcile_combat_losses(self, summary: Mapping[str, Any], *, systems=(), units=(), commands=()) -> None:
+        self.combat_events = confirmed_facts([
+            *(asdict(fact) for fact in self.combat_events), *briefing_facts(summary, systems),
+        ])
+        self.commitments = list(mark_commitments(self.commitments, units, commands))
+        self._merge_confirmed_events()
 
+    def _merge_confirmed_events(self) -> None:
+        losses = [fact for fact in self.combat_events if fact.kind == "destroyed"]
+        facts = [fact.text for fact in losses]
+        for note in self.important_events:
+            match = next((fact for fact in self.combat_events if fact.describes(note)), None)
+            text = match.text if match else note
+            if text not in facts:
+                facts.append(text)
+        self.important_events = facts[:16]
         if losses:
             commitments = []
             for entry in self.commitments:
-                clauses = re.split(r';\s*(?=[^:;]+:)', entry)
-                remaining = [clause for clause in clauses if not any(pattern.search(clause) for pattern in losses.values())]
+                clauses = re.split(r";\s*(?=[^:;]+:)", entry)
+                remaining = [c for c in clauses if not any(loss.targets(c) for loss in losses)]
                 if remaining:
-                    commitments.append('; '.join(remaining))
+                    commitments.append("; ".join(remaining))
             self.commitments = commitments
 
     def add_receipts(self, receipts: Iterable[str], *, turn: int) -> None:
@@ -105,6 +107,7 @@ class AgentMemory:
     def to_dict(self) -> dict[str, Any]:
         return {
             "version": MEMORY_VERSION,
+            "combat_events": [asdict(fact) for fact in self.combat_events],
             "strategy": self.strategy,
             "objectives": list(self.objectives),
             "commitments": list(self.commitments),

@@ -27,12 +27,6 @@ I launched the visible game with `DEBUG_LOG=true` through `.venv\Scripts\python.
 
 ## Opponent decisions and memory
 
-### Combat memory duplicates losses and changes dates · Medium
-
-Redshift correctly removed the commitment to attack our destroyed Frigate 47. Its R118 important events listed that single R117 destruction twice, once with `(id:47)` and once with a plain 47. The R119 export had one correct entry. The R120 export moved the destruction to R120 and listed the actual R120 loss of Bomber Wing 45 twice. The briefing and terminal orders distinguish both losses. Unit 47 never returned. Similarly, the R144 memory correctly located an attack on Colonizer 32 at Moon 23. By R149 the text described an attack on the moon itself.
-
-[Loss reconciliation](game_ai/memory.py#L69) compares complete sentences for deduplication. Replacing the list in later plans also allows the original date to drift. Keep confirmed events keyed by subject, event kind and original round. Merge any generated wording under that identity. Preserve one slot per loss in the 16-entry memory. Store combat targets as IDs too. The R78–83 commitment describing Escort 52's interception of Frigate 47 lacked the documented `[target:47]` marker until R84.
-
 ### Diplomatic terms drift and repeated questions · Low
 
 The R2 truce excluded armed patrols through R35. Redshift's R30 message invoked it against an unarmed scout. Redshift sought clarification of our intentions on R54, R56 and R59 while contact changed, then asked about the carrier again on R61 after the R60 reply. Preserve participants, exclusions and expiry as explicit fields. Suppress equivalent questions while a reply is pending unless the new contact materially changes the request.

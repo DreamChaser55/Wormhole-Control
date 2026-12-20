@@ -223,6 +223,39 @@ class TestMemory(unittest.TestCase):
             'Turn 92: Confirmed enemy strikecraft at the gateway.',
         ])
 
+    def test_confirmed_combat_identity_survives_replacement_and_reload(self):
+        memory = AgentMemory(commitments=["Escort 52: continue intercepting Artillery Frigate 47."])
+        memory.reconcile_combat_losses({}, units=[{"id": 52, "relation": "self",
+            "current_order": {"type": "attack", "target_id": 47}}])
+        self.assertIn("[target:47]", memory.commitments[0])
+        memory.commitments = ["Escort 52: continue interception of Artillery Frigate 47."]
+        memory.reconcile_combat_losses({}, units=[{"id": 47, "relation": "enemy", "name": "Artillery Frigate"}])
+        self.assertIn("[target:47]", memory.commitments[0])
+        loss = dict(category="enemy_losses", detail="Destroyed", subject_id=47, name="Artillery Frigate",
+                    turn=117, system_name="Betelgeuse", hex_coord=[3, -1])
+        memory.reconcile_combat_losses({"entries": [loss]})
+        self.assertEqual(memory.commitments, [])
+        memory = AgentMemory.from_dict(memory.to_dict())
+        memory.apply_patch({"important_events": ["Turn 120: enemy Artillery Frigate 47 destroyed.",
+            "Turn 117: Artillery Frigate (id:47) destroyed.", "Turn 77: Frigate 47 appeared.",
+            "Turn 120: Bomber Wing 45 destroyed."]}, turn=120)
+        memory.reconcile_combat_losses({"entries": [dict(loss, turn=120, name="Bomber Wing", subject_id=45),
+                                                    dict(loss, turn=120)]})
+        self.assertEqual(len(memory.important_events), 3)
+        self.assertTrue(memory.important_events[1].startswith("Turn 117: Artillery Frigate (id:47) destroyed"))
+        attack = dict(loss, category="combat", detail="Attacked by Patrol Escort", subject_id=32,
+                      name="Colonizer", turn=144, hex_coord=[2, -1])
+        memory.reconcile_combat_losses({"entries": [attack]}, systems=[{"name": "Betelgeuse",
+            "celestial_bodies": [{"name": "Moon 23", "hex_coord": [2, -1]}]}])
+        memory.apply_patch({"important_events": ["Turn 149: previously attacked Moon 23 (Turn 144)."]}, turn=149)
+        self.assertIn("Turn 144: Colonizer (id:32) attacked in Betelgeuse [2, -1] near Moon 23.",
+                      memory.important_events)
+        memory.apply_patch({"important_events": []}, turn=150)
+        self.assertEqual(len(memory.important_events), 2)
+        memory.reconcile_combat_losses({"entries": [dict(loss, turn=i, subject_id=i) for i in range(151, 175)]})
+        self.assertEqual(len(memory.important_events), 16)
+        self.assertEqual(memory.combat_events[0].turn, 174)
+
     def test_memory_misc_field_roundtrip_and_defaults(self):
         memory = AgentMemory()
         self.assertEqual(memory.misc, [])
