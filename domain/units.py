@@ -75,6 +75,7 @@ class Unit(GameObject):
         self.owner = owner
         self.last_planetary_action_round = 0
         self.last_titan_action_round = 0
+        self.last_am_sabotage_round = 0
         self.titan_cooldowns = {}
         self.name: str = name
         self.game = game
@@ -301,6 +302,23 @@ class Unit(GameObject):
         target_type = _normalize_sabotage_type(sabotage_type)
         return any(a.active_sabotage == target_type for a in self.infiltrating_agents)
 
+    def sabotage_available(self, kind: SabotageType) -> bool:
+        component = {
+            SabotageType.ENGINES: self.engines_component,
+            SabotageType.WEAPONS: self.weapons_component,
+            SabotageType.DEFENSES: self.get_component(Defenses),
+            SabotageType.HYPERDRIVE: self.hyperdrive_component,
+            SabotageType.SENSORS: self.sensors_component,
+            SabotageType.ANTIMATTER: self.antimatter_component,
+        }.get(kind)
+        if component is None or component.is_destroyed:
+            return False
+        if kind == SabotageType.WEAPONS:
+            return bool(component.turrets)
+        if kind == SabotageType.ANTIMATTER:
+            return self.last_am_sabotage_round != getattr(self.game, 'turn_number', 1)
+        return True
+
     def apply_sabotage(self, agent: Agent, sabotage_type: typing.Union[str, SabotageType]) -> bool:
         """Apply sabotage through an attached agent, returning False if unattached.
 
@@ -310,6 +328,10 @@ class Unit(GameObject):
         """
         target_type = _normalize_sabotage_type(sabotage_type)
         if agent in getattr(self, 'infiltrating_agents', []):
+            if target_type == SabotageType.ANTIMATTER:
+                if not self.sabotage_available(target_type):
+                    return False
+                self.last_am_sabotage_round = getattr(self.game, 'turn_number', 1)
             agent.active_sabotage = target_type
             logger.debug(f"Applied sabotage {target_type.name} to {format_unit_for_log(self)} via Agent {agent.id}.")
             if target_type == SabotageType.ANTIMATTER:

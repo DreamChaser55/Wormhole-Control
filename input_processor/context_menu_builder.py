@@ -293,7 +293,11 @@ def build_sector_context_menu_options(game, clicked_object, clicked_sector_coord
                                 ("Sabotage Sensors (-50% Short, 0 Long)", f"sabotage_{agent.id}_SENSORS"),
                                 ("Sabotage Antimatter (-50% Stored AM)", f"sabotage_{agent.id}_ANTIMATTER"),
                             ]
-                            options.append(("Sabotage Systems", sab_options))
+                            from unit_components.enums import SabotageType
+                            sab_options = [(label, action) for label, action in sab_options
+                                           if target_object.sabotage_available(SabotageType[action.rsplit('_', 1)[1]])]
+                            if sab_options:
+                                options.append(("Sabotage Systems", sab_options))
 
                             # Relocate options
                             relocate_options = []

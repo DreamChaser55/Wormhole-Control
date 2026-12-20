@@ -322,3 +322,34 @@ def test_luna_coordinator_and_codex_control_use_identical_gateway_effects():
 
     assert luna_agent.active_sabotage.value == "engines"
     assert codex_agent.active_sabotage.value == luna_agent.active_sabotage.value
+
+
+def test_am_sabotage_once_per_host_in_batch_and_across_extraction_and_reload():
+    from tests.support.campaigns import campaign, ship
+    from unit_components.antimatter import AntimatterStorage
+    from unit_components.movement import Engines
+    from save_manager import serialize_game_state, deserialize_game_state
+    game = campaign()
+    game.galaxy.game = game
+    spy, host = ship(game), ship(game, owner=1)
+    spy.add_component(IntelligenceComponent(spy, agents_count=2, agents_capacity=2))
+    host.add_component(AntimatterStorage(host, max_capacity=100))
+    host.add_component(Engines(host, speed=100))
+    agent = spy.intelligence_component.deploy_agent(host)
+    pulse = Command("sabotage", agent_id=agent.id, sabotage_type="antimatter")
+    switch = Command("sabotage", agent_id=agent.id, sabotage_type="engines")
+    assert not issue(game, spy.owner, pulse, switch, pulse).accepted
+    assert host.antimatter_component.current_amount == 100
+    assert issue(game, spy.owner, pulse, switch).accepted
+    assert not issue(game, spy.owner, pulse).accepted
+    assert host.antimatter_component.current_amount == 50
+    options = build_observation(game, spy.owner)["player_commands"]["options"]["sabotage"]["agents"]
+    assert options == [{"agent_id": agent.id, "sabotage_types": ["engines", "sensors"]}]
+    assert spy.intelligence_component.retrieve_agent(agent, host)
+    assert deserialize_game_state(game, serialize_game_state(game))
+    spy, host = (game.galaxy.get_unit_by_id(u.id) for u in (spy, host))
+    new_agent = spy.intelligence_component.deploy_agent(host)
+    assert not host.apply_sabotage(new_agent, "antimatter")
+    game.turn_number += 1
+    assert host.apply_sabotage(new_agent, "antimatter")
+    assert host.antimatter_component.current_amount == 25

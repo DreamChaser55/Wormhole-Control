@@ -1760,7 +1760,7 @@ and allies; infiltrated colonies provide a 500-radius visual area.
 | Defenses | Defense mitigation halved |
 | Hyperdrive | Hex and wormhole jumps disabled |
 | Sensors | Short-range sensor radius halved; long-range coverage disabled |
-| Antimatter | Immediately drains half the current fuel from functioning storage; no recurring leak |
+| Antimatter | Drains half the current fuel from functioning storage once per host per round, even if agents change or leave |
 | Economy | Halves the host's base population tax. The infiltrating player receives 25% of base tax. A planet owner earns the full moon bonus. |
 | Growth | Population growth halted |
 

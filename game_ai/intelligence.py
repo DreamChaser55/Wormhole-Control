@@ -79,7 +79,7 @@ def host_kind(host: Any) -> str | None:
 def sabotage_types_for_host(host: Any) -> list[str]:
     kind = host_kind(host)
     values = UNIT_SABOTAGE_TYPES if kind == "unit" else COLONY_SABOTAGE_TYPES if kind == "colony" else ()
-    return [value.value for value in values]
+    return [value.value for value in values if kind != "unit" or host.sabotage_available(value)]
 
 
 def own_agent_view(agent: Any, host: Any) -> dict[str, Any]:
@@ -140,10 +140,10 @@ def intelligence_observation(
     sabotage_agents = [
         {
             "agent_id": int(agent.id),
-            "sabotage_types": sabotage_types_for_host(host),
+            "sabotage_types": types,
         }
         for agent, host in owned
-        if relation(player, getattr(host, "owner", None)) == "enemy"
+        if relation(player, getattr(host, "owner", None)) == "enemy" and (types := sabotage_types_for_host(host))
     ]
     relocation_agents = [
         {

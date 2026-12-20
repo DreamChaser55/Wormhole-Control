@@ -122,6 +122,7 @@ class _BatchProjection:
         self._resistance_states: dict[int, set[str]] = {}
         self._agent_hosts: dict[int, Any] = {}
         self._agent_objects: dict[int, Any] = {}
+        self._am_sabotage_hosts: set[int] = set()
         self._agent_sabotage: dict[int, str | None] = {}
         self._ci_credit_spend = 0.0
         self._ci_antimatter: dict[int, float] = {}
@@ -548,6 +549,10 @@ class _BatchProjection:
             raise _Rejected("target_unavailable", "The host is no longer hostile.")
         if sabotage_type not in sabotage_types_for_host(host):
             raise _Rejected("invalid_value", "That sabotage type is unavailable for this host.")
+        if sabotage_type == "antimatter":
+            if host.id in self._am_sabotage_hosts:
+                raise _Rejected("invalid_value", "Antimatter sabotage is limited to once per host per round.")
+            self._am_sabotage_hosts.add(host.id)
         self._agent_sabotage[agent_id] = sabotage_type
         return agent, host
 

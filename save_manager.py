@@ -279,6 +279,7 @@ def serialize_unit(unit: Unit) -> dict:
         "disabled_by_unit_ids": list(unit.disabled_by_unit_ids),
         "last_planetary_action_round": unit.last_planetary_action_round,
         "last_titan_action_round": unit.last_titan_action_round,
+        "last_am_sabotage_round": unit.last_am_sabotage_round,
         "titan_cooldowns": dict(unit.titan_cooldowns),
         "multiply_cast_ready_round": unit.multiply_cast_ready_round,
         "multiply_receive_ready_round": unit.multiply_receive_ready_round,
@@ -581,6 +582,7 @@ def deserialize_unit(data: dict, players_by_id: Dict[int, Player], game: Any) ->
                  "damage_reduction", "damage_amplification", "lifetime", "is_temporary",
                  "multiply_cast_ready_round", "multiply_receive_ready_round", "last_planetary_action_round", "last_titan_action_round", "titan_cooldowns"):
         setattr(unit, name, data[name])
+    unit.last_am_sabotage_round = data.get("last_am_sabotage_round", 0)
     unit.disabled_by_unit_ids = set(data["disabled_by_unit_ids"])
     # A new shell has no installed equipment to decommission.
     unit.components.clear()

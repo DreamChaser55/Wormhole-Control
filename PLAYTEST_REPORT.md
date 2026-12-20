@@ -27,12 +27,6 @@ I launched the visible game with `DEBUG_LOG=true` through `.venv\Scripts\python.
 
 ## High-priority gameplay and planning findings
 
-### Same-turn antimatter sabotage stacks on demand · High
-
-Ship 50 completed infiltration of Moon 23 on R143. I enabled economy sabotage at the R144 opening. At R146 I relocated agent 0 onto Colonizer 32. Two separate fresh requests for `{"type":"sabotage","unit_ids":[],"agent_id":0,"sabotage_type":"antimatter"}` both succeeded before End Turn. The debug log records drains of 40.9 and 20.5 AM. Opening saves R146 and R147 confirm **81.875 → 20.46875 AM**. Extracting the agent in the same round left that drain intact. The controller kept offering the active effect.
-
-[The rules](docs/REFERENCE.md#agents-and-sabotage) describe an immediate half drain. [The implementation](domain/units.py#L304) applies it on every selection. This lets a controller reduce fuel geometrically before the target gets a response. Give the pulse a per-host or agent cooldown that survives mode changes, extraction and reload. Test repeats with fresh IDs and in one batch. Also filter or annotate effects without a matching subsystem. I successfully set weapons sabotage on the same colonizer, whose public components showed no turret.
-
 ### Long-range hull attack rejected where a shorter shot is legal · High
 
 At the start of R53, Artillery Frigate 47 in Gliese 581 could see Redshift Colonizer 32 at (1200.22, 0) in Betelgeuse [2, -1]. The frigate's functioning long-range missile had range 1,200 and the second turret had range 300. Standard Attack offered 32. The long-range list was empty and the action was missing from legal commands.

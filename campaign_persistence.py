@@ -210,6 +210,8 @@ def validate_document(data):
         if number(raw["last_planetary_action_round"], "last_planetary_action_round", 0, integer=True) > state["turn_number"]:
             raise ValueError("Planetary action round is in the future")
         from titan_balance import TITAN_ABILITIES
+        if number(raw.get("last_am_sabotage_round", 0), "last_am_sabotage_round", 0, integer=True) > state["turn_number"]:
+            raise ValueError("Antimatter sabotage round is in the future")
         if number(raw["last_titan_action_round"], "last_titan_action_round", 0, integer=True) > state["turn_number"]:
             raise ValueError("Titan action round is in the future")
         if not isinstance(raw["titan_cooldowns"], dict) or raw["titan_cooldowns"].keys() - TITAN_ABILITIES:
