@@ -119,3 +119,39 @@ def test_quiet_prompt_trims_non_committed_dismantle_previews_and_colonist_advice
     assert metrics['active_unit_count'] == 2
     assert metrics['visible_unit_count'] == 2
     assert metrics['memory_chars'] == 2
+
+
+def test_stationary_sites_use_disclosed_clearance_and_actor_lessons():
+    from domain.celestials import Moon
+    from game_ai.contracts import Command
+    from geometry import Position, distance
+    from tests.support.commands import issue
+    from unit_components.constructor import Constructor
+    game = campaign()
+    game.galaxy.game = game
+    yard = ship(game)
+    yard.add_component(Constructor(yard))
+    yard.owner.credits = 20000
+    def sites():
+        observation = build_observation(game, yard.owner)
+        lesson = f'[construct/target_out_of_range/unit-{yard.id}] Use the local build radius.'
+        memory = dict(lessons=['[construct/target_out_of_range/unit-999] Other yard.', lesson])
+        request = PlanningRequest('campaign', 'agent', 'One', 1, observation, memory)
+        messages, _ = planning_context(request)
+        actor = next(u for u in expand_shared_values(json.loads(messages[1]['content']))['observation']['units']
+                     if u['id'] == yard.id)
+        options = actor['command_options']['construct']
+        assert options['prior_lesson'] == lesson and len(options['suggested_sites']) == 3
+        return options['suggested_sites']
+    first, second, _ = sites()
+    moon = Moon(yard.in_hex, yard.in_system)
+    moon.position = Position(*first['position'])
+    game.galaxy.systems['Sol'].add_celestial_body(moon)
+    ship(game).position = Position(*second['position'])
+    refreshed = sites()
+    assert first not in refreshed and second not in refreshed
+    for site in refreshed:
+        assert distance(Position(*site['position']), yard.position) <= yard.constructor_component.build_range
+        assert issue(game, yard.owner, Command('construct', (yard.id,), template_name='METAL_REFINERY_STATION',
+                                               system_name=site['system_name'], hex_coord=tuple(site['hex_coord']),
+                                               position=tuple(site['position']))).accepted

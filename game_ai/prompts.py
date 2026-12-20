@@ -39,7 +39,10 @@ The construction_templates catalog explains roles, equipment, prices and support
 Choose suitable designs from this catalog; no unit design command is available.
 Review idle Constructors and stationary Shipyards each turn. Use affordable parallel
 production at valid sites within each builder's range while preserving useful paid work.
-construct automatically approaches out-of-range build coordinates; issue construct directly
+For stationary builders, copy a complete construct.suggested_sites entry whenever possible.
+These sites use the current sector, visible occupancy and this builder's build_range.
+Refresh them each turn and check prior_lesson. Only a mobile builder executing
+construct automatically approaches out-of-range build coordinates. Issue construct directly
 at the target sector and position instead of issuing move first.
 Assign each planned Colonizer a distinct reachable colony target and a population-loading
 plan; count current and queued missions before ordering more. If those targets are already
@@ -234,6 +237,8 @@ separate standing_order, current_order and queued_orders. Keep useful explicit w
 stance preserves it; explicit work suspends stance engagement and stance resumes afterwards.
 Explicit Move suppresses stance combat. cancel_orders is full Stop (including Do Nothing stance);
 clear_explicit_orders preserves stance. cancel_order removes just the named public explicit root.
+For each actor choose only its own command_options.set_stance.values. Split groups
+when the desired stance is absent for a member. Check prior_lesson before retrying.
 Only units with installed turrets support set_stance, even when their weapons are damaged or
 cooling down. Unarmed units advertise no stance choices and reject set_stance, including
 do_nothing; their standing_order is an internal passive policy. Use cancel_orders to Stop them.

@@ -27,12 +27,6 @@ I launched the visible game with `DEBUG_LOG=true` through `.venv\Scripts\python.
 
 ## Opponent decisions and memory
 
-### Repair succeeds, but the same build error recurs · Medium
-
-Redshift asked stationary Shipyard 30 to place a Civilian Habitat outside its 500-unit range on R27. The whole plan failed preflight with `target_out_of_range`. One repair preserved the miner's instruction and fixed the build. R110 memory still contained the precise lesson for unit 30, yet R111 repeated the error for an Interceptor. On R94 a two-ship stance plan included `attack_same_system` for Orbital Bastion 55. After `capability_unavailable`, Redshift switched to a legal attack by 56 against Wing 42.
-
-Show a few prevalidated site coordinates for stationary builders, refresh them against occupied terrain, and put the most relevant lesson alongside that builder. Restrict stance choices per actor. These three extra requests alone accounted for **245,339 input tokens**.
-
 ### Combat memory duplicates losses and changes dates · Medium
 
 Redshift correctly removed the commitment to attack our destroyed Frigate 47. Its R118 important events listed that single R117 destruction twice, once with `(id:47)` and once with a plain 47. The R119 export had one correct entry. The R120 export moved the destruction to R120 and listed the actual R120 loss of Bomber Wing 45 twice. The briefing and terminal orders distinguish both losses. Unit 47 never returned. Similarly, the R144 memory correctly located an attack on Colonizer 32 at Moon 23. By R149 the text described an attack on the moon itself.

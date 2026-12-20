@@ -216,6 +216,35 @@ def supported_commands(unit: Any) -> list[str]:
     return sorted(set(commands))
 
 
+def stationary_sites(game, unit, reach, bodies, visible_units):
+    """Sample clear coordinates from disclosed geometry and current occupants."""
+    import math
+    from geometry import Position, distance
+    from location_validation import navigation_location
+    if not isinstance(getattr(unit, 'position', None), Position) or reach <= 0:
+        return []
+    def local(obj):
+        return obj.in_system == unit.in_system and obj.in_hex == unit.in_hex
+    terrain = [body for body in bodies if local(body)]
+    occupied = [actor.position for actor in visible_units if local(actor)]
+    sites = []
+    for fraction in (.6, .95, .3):
+        for index in range(12):
+            angle = index * 5 * math.pi / 6
+            point = Position(round(unit.position.x + math.cos(angle) * reach * fraction, 2),
+                             round(unit.position.y + math.sin(angle) * reach * fraction, 2))
+            if distance(unit.position, point) > reach or any(distance(point, pos) < 50 for pos in occupied):
+                continue
+            try:
+                navigation_location(unit.in_system, unit.in_hex, point, game.galaxy, bodies=terrain)
+            except ValueError:
+                continue
+            sites.append(dict(system_name=unit.in_system, hex_coord=list(unit.in_hex), position=[point.x, point.y]))
+            if len(sites) == 3:
+                return sites
+    return sites
+
+
 def command_guidance(
     game: Any,
     player: Any,
@@ -553,6 +582,10 @@ def command_guidance(
             template_name=b.unit_template_name, resource_cost=b.resource_cost.to_dict(),
             replacement_shortfall=b.resource_cost.shortfall(replacement_budget).to_dict(),
             queued_shortfall=b.resource_cost.shortfall(queued_budget).to_dict()) for b in buildables]}
+        if not has_operational_engines(unit):
+            reach = getattr(constructor, 'build_range', 500.0)
+            options["construct"].update(stationary=True, build_range=reach,
+                suggested_sites=stationary_sites(game, unit, reach, exact_bodies, visible_units))
         if templates:
             legal.add("construct")
 

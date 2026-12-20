@@ -203,7 +203,14 @@ def planning_context(request, *, compact=True, trim_quiet=True):
         catalogs[key] = sorted(definitions, key=lambda entry: entry["name"])
         actions[key.removesuffix("s") + "_availability"] = availability
     for unit in observation.get("units", []):
-        construct = unit.get("command_options", {}).get("construct", {})
+        options = unit.get("command_options", {})
+        for kind in ("construct", "set_stance"):
+            if kind in options:
+                lesson = next((line for line in data["long_term_memory"].get("lessons", ())
+                               if line.startswith(f"[{kind}/") and f"/unit-{unit['id']}]" in line), None)
+                if lesson:
+                    options[kind]["prior_lesson"] = lesson
+        construct = options.get("construct", {})
         if "prices" not in construct:
             continue
         exceptions = []
