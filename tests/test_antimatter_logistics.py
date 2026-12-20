@@ -1220,7 +1220,7 @@ def test_give_antimatter_before_queued_continuous_resupply_preserves_source_retu
     recipient = vessel(game, 'Recipient', amount=0, capacity=200, position=(4050, 0))
     res = issue(
         game,
-        dict(type='give_antimatter', unit_ids=(harvester.id,), target_id=recipient.id),
+        dict(type='give_antimatter', unit_ids=(harvester.id,), target_id=recipient.id, amount=80),
         dict(type='continuous_resupply', unit_ids=(harvester.id,), source_id=star.id, queue=True),
     )
     assert res.accepted, res.errors
@@ -1229,6 +1229,9 @@ def test_give_antimatter_before_queued_continuous_resupply_preserves_source_retu
         if harvester.commander_component.current_order and harvester.commander_component.current_order.order_type.name == 'CONTINUOUS_RESUPPLY':
             break
     assert recipient.antimatter_component.current_amount > 0
+    facts = harvester.owner.order_history[-1]['transfer_outcome']
+    assert facts == dict(requested_amount=80, delivered_amount=recipient.antimatter_component.current_amount,
+                         limiting_reason='return_reserve')
     assert harvester.commander_component.current_order is not None
     assert harvester.commander_component.current_order.order_type.name == 'CONTINUOUS_RESUPPLY'
     assert harvester.commander_component.current_order.status == OrderStatus.IN_PROGRESS

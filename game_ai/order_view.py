@@ -255,6 +255,16 @@ def order_layers(unit, relation, visible_ids, body_ids):
         actionable = status in {"pending", "in_progress"}
         params = getattr(order, "parameters", {})
         reference = order.primary_target_reference()
+        extraction = None
+        if own and kind == 'extract_agent' and not redacted and params.get('agent_id') is not None:
+            from .intelligence import find_agent_host, host_kind
+            agent, host = find_agent_host(unit.game.galaxy, params['agent_id'])
+            if agent is not None and agent.owner == unit.owner:
+                host_type = host_kind(host)
+                if host.id in (visible_ids if host_type == 'unit' else body_ids):
+                    extraction = {'agent_id': agent.id, 'host_type': host_type}
+                    reference = ('unit' if host_type == 'unit' else 'celestial', host.id)
+                    private_agent_order = False
         target_id = reference[1] if reference is not None else None
         target_kind = reference[0] if reference is not None else None
         known_targets = (body_ids if target_kind == "celestial" else visible_ids
@@ -275,7 +285,7 @@ def order_layers(unit, relation, visible_ids, body_ids):
         if hidden:
             data["parameters"] = {}
         else:
-            public = {}
+            public = dict(extraction or {})
             for key in ("amount", "unit_template_name", "turret_type_override", "defense_type_override", "ability_type", "minefield_type", "standoff_distance", "guard_radius"):
                 value = params.get(key)
                 if type(value) in (str, int, float, bool):
@@ -302,6 +312,10 @@ def order_layers(unit, relation, visible_ids, body_ids):
                               minimum_load_fraction=order.minimum_load_fraction)
             data["parameters"] = public
         progress = {}
+        if extraction and not hidden:
+            from unit_targeting import intelligence_distance
+            if (unit.in_system, unit.in_hex) == (host.in_system, host.in_hex):
+                progress['distance_to_host'] = round(intelligence_distance(unit, host), 2)
         if kind == 'return_for_service':
             progress = {'phase': 'approach'}
         if kind == 'dismantle_unit' and not hidden:

@@ -379,3 +379,20 @@ def test_lost_contact_stops_infiltration_and_releases_old_waypoint():
     spy.commander_component.update()
     assert root.failure_reason == 'target_not_visible'
     assert not target.has_infiltrating_agent_from(player)
+
+
+def test_extract_progress_requires_owner_and_current_host_disclosure():
+    from game_ai.order_view import order_layers
+    game, player, _, spy, host, _ = intelligence_world()
+    agent = spy.intelligence_component.deploy_agent(host)
+    host.position = Position(1300, 0)
+    assert issue(game, player, Command('extract_agent', (spy.id,), agent_id=agent.id)).accepted
+    own = order_layers(spy, 'self', {host.id}, set())['current_order']
+    assert own['target_id'] == host.id and own['parameters']['agent_id'] == agent.id
+    assert own['progress']['distance_to_host'] == 1300
+    assert own['progress']['journey']['estimated_remaining_owner_turns'] > 0
+    for relation, ids in [('ally', {host.id}), ('self', set())]:
+        private = order_layers(spy, relation, ids, set())['current_order']
+        assert private['target_id'] is None and private['parameters'] == private['progress'] == {}
+        assert private['suborders'][0]['target_visibility'] == 'unavailable'
+    assert order_layers(spy, 'enemy', {host.id}, set()) == {}

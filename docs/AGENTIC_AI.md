@@ -632,6 +632,11 @@ Child failure codes reach the root. Failed jump payments record a bounded reason
 `jump_fuel_failure` with required AM, usable AM and the shortfall at the attempt.
 Use those facts with current storage and transfer options to recover the mission.
 Destruction/capture recording does not invoke refunds.
+Owner-only `extract_agent` orders identify the agent and host and show distance or
+journey progress when the same observation discloses the host. Terminal Give and
+Take events include `transfer_outcome` with `requested_amount` (null if uncapped),
+`delivered_amount` and `limiting_reason`, including fuel held for a return trip.
+
 Issuance receipts are separate from terminal outcomes. Each player (regardless of controller)
 retains at most 128 events and 32,000 serialized characters, dropping oldest whole events.
 Monotonic event IDs and retention metadata identify duplicates and missing history. An

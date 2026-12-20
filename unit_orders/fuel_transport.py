@@ -27,6 +27,7 @@ class TransferAntimatterOrder(Order):
     def __init__(self, unit, parameters=None, parent_order=None):
         super().__init__(unit, OrderType[self.TYPE], parameters, parent_order)
         self.transferred_amount = 0.0
+        self.transfer_limit = None
 
     def get_persistence_state(self):
         return dict(super().get_persistence_state(), transferred_amount=self.transferred_amount)
@@ -146,15 +147,16 @@ class TransferAntimatterOrder(Order):
             return None
         remaining = self._remaining_cap()
         if remaining is not None and remaining <= 1e-9:
+            self.transfer_limit = "requested_amount"
             self.status = OrderStatus.COMPLETED
             return None
         donor, receiver = self._pair(target)
         reserve = self._effective_reserve(galaxy)
-        if (
-            donor.antimatter_component.current_amount <= reserve + 1e-9
-            or receiver.antimatter_component.current_amount
-            >= receiver.antimatter_component.max_capacity
-        ):
+        if receiver.antimatter_component.current_amount >= receiver.antimatter_component.max_capacity:
+            self.transfer_limit = "recipient_full"
+        elif donor.antimatter_component.current_amount <= reserve + 1e-9:
+            self.transfer_limit = "return_reserve" if reserve > 0 else "donor_empty"
+        if self.transfer_limit:
             self.status = OrderStatus.COMPLETED
             return None
         if not in_transfer_range(self.unit, target):

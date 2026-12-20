@@ -27,12 +27,6 @@ I launched the visible game with `DEBUG_LOG=true` through `.venv\Scripts\python.
 
 ## Orders, navigation and controller feedback
 
-### Missing context on the owner's extraction and transfer orders · Low
-
-During R171 I extracted agent 2 and queued retrieval of agent 1. On R173 my own `intelligence` still located agent 1 on Moon 23, yet 50's active `extract_agent` showed empty parameters and progress. Its Move child said the target was unavailable. [Order serialization](game_ai/order_view.py#L250) deliberately redacts private operations. Show the owner a stable reference and distance or ETA when that same observation already discloses the host. Keep allied and enemy views restricted.
-
-For fuel, R169 event 91 marked 51's requested 30 AM transfer to 39 complete. The recipient actually gained 21.375 AM. The queued harvesting route correctly protected 23.125 AM for the return. Report requested, delivered and limiting reason on terminal transfer events, as already done for colonist loads. This would let a planner distinguish a capped delivery from a full one without subtracting balances across turns.
-
 ### Random homeworlds give unequal openings · Balance
 
 The [population cap](game_setup.py#L69) gave Vega Watch 50 people on oceanic Planet 4 (capacity 120) and Redshift 40 on barren Planet 16 (capacity 40). After both exported 20, the home populations before growth were 30 and 20. The Gliese 581 system also contained four of the seven colonizable bodies. This limits what the final score says about player strength. Show the effective starting population during setup or offer a balanced-start option. For AI comparisons, replay with the homes swapped.

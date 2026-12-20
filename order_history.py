@@ -31,6 +31,20 @@ def loading_outcome_view(value):
 
 
 
+def transfer_outcome_view(value):
+    """Allow only the owner's transfer quantities and a bounded stopping reason."""
+    if not isinstance(value, dict):
+        return None
+    requested, delivered, limit = (value.get(k) for k in ('requested_amount', 'delivered_amount', 'limiting_reason'))
+    if requested is not None and (type(requested) not in (int, float) or not math.isfinite(requested) or requested <= 0):
+        return None
+    if type(delivered) not in (int, float) or not math.isfinite(delivered) or delivered < 0:
+        return None
+    if limit not in ('requested_amount', 'recipient_full', 'return_reserve', 'donor_empty', 'cancelled', 'failed'):
+        return None
+    return dict(requested_amount=requested, delivered_amount=delivered, limiting_reason=limit)
+
+
 def _jump_fuel_failure_view(value):
     fields = ('required_antimatter', 'available_antimatter', 'shortfall_antimatter')
     if not isinstance(value, dict) or not all(
@@ -54,6 +68,10 @@ def bounded_history(events):
             item["reason"] = public_reason(item["reason"])
         if item.get('type') == 'transfer_antimatter':
             item['type'] = 'give_antimatter'
+        if item.get('type') in ('give_antimatter', 'take_antimatter'):
+            facts = transfer_outcome_view(event.get('transfer_outcome'))
+            if facts is not None:
+                item['transfer_outcome'] = facts
         if item.get('type') == 'load_colonists' and item.get('outcome') == 'completed':
             facts = loading_outcome_view(event.get('loading_outcome'))
             if facts is not None:
@@ -86,6 +104,10 @@ def record_outcome(order, outcome=None, reason=None):
              "player_id": owner.id, "unit_id": order.unit.id, "order_id": order.public_id,
              "type": order.order_type.name.lower(), "outcome": outcome,
              "reason": public_reason(reason or getattr(order, "failure_reason", None) or outcome)}
+    if event['type'] in ('transfer_antimatter', 'take_antimatter') and hasattr(order, 'transferred_amount'):
+        event['transfer_outcome'] = dict(requested_amount=order.parameters.get('amount'),
+                                         delivered_amount=order.transferred_amount,
+                                         limiting_reason=order.transfer_limit or outcome)
     if event['type'] == 'load_colonists' and outcome == 'completed':
         facts = loading_outcome_view(getattr(order, 'loading_outcome', None))
         if facts is not None:
