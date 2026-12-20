@@ -503,7 +503,7 @@ def build_sector_unit_disambiguation_menu(
     for unit in units:
         unit_options, _ = build_sector_context_menu_options(game, unit, clicked_sector_coord)
         owner_str = f" ({unit.owner.name})" if getattr(unit, 'owner', None) and getattr(unit.owner, 'name', None) else ""
-        label = f"{unit.name}{owner_str}"
+        label = f"{unit.name} #{unit.id}{owner_str}"
         options.append((label, (unit_options, unit)))
 
     return options, units

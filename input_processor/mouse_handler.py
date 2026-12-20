@@ -352,6 +352,13 @@ def handle_mouse_click(game, gui, button: int, position: Position) -> None:
                 clicked_object = game.sector_view_mouse_hover_object
                 if clicked_object is not None and not getattr(clicked_object, 'is_solid', True):
                     clicked_object = None
+                if isinstance(clicked_object, Unit) and not shift_pressed and len(game.selected_objects) == 1:
+                    # Repeated clicks cycle only a stack at this point, never a nearby icon.
+                    stack = [unit for unit in get_units_under_mouse(game, position)
+                             if distance_sq(unit.position, clicked_object.position) < 1e-9]
+                    previous = game.selected_objects[0]
+                    if previous in stack:
+                        clicked_object = stack[(stack.index(previous) + 1) % len(stack)]
                 if clicked_object:
                     if shift_pressed:
                         from domain.construction_job import ConstructionJob

@@ -98,7 +98,7 @@ These limits apply to new campaigns. Loading uses the separate
 
 | Input | Action |
 |---|---|
-| Left click | Select a unit, solid body, or destination |
+| Left click | Select a unit, solid body, or destination. Click again to cycle through visible units at the same position. |
 | Shift + left click | Add or remove a unit from the selection |
 | Left drag | Box-select units |
 | Right click | Open contextual actions or issue a direct command |

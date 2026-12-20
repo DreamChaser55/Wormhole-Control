@@ -243,3 +243,33 @@ def test_minimum_floor_for_heavily_zoomed_out_objects():
 
 
 pytestmark = pytest.mark.usefixtures("pygame_context")
+
+
+def test_colocated_scouts_cycle_only_visible_units_and_distinguish_right_click_targets(monkeypatch):
+    game, sector, owner = _setup_mock_game_in_sector()
+    enemy = Player(name="Redshift", color=(255, 0, 0))
+    game.players.append(enemy)
+    game.current_system_name, game.current_sector_coord = "Betelgeuse", (3, -2)
+    system = game.galaxy.systems.pop("Sol")
+    game.galaxy.systems["Betelgeuse"] = system
+    system.hexes[game.current_sector_coord] = sector
+    def scout(player, identity, x=125):
+        unit = Unit(owner=player, position=Position(x, 0), in_hex=(3, -2), in_system="Betelgeuse",
+                    name="Scout", hull_size=HullSize.SMALL, game=game)
+        unit.id = identity
+        return unit
+    ours, theirs, hidden, nearby = scout(owner, 35), scout(enemy, 36), scout(enemy, 37), scout(owner, 38, 126)
+    sector.units = [theirs, hidden, ours, nearby]
+    game.is_unit_visible.side_effect = lambda unit: unit is not hidden
+    pixel = sector_coords_to_pixels(ours.position, game.sector_zoom, game.sector_pan_offset,
+                                    display_config=game.display_config)
+    processor = InputProcessor(game)
+    monkeypatch.setattr("input_processor.mouse_handler._get_shift_pressed", lambda: False)
+    for expected in [theirs, ours, theirs]:
+        processor.update_hover_states(pixel)
+        processor.handle_mouse_click(1, pixel)
+        assert game.selected_objects == [expected]
+    processor.handle_mouse_click(3, pixel)
+    options = game.gui.open_context_menu.call_args.args[1]
+    assert {u.id for _, (_, u) in options} == {35, 36, 38}
+    assert all(f"#{unit.id}" in label for label, (_, unit) in options)
