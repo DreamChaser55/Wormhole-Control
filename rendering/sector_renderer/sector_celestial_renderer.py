@@ -1,6 +1,9 @@
 from rendering.planetary_intel import draw_ownership_ring
 from rendering.drawing_utils import wormhole_ring_color
 import pygame
+from rendering import tactical_style as style
+from rendering.globes import globe
+from rendering.label_layout import reserve
 from display_config import display_config_for
 import math
 from random import Random
@@ -189,7 +192,14 @@ class SectorCelestialRenderer:
             offset_y_px = offset_y * dynamic_radius / SECTOR_CIRCLE_RADIUS_LOGICAL
             object_pos = (pos_px.x + offset_x_px, pos_px.y + offset_y_px)
 
-            pygame.draw.circle(self.screen, object_color, object_pos, object_size)
+            x, y = object_pos
+            r = object_size
+            if isinstance(field, DebrisField):
+                pygame.draw.line(self.screen, object_color, (x-r, y), (x+r, y-r))
+            elif isinstance(field, IceField):
+                pygame.draw.polygon(self.screen, object_color, [(x, y-r), (x+r, y), (x, y+r), (x-r, y)], 1)
+            else:
+                pygame.draw.circle(self.screen, object_color, object_pos, object_size)
 
 
     def get_pre_rendered_storm_circles(self, storm):
@@ -207,7 +217,8 @@ class SectorCelestialRenderer:
             initial_angle = rng.uniform(0, 360)
             initial_radius_logical = rng.uniform(base_radius_logical * 0.1, base_radius_logical * 0.9)
             rotation_speed = rng.uniform(-3.0, 3.0)
-            circle_base_radius_logical = base_radius_logical * rng.uniform(0.2, 0.5)
+            circle_base_radius_logical = min(base_radius_logical - initial_radius_logical,
+                                             base_radius_logical * rng.uniform(0.2, 0.5))
 
             alpha = rng.randint(30, 60)
             color = STORM_COLORS[storm.storm_type]
@@ -296,10 +307,14 @@ class SectorCelestialRenderer:
             base_radius_px = int(base_radius_logical * dynamic_radius / SECTOR_CIRCLE_RADIUS_LOGICAL)
             for _ in range(num_bolts):
                 angle = rng.uniform(0, 2 * math.pi)
-                length_px = rng.uniform(base_radius_px * 1.0, base_radius_px * 1.5)
-                end_pos_x = pos_px.x + length_px * math.cos(angle)
-                end_pos_y = pos_px.y + length_px * math.sin(angle)
-                pygame.draw.line(self.overlay_surface, STORM_LIGHTNING_COLOR, (pos_px.x, pos_px.y), (end_pos_x, end_pos_y), 2)
+                length_px = rng.uniform(base_radius_px * .52, base_radius_px * .92)
+                bolt = [(pos_px.x, pos_px.y)]
+                for step in range(1, 10):
+                    distance = length_px * step / 9
+                    offset = rng.uniform(-.05, .05) * length_px
+                    bolt.append((pos_px.x + distance*math.cos(angle) - offset*math.sin(angle),
+                                 pos_px.y + distance*math.sin(angle) + offset*math.cos(angle)))
+                pygame.draw.aalines(self.overlay_surface, STORM_LIGHTNING_COLOR, False, bolt)
 
     def draw_celestial_object(self, obj, obj_pixel_pos, dynamic_radius, *, hide_ring=False):
         """Draws a celestial object or field. Returns (should_draw_circle, obj_color, obj_radius_logical)."""
@@ -312,14 +327,14 @@ class SectorCelestialRenderer:
             obj_radius_logical = getattr(obj, 'collision_radius', STAR_RADIUS)
         elif isinstance(obj, Planet):
             planet_color_map = {
-                PlanetType.TERRAN: (0, 128, 0),
+                PlanetType.TERRAN: (115, 193, 231),
                 PlanetType.DESERT: (210, 180, 140),
                 PlanetType.VOLCANIC: (255, 69, 0),
                 PlanetType.ICE: (173, 216, 230),
                 PlanetType.BARREN: (128, 128, 128),
                 PlanetType.FERROUS: (165, 42, 42),
-                PlanetType.GREENHOUSE: (0, 255, 0),
-                PlanetType.OCEANIC: (0, 0, 205),
+                PlanetType.GREENHOUSE: (133, 216, 162),
+                PlanetType.OCEANIC: (87, 155, 240),
                 PlanetType.GAS_GIANT: (255, 228, 181),
             }
             obj_color = planet_color_map.get(obj.planet_type, CYAN)
@@ -336,13 +351,13 @@ class SectorCelestialRenderer:
         elif isinstance(obj, AsteroidField):
             density = getattr(obj, 'density', None)
             count = ASTEROID_FIELD_PARTICLES.get(density, 350)
-            self.draw_celestial_field(obj, obj_pixel_pos, (100, 100, 100), num_particles=count)
+            self.draw_celestial_field(obj, obj_pixel_pos, (128, 117, 106), num_particles=count)
             obj_radius_logical = getattr(obj, 'radius', ASTEROID_FIELD_RADIUS)
             should_draw_circle = False
         elif isinstance(obj, IceField):
             density = getattr(obj, 'density', None)
             count = ICE_FIELD_PARTICLES.get(density, 260)
-            self.draw_celestial_field(obj, obj_pixel_pos, (173, 216, 230), num_particles=count)
+            self.draw_celestial_field(obj, obj_pixel_pos, (126, 181, 207), num_particles=count)
             obj_radius_logical = getattr(obj, 'radius', ICE_FIELD_RADIUS)
             should_draw_circle = False
         elif isinstance(obj, DebrisField):
@@ -374,18 +389,25 @@ class SectorCelestialRenderer:
             pixel_radius = int(sector_celestial_icon_radius_px(obj_radius_logical, dynamic_radius))
             if not hide_ring and isinstance(obj, (Planet, Moon, ColonizableAsteroid)):
                 draw_ownership_ring(self.screen, self.game, obj, (obj_pixel_pos.x, obj_pixel_pos.y), pixel_radius + 3)
-            pygame.draw.circle(self.screen, obj_color, (obj_pixel_pos.x, obj_pixel_pos.y), pixel_radius)
+            center = int(obj_pixel_pos.x), int(obj_pixel_pos.y)
+            if isinstance(obj, (Planet, Moon)) and pixel_radius >= 6:
+                globe(self.screen, center, pixel_radius, obj_color,
+                      isinstance(obj, Planet) and obj.planet_type in (PlanetType.TERRAN, PlanetType.GREENHOUSE),
+                      getattr(self.parent, '_scaled_effect_surfaces', None))
+            else:
+                pygame.draw.circle(self.screen, obj_color, center, pixel_radius)
+                if pixel_radius >= 10:
+                    pygame.draw.circle(self.screen, style.PRIMARY, center, pixel_radius, 1)
+                    if isinstance(obj, Wormhole):
+                        pygame.draw.circle(self.screen, style.SEA, center, int(pixel_radius * .72))
 
             # Draw Celestial Body Name
             if hasattr(obj, 'name') and obj.name:
 
-                name_font_size = max(1, int(10 * display_config_for(self.game).text_scale))
-                if name_font_size not in self.parent._font_cache:
-                    self.parent._font_cache[name_font_size] = pygame.font.Font(None, name_font_size)
-                name_font = self.parent._font_cache[name_font_size]
-                name_surface = name_font.render(obj.name, True, obj_color)
+                name_surface = style.label(obj.name, style.PRIMARY, display_config_for(self.game), True)
                 name_rect = name_surface.get_rect()
                 name_rect.midtop = (obj_pixel_pos.x, obj_pixel_pos.y + pixel_radius + 4)
+                reserve(self.parent, name_rect)
                 self.screen.blit(name_surface, name_rect)
 
             # Infiltration Badge
@@ -395,13 +417,10 @@ class SectorCelestialRenderer:
                 badge_text = f"[SABOTAGED: {agent.active_sabotage.name}]" if (agent and agent.active_sabotage) else "[INFILTRATED]"
                 badge_color = (255, 140, 40) if (agent and agent.active_sabotage) else (50, 220, 255)
 
-                badge_font_size = max(1, int(9 * display_config_for(self.game).text_scale))
-                if badge_font_size not in self.parent._font_cache:
-                    self.parent._font_cache[badge_font_size] = pygame.font.Font(None, badge_font_size)
-                badge_font = self.parent._font_cache[badge_font_size]
-                badge_surf = badge_font.render(badge_text, True, badge_color)
+                badge_surf = style.label(badge_text, badge_color, display_config_for(self.game))
                 badge_rect = badge_surf.get_rect()
                 badge_rect.midbottom = (obj_pixel_pos.x, obj_pixel_pos.y - pixel_radius - 4)
+                reserve(self.parent, badge_rect)
                 self.screen.blit(badge_surf, badge_rect)
 
             elif current_viewer and getattr(obj, 'owner', None) == current_viewer and hasattr(obj, 'infiltrating_agents'):
@@ -410,13 +429,10 @@ class SectorCelestialRenderer:
                     badge_text = "[DISCOVERED SPY]"
                     badge_color = (255, 100, 100)
 
-                    badge_font_size = max(1, int(9 * display_config_for(self.game).text_scale))
-                    if badge_font_size not in self.parent._font_cache:
-                        self.parent._font_cache[badge_font_size] = pygame.font.Font(None, badge_font_size)
-                    badge_font = self.parent._font_cache[badge_font_size]
-                    badge_surf = badge_font.render(badge_text, True, badge_color)
+                    badge_surf = style.label(badge_text, badge_color, display_config_for(self.game))
                     badge_rect = badge_surf.get_rect()
                     badge_rect.midbottom = (obj_pixel_pos.x, obj_pixel_pos.y - pixel_radius - 4)
+                    reserve(self.parent, badge_rect)
                     self.screen.blit(badge_surf, badge_rect)
 
         elif not getattr(obj, 'is_solid', True):

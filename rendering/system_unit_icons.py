@@ -7,6 +7,7 @@ import pygame
 from constants import BLACK, HULL_BASE_ICON_SCALES, WHITE, HullSize
 from domain.units import Unit
 from geometry import Position
+from rendering import tactical_style as style
 from rendering.drawing_utils import darken_color, station_icon_rect
 from turn_effects import Marker
 
@@ -44,7 +45,7 @@ class _Glyph:
         return _Glyph(footprint, station, polygons, brackets, ring)
 
     def draw(self, surface, color):
-        interior = darken_color(color)
+        interior = darken_color(color) if max(color[:3]) >= 110 else style.SECONDARY
         if self.station is not None:
             pygame.draw.rect(surface, interior, self.station)
             pygame.draw.rect(surface, color, self.station, 1)
@@ -302,7 +303,7 @@ class SystemUnitIcons:
     def _fit_badge(self, space, icons, factor, slots, placed, text_scale):
         size = max(10, round(10 * text_scale))
         if size not in self._count_fonts:
-            self._count_fonts[size] = pygame.font.Font(None, size)
+            self._count_fonts[size] = style.font(max(8, round(size * .82)), True)
         font = self._count_fonts[size]
         ordered = sorted(icons, key=lambda icon: not icon.selected)
         text = f"+{len(icons) - len(placed)}"

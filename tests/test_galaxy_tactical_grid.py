@@ -7,11 +7,11 @@ from constants import (
     GALAXY_GRID_COLOR,
     GALAXY_BORDER_COLOR,
     LOGICAL_GALAXY_SIZE,
-    WORMHOLE_LINE_COLOR,
 )
 from display_config import DisplayConfig
 from geometry import Position
 from galaxy_utils import logical_to_screen_galaxy
+from rendering.tactical_style import LINK
 from rendering.galaxy_renderer import GalaxyViewRenderer, draw_galaxy_preview
 
 
@@ -120,7 +120,7 @@ def test_tactical_grid_drawn_before_wormholes_and_systems():
         ]
         wh_line_indices = [
             i for i, c in enumerate(all_line_calls)
-            if len(c.args) >= 2 and c.args[1] == WORMHOLE_LINE_COLOR
+            if len(c.args) >= 2 and c.args[1] == LINK
         ]
 
         assert grid_line_indices

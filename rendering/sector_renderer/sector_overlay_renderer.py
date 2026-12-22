@@ -1,5 +1,7 @@
 from rendering.drawing_utils import draw_dotted_line
 import pygame
+from rendering import tactical_style as style
+from rendering.label_layout import reserve, LabelLayout
 from display_config import display_config_for
 import math
 from constants import SECTOR_CIRCLE_RADIUS_LOGICAL, HOVER_HIGHLIGHT_COLOR, MOVE_ORDER_LINE_COLOR, WORMHOLE_JUMP_ORDER_COLOR, RED, SECTOR_FOG_OF_WAR_COLOR, XP_SPEED_BONUS
@@ -213,7 +215,7 @@ class SectorOverlayRenderer:
         sensors = unit.sensors_component
         if sensors and sensors.has_short_range:
             sr_px = int(sensor_radius(unit) * dynamic_radius / SECTOR_CIRCLE_RADIUS_LOGICAL)
-            self.parent.grid_renderer.draw_range_ring(cx, cy, sr_px, (0, 200, 255))
+            self.parent.grid_renderer.draw_range_ring(cx, cy, sr_px, style.SENSOR)
 
         weapons = unit.weapons_component
         if weapons and weapons.turrets:
@@ -223,7 +225,7 @@ class SectorOverlayRenderer:
                 if rng_px in drawn_ranges:
                     continue
                 drawn_ranges.add(rng_px)
-                self.parent.grid_renderer.draw_range_ring(cx, cy, rng_px, (255, 80, 40))
+                self.parent.grid_renderer.draw_range_ring(cx, cy, rng_px, style.WEAPON, dashed=True)
 
         orbital_defense = getattr(unit, 'orbital_defense_component', None)
         if orbital_defense and not orbital_defense.is_destroyed:
@@ -514,6 +516,11 @@ class SectorOverlayRenderer:
             
         return all_waypoints_sequence
 
+    def _protect_course(self, start, end):
+        layout = getattr(self.parent, 'labels', None)
+        if isinstance(layout, LabelLayout):
+            layout.course(start, (end.x, end.y))
+
     def draw_sector_view_order_lines_from_other_sectors(self, external_units):
         for external_unit in external_units:
             all_waypoints_sequence = self.collect_all_waypoints(external_unit)
@@ -570,6 +577,7 @@ class SectorOverlayRenderer:
                                            (dest_pixel_point.x, dest_pixel_point.y), 3, 1)
                         last_pixel_x, last_pixel_y = dest_pixel_point.x, dest_pixel_point.y
                     else:
+                        self._protect_course((last_pixel_x, last_pixel_y), dest_pixel_point)
                         if waypoint['order_type'] == OrderType.PATROL:
                             draw_dotted_line(self.overlay_surface, line_color,
                                              (last_pixel_x, last_pixel_y),
@@ -659,6 +667,7 @@ class SectorOverlayRenderer:
 
                     if i == 0:
                         if connect_to_unit:
+                            self._protect_course((unit_pixel_x, unit_pixel_y), dest_pixel_point)
                             if is_patrol:
                                 draw_dotted_line(self.overlay_surface, line_color,
                                                  (unit_pixel_x, unit_pixel_y),
@@ -673,6 +682,7 @@ class SectorOverlayRenderer:
                                            (dest_pixel_point.x, dest_pixel_point.y), 3, 1)
                         last_pixel_x, last_pixel_y = dest_pixel_point.x, dest_pixel_point.y
                     else:
+                        self._protect_course((last_pixel_x, last_pixel_y), dest_pixel_point)
                         if is_patrol:
                             draw_dotted_line(self.overlay_surface, line_color,
                                              (last_pixel_x, last_pixel_y),
@@ -712,6 +722,13 @@ class SectorOverlayRenderer:
                     effective_speed = unit.engines_component.speed * unit.xp_multiplier(XP_SPEED_BONUS)
                     self.draw_path_turn_notches_for_segment(segment, connect_to_unit, unit.position, effective_speed)
 
+    def _prompt(self, image, rect):
+        reserve(self.parent, rect)
+        if isinstance(getattr(self.parent, 'prompts', None), list):
+            self.parent.prompts.append((image, rect))
+        else:
+            self.overlay_surface.blit(image, rect)
+
     def draw_targeting_mode_overlay(self) -> None:
         """Renders on-screen guidance banner and cursor/hover target visual cues
         when an ability targeting mode is active."""
@@ -743,11 +760,11 @@ class SectorOverlayRenderer:
         except (ValueError, KeyError):
             defn = None
 
-        if defn and getattr(defn, 'range', 0) > 0 and hasattr(self.parent, '_draw_range_ring') and hasattr(self.parent, '_coords_to_pixels'):
+        if defn and getattr(defn, 'range', 0) > 0:
             dynamic_radius = (
                 self.parent.get_dynamic_sector_radius()
                 if hasattr(self.parent, 'get_dynamic_sector_radius')
-                else SECTOR_CIRCLE_RADIUS_LOGICAL
+                else display_config_for(self.game).sector_radius * self.game.sector_zoom
             )
             selected_units = [u for u in getattr(self.game, 'selected_objects', []) if isinstance(u, Unit)]
             for unit in selected_units:
@@ -759,12 +776,9 @@ class SectorOverlayRenderer:
                         self.parent.grid_renderer.draw_range_ring(int(unit_px.x), int(unit_px.y), rng_px, (200, 100, 255))
 
         # 1. Draw top-center HUD targeting banner
-        font_size = max(13, int(15 * display_config_for(self.game).text_scale))
-        if font_size not in self.parent._font_cache:
-            self.parent._font_cache[font_size] = pygame.font.Font(None, font_size)
-        banner_font = self.parent._font_cache[font_size]
+        banner_font = style.font(round(13 * display_config_for(self.game).text_scale), True)
 
-        text_surf = banner_font.render(guidance_text, True, (255, 230, 100))
+        text_surf = banner_font.render(guidance_text, True, style.CAUTION)
         text_rect = text_surf.get_rect()
 
         screen_w = self.screen.get_width()
@@ -781,12 +795,15 @@ class SectorOverlayRenderer:
 
         banner_rect = pygame.Rect(banner_x, banner_y, banner_w, banner_h)
         banner_surf = pygame.Surface((banner_w, banner_h), pygame.SRCALPHA)
-        banner_surf.fill((15, 25, 45, 230))
-        pygame.draw.rect(banner_surf, (255, 200, 50, 255), banner_surf.get_rect(), 2, border_radius=4)
+        panel = getattr(getattr(self.game, 'gui', None), 'current_player_bg_color', None)
+        if not isinstance(panel, pygame.Color):
+            panel = style.SEA
+        banner_surf.fill(panel)
+        pygame.draw.rect(banner_surf, style.CAUTION, banner_surf.get_rect(), 1, border_radius=4)
 
-        self.overlay_surface.blit(banner_surf, (banner_x, banner_y))
-        text_rect.center = banner_rect.center
-        self.overlay_surface.blit(text_surf, text_rect)
+        text_rect.center = banner_surf.get_rect().center
+        banner_surf.blit(text_surf, text_rect)
+        self._prompt(banner_surf, banner_rect)
 
         # 2. Draw Hover Guidance / Reticle
         hovered_obj = getattr(self.game, 'sector_view_mouse_hover_object', None)
@@ -794,10 +811,7 @@ class SectorOverlayRenderer:
         if not isinstance(mouse_pos, (tuple, list)) or len(mouse_pos) < 2 or not isinstance(mouse_pos[0], (int, float)):
             mouse_pos = (0, 0)
 
-        tip_font_size = max(11, int(13 * display_config_for(self.game).text_scale))
-        if tip_font_size not in self.parent._font_cache:
-            self.parent._font_cache[tip_font_size] = pygame.font.Font(None, tip_font_size)
-        tip_font = self.parent._font_cache[tip_font_size]
+        tip_font = style.font(round(12 * display_config_for(self.game).text_scale))
 
         if req_unit:
             if isinstance(hovered_obj, Unit):
@@ -807,22 +821,22 @@ class SectorOverlayRenderer:
                 pygame.draw.line(self.overlay_surface, (255, 80, 80), (int(unit_px.x), int(unit_px.y) - 24), (int(unit_px.x), int(unit_px.y) + 24), 1)
 
                 tip_str = f"Right-Click to cast {pending_name} on {hovered_obj.name}"
-                tip_color = (120, 255, 120)
+                tip_color = style.GOOD
             else:
                 tip_str = f"Right-Click a unit to cast {pending_name}"
-                tip_color = (255, 200, 100)
+                tip_color = style.CAUTION
         elif req_pos:
             tip_str = f"Right-Click to cast {pending_name} at position"
-            tip_color = (120, 255, 120)
+            tip_color = style.GOOD
         else:
             tip_str = f"Right-Click to cast {pending_name}"
-            tip_color = (120, 255, 120)
+            tip_color = style.GOOD
 
         # Draw tooltip near mouse pointer when inside sector viewport
         if mouse_pos[0] < screen_w - display_config_for(self.game).info_box_width and mouse_pos[1] > display_config_for(self.game).top_bar_height:
             tip_surf = tip_font.render(tip_str, True, tip_color)
             tip_bg = pygame.Surface((tip_surf.get_width() + 10, tip_surf.get_height() + 6), pygame.SRCALPHA)
-            tip_bg.fill((10, 15, 25, 200))
+            tip_bg.fill(panel)
             pygame.draw.rect(tip_bg, tip_color, tip_bg.get_rect(), 1, border_radius=3)
 
             tip_x = int(mouse_pos[0] + 15)
@@ -832,5 +846,11 @@ class SectorOverlayRenderer:
             if tip_y + tip_bg.get_height() > screen_h - display_config_for(self.game).top_bar_height:
                 tip_y = int(mouse_pos[1] - tip_bg.get_height() - 10)
 
-            self.overlay_surface.blit(tip_bg, (tip_x, tip_y))
-            self.overlay_surface.blit(tip_surf, (tip_x + 5, tip_y + 3))
+            viewport = style.viewport(self.game)
+            tip_rect = tip_bg.get_rect(topleft=(tip_x, tip_y)).clamp(viewport)
+            labels = getattr(self.parent, 'labels', None)
+            if req_unit and isinstance(hovered_obj, Unit) and isinstance(labels, LabelLayout):
+                labels.suppressed.add(hovered_obj.id)
+                reserve(self.parent, pygame.Rect(unit_px.x-25, unit_px.y-25, 50, 50))
+            tip_bg.blit(tip_surf, (5, 3))
+            self._prompt(tip_bg, tip_rect)

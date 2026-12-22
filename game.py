@@ -485,13 +485,8 @@ class Game:
             return
         current_player = self.players[self.current_player_index]
         
-        # Format the player's name with their player color
+        from html import escape
         color = getattr(current_player, 'color', (255, 255, 255))
-        if color and len(color) >= 3:
-            color_hex = f"#{color[0]:02x}{color[1]:02x}{color[2]:02x}"
-        else:
-            color_hex = "#FFFFFF"
-
         turn_num = getattr(self, 'turn_number', 1)
         ai_status = ""
         if current_player.controller == PlayerController.OPENAI:
@@ -500,7 +495,7 @@ class Game:
             ai_status = f" ({status})"
         elif current_player.controller == PlayerController.CODEX:
             ai_status = " (waiting for Codex)"
-        self.gui.update_turn_label(f"<font color='{color_hex}'>Turn {turn_num}: {current_player.name}{ai_status}</font>")
+        self.gui.update_turn_label(f"Turn {turn_num}: {escape(current_player.name)}{escape(ai_status)}")
         # Update color indicator panel's background and dynamic panel theme hue
         self.gui.update_player_color_indicator(Color(color)) # Convert tuple to pygame.Color
         self.gui.update_player_turn_theme(Color(color))

@@ -6,6 +6,7 @@ from game_actions.turn_playback import playback_for
 from player_controller import automated_turn_active
 
 from rendering.drawing_utils import get_cached_font
+from rendering.tactical_style import viewport
 from rendering.galaxy_renderer import GalaxyViewRenderer
 from rendering.system_renderer import SystemViewRenderer
 from rendering.sector_renderer import SectorViewRenderer
@@ -28,6 +29,7 @@ class Renderer:
         self.ai_turn_renderer = AITurnRenderer(game_instance)
 
     def _draw_status(self, title, detail):
+        self.screen.fill(BLACK)
         center_x, center_y = self.screen.get_rect().center
         for text, size, offset in ((title, 42, -18), (detail, 25, 25)):
             font = get_cached_font(None, size)
@@ -40,8 +42,6 @@ class Renderer:
 
     def draw(self):
         """Renders the current game state to the screen."""
-
-        self.screen.fill(BLACK)
 
         playback = playback_for(self.game)
         if playback and playback.draw():
@@ -61,21 +61,30 @@ class Renderer:
 
         summary = ai_summary_snapshot(self.game)
         if summary is not None:
+            self.screen.fill(BLACK)
             self.game.turn_presentation.mark_ai_summary_visible()
             self.ai_turn_renderer.draw(summary)
             pygame.display.flip()
             return
 
         if automated_turn_active(self.game):
+            self.screen.fill(BLACK)
             self.ai_turn_renderer.draw(self.game.ai_coordinator.progress_snapshot())
             pygame.display.flip()
             return
 
+        # Sector and System paint their own backgrounds, including in playback.
+        if not (self.game.game_started and self.game.view_mode in ('sector', 'system')):
+            self.screen.fill(BLACK)
         use_overlay = self.game.view_mode not in ('main_menu', 'about')
         frame = playback.live_frame() if playback else None
         if use_overlay:
-            self.overlay_surface.fill((0, 0, 0, 0))
+            area = viewport(self.game) if self.game.game_started else self.screen.get_rect()
+            self.overlay_surface.fill((0, 0, 0, 0), area)
 
+        sector = self.game.view_mode == 'sector' and self.game.game_started
+        if not sector:
+            self.sector_renderer.labels.reset()
         if self.game.view_mode == 'galaxy' and self.game.game_started:
             self.galaxy_renderer.draw_galaxy_view()
         elif self.game.view_mode == 'system' and self.game.game_started:
@@ -92,10 +101,13 @@ class Renderer:
             self.main_menu_renderer.draw()
 
         if use_overlay:
-            self.screen.blit(self.overlay_surface, (0, 0))
+            self.screen.blit(self.overlay_surface, area, area)
 
         if frame:
-            playback.draw_live(frame)
+            playback.draw_live(frame, labels=self.sector_renderer.labels if sector else None)
+        if sector:
+            self.sector_renderer.labels.draw(self.screen)
+            self.sector_renderer.draw_prompts()
         self.gui.draw(self.screen)
 
         pygame.display.flip()

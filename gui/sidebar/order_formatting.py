@@ -5,16 +5,16 @@ from geometry import Position
 from unit_orders.base import Order
 
 # Styling color constants
-MOVE_TYPE_COLOR = "#87CEEB"            # Cyan for Move order type
+MOVE_TYPE_COLOR = "#67E7FF"            # Cyan for Move order type
 WAYPOINT_TYPE_COLOR = "#98FB98"        # Green for Waypoint order type
-ATTACK_TYPE_COLOR = "#FF0000"          # Red for Attack order type
-TOGGLE_INHIBITOR_TYPE_COLOR = "#A020F0" # Purple for Toggle Inhibitor type
+ATTACK_TYPE_COLOR = "#FF8174"          # Red for Attack order type
+TOGGLE_INHIBITOR_TYPE_COLOR = "#C49BFF" # Purple for Toggle Inhibitor type
 TOGGLE_INHIBITOR_ON_COLOR = "#90EE90"   # Light Green for Inhibitor Activate
 TOGGLE_INHIBITOR_OFF_COLOR = "#F08080"  # Light Red for Inhibitor Deactivate
-PATROL_TYPE_COLOR = "#DAA520"           # Goldenrod for Patrol
+PATROL_TYPE_COLOR = "#FFC56B"           # Goldenrod for Patrol
 COLONIZE_COLOR = "#FFD700"              # Gold for Colonize
 LOAD_COLONISTS_COLOR = "#ADD8E6"        # Light Blue for Load Colonists
-INFO_COLOR = "#D3D3D3"                  # Light Gray for general info
+INFO_COLOR = "#E7F2FA"                  # Light Gray for general info
 CONSTRUCT_COLOR = "#FF8C00"             # Dark Orange for Construct order type
 REPAIR_COLOR = "#00FF7F"                # Spring Green for Repair order type
 DOCK_COLOR = "#EE82EE"                  # Violet for Dock order type

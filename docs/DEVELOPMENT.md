@@ -244,6 +244,35 @@ transform, and both drawing surfaces are clipped to the viewport. A successful
 campaign commit resets the galaxy camera and active drag gesture; rejected setup or
 load attempts leave them intact. No camera state is serialized.
 
+### Tactical graphics review
+
+Use the real game and GUI under the test suite's dummy SDL drivers. The following
+PowerShell commands export a review set from the repository root. Use a fresh
+directory for each revision and the same machine and Python environment for both.
+
+```powershell
+$env:WORMHOLE_CAPTURES = Join-Path (Get-Location) '.codex_test_cache/cic-review'
+$env:WORMHOLE_BENCHMARK = '720'
+python -m pytest -q tests/test_graphics_scenes.py
+Remove-Item Env:WORMHOLE_CAPTURES, Env:WORMHOLE_BENCHMARK
+```
+
+The `720`, `1080` and `1440` folders contain full frames at 16:9. Compare the
+sector at 0.8×, 1×, 1.49×, 1.50×, 1.51× and 15×. Check the selected ship,
+route, radar report, overlapping fleet, construction turns, shared home, edge
+menu and storm. Check movement, a hit from an undisclosed source, the 49-shot
+volley and the loss frame. The scenes fix the clock, cameras, object IDs,
+pointer and presentation random seeds. Assertions use geometry and disclosure
+so comparisons between machines can tolerate different font rasterization.
+
+Leave `WORMHOLE_BENCHMARK` unset to export only images. Set it to one of the
+three heights for `timings.json`. The fleet and 15× storm use fixed cameras.
+The volley samples 60 instants per 0.8-second cycle. Each scene warms up for
+30 frames followed by three 300-frame runs without sleep or image writes.
+Compare median and 95th percentile draw time, cumulative process peak memory
+and Sector cache bytes. Repeat a sustained increase over 10% on an idle
+machine and investigate any cache growth across runs.
+
 ## Campaign setup contracts
 
 The wizard, control interface and direct Python setup share the

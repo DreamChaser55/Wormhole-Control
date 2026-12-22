@@ -2,24 +2,25 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from functools import lru_cache
 from math import cos, sin, pi, hypot
 
 import pygame
 
 from constants import HullSize, HULL_BASE_ICON_SCALES
 from geometry import Position
-from rendering.drawing_utils import draw_selection_brackets, draw_shape, get_cached_font
+from rendering.drawing_utils import draw_selection_brackets, draw_shape, hull_dots
+from rendering.label_layout import LabelLayout
+from rendering import tactical_style as style
 from rendering.turn_scene import (Camera, FIRE, IMPACT, JUMPS, LANDINGS, MOTION, REVEAL,
                                   Timeline, impact_time, last_impacts)
 from rendering.turn_symbols import (AMBER, CYAN, MINT, RED, RESULTS, VIOLET, WHITE, captions,
                                     draw_symbols, glyph, outcome)
 from sector_utils import sector_celestial_icon_radius_px, sector_unit_icon_radius_px
 from turn_effects import Marker
-from utils import resource_path
 
-INK = (211, 231, 244)
-MUTED = (130, 161, 181)
-DIM = (49, 73, 94)
+INK = style.PRIMARY
+MUTED = style.SECONDARY
 COLORS = {'beam': CYAN, 'lance': VIOLET, 'mass_driver': (255, 225, 146),
           'missile': AMBER, 'flak': AMBER, 'bombard': RED, 'redirect': VIOLET,
           'environment': VIOLET, 'instability': VIOLET, 'mine': RED}
@@ -37,6 +38,25 @@ def _ray(center, angle, radius):
     return round(center[0] + radius * cos(angle)), round(center[1] + radius * sin(angle))
 
 
+@lru_cache(maxsize=96)
+def _falloff(color, radius):
+    # At most 4 MiB even if every cached light uses the maximum radius.
+    image = pygame.Surface((2*radius, 2*radius))
+    for r in range(radius, 0, -1):
+        intensity = .44 * (1-r/radius)**2
+        pygame.draw.circle(image, _shade(color, intensity), (radius, radius), r)
+    return image
+
+
+def _glow(surface, point, color, size):
+    radius = min(48, round(size))
+    if radius < 3 or not surface.get_clip().colliderect(
+            point[0]-radius, point[1]-radius, 2*radius, 2*radius):
+        return
+    image = _falloff(color, radius)
+    surface.blit(image, image.get_rect(center=point), special_flags=pygame.BLEND_RGB_ADD)
+
+
 def _flash(surface, point, t, color, size, *, explosion=False, shield=False):
     """Expanding shock front and ballistic sparks, or the arc of a deflection."""
     if t < 0 or t >= 1:
@@ -51,6 +71,7 @@ def _flash(surface, point, t, color, size, *, explosion=False, shield=False):
     tint = _shade(color, fade)
     pygame.draw.circle(surface, tint, point, max(2, round(radius)), 1)
     if explosion:
+        _glow(surface, point, color, size*1.35*fade)
         pygame.draw.circle(surface, _shade(RED, fade), point, round(radius * .72), 2)
     for i in range(15 if explosion else 6):
         angle = i * 2.4 + .3
@@ -70,6 +91,7 @@ def _portal(surface, point, t, scale, arrival):
     radius = (8 + 20 * (t if arrival else 1 - t)) * scale
     if strength < .02:
         return
+    _glow(surface, point, color, 31*scale*strength)
     for ring in range(2):
         r = radius + 5 * ring * scale
         box = pygame.Rect(0, 0, r*2, r*2)
@@ -91,7 +113,8 @@ def _weapon(surface, kind, a, b, t, scale):
         if power <= 0:
             return
         width = scale * power * (2 if kind == 'lance' else 1)
-        for weight, tint in ((7, _shade(color, .28*power)), (3, _shade(color, power)), (1, _shade(WHITE, power))):
+        _glow(surface, a, color, 17*width)
+        for weight, tint in ((5, _shade(color, .24*power)), (2, _shade(color, .78*power)), (1, _shade(WHITE, power))):
             pygame.draw.line(surface, tint, a, b, max(1, round(weight * width)))
         pygame.draw.circle(surface, _shade(WHITE, power), a, round(4 * width))
     elif t < travel:
@@ -100,6 +123,7 @@ def _weapon(surface, kind, a, b, t, scale):
             u = .35 * u + .65 * u * u
         head = _mix(a, b, u)
         length = .32 if kind == 'missile' else .14
+        _glow(surface, head, color, scale * (15 if kind == 'missile' else 9))
         for i in range(6):
             tail = _mix(a, b, max(0, u - length * (6-i)/6))
             tip = _mix(a, b, max(0, u - length * (5-i)/6))
@@ -107,6 +131,7 @@ def _weapon(surface, kind, a, b, t, scale):
         pygame.draw.circle(surface, color, head, max(2, round(scale * (4 if kind == 'missile' else 2))))
         pygame.draw.circle(surface, WHITE, head, max(1, round(scale * 1.6)))
     if t < .16:
+        _glow(surface, a, color, 15*scale*(1-t/.16))
         pygame.draw.circle(surface, color, a, round(4 * scale * (1 - t / .16)))
 
 
@@ -130,6 +155,8 @@ def _wake(surface, a, b, point, t, scale, color):
         previous = sample
     extent = min(hypot(x-a[0], y-a[1]), 22 * scale * strength)
     tip = (round(x - dx * extent), round(y - dy * extent))
+    _glow(surface, _mix(point, tip, .34), color, 15*scale*strength)
+    _glow(surface, _mix(point, tip, .8), color, 9*scale*strength)
     for sign in (-1, 1):
         side = sign * 2.5 * scale * strength
         edge = (round(x + dy*side), round(y - dx*side))
@@ -198,7 +225,7 @@ def sector_icons(camera, markers, actions):
     return [icon for icon in icons.values() if icon and icon.point and icon.size > .02]
 
 
-def _draw_icon(surface, camera, icon):
+def _draw_icon(surface, camera, icon, labels, priority):
     marker, point = icon.marker, icon.point
     radius = sector_unit_icon_radius_px(marker.hull, camera.config.sector_radius * camera.zoom) * icon.size
     if not camera.rect.inflate(2*radius, 2*radius).collidepoint(point):
@@ -206,11 +233,17 @@ def _draw_icon(surface, camera, icon):
     shape = 'triangle' if marker.mobile else 'square'
     if marker.hull == HullSize.STRIKECRAFT_WING:
         shape = 'strikecraft_wing'
-    draw_shape(surface, shape, _shade(marker.color, icon.size), Position(*point), radius)
-    if camera.zoom >= 1.5 and icon.size > .8:
-        font = get_cached_font(None, max(14, round(12*camera.config.text_scale)))
-        label = font.render(marker.name, True, marker.color)
-        surface.blit(label, label.get_rect(midtop=(point[0], point[1] + radius + 9)))
+    color = _shade(marker.color, icon.size)
+    position = Position(*point)
+    draw_shape(surface, shape, color, position, radius)
+    bottom = hull_dots(surface, marker.hull, shape, color, position, radius,
+                       camera.config.sector_radius * camera.zoom * icon.size)
+    if camera.zoom >= style.LABEL_ZOOM:
+        bounds = pygame.Rect(0, 0, round(2*radius)+2, round(2*radius)+2)
+        bounds.center = point
+        bounds.height = max(bounds.height, round(bottom) - bounds.top)
+        labels.contact(marker.id, marker.name if icon.size > .8 else '', marker.color,
+                       bounds, camera.config, priority)
 
 
 def _impact(surface, event, a, b, t, scale):
@@ -341,7 +374,7 @@ def _special(surface, camera, event, a, b, t, scale):
         pygame.draw.circle(surface, _shade(CYAN, strength), b, round((10+8*t)*scale), width)
 
 
-def _sector(surface, camera, markers, actions, scale, outcomes):
+def _sector(surface, camera, markers, actions, scale, outcomes, labels):
     impacts = last_impacts(e for e, _ in actions)
     for event, t in actions:
         if event.kind not in MOTION:
@@ -378,8 +411,9 @@ def _sector(surface, camera, markers, actions, scale, outcomes):
                     point = camera.point(field)
                     if point:
                         glyph(surface, point, 'discovery', 9*scale, AMBER)
-    for icon in sorted(icons, key=lambda i: HULL_BASE_ICON_SCALES[i.marker.hull], reverse=True):
-        _draw_icon(surface, camera, icon)
+    pulses = {}
+    contacts = {}
+    losses = {}
     for event, t in actions:
         if event.kind in MOTION:
             continue
@@ -393,11 +427,27 @@ def _sector(surface, camera, markers, actions, scale, outcomes):
         if b is None:
             continue
         hit = impact_time(event)
-        if event.kind != 'loss':
-            _impact(surface, event, a, b, (t-hit)/.28, scale)
+        u = (t-hit)/.28
+        if event.kind != 'loss' and 0 <= u < 1:
+            # One light per hit location even when dozens of projectiles converge.
+            if b not in pulses or u < pulses[b][0]:
+                pulses[b] = (u, COLORS.get(event.kind, AMBER))
+            origin = a if event.kind == 'redirect' else None
+            contacts[b, event.kind, event.deflected, origin] = (event, a, b, u)
         if event.destroyed:
             last = impacts[event.subject.id]
-            _flash(surface, b, (t-last)/(1-last), AMBER, 36*scale, explosion=True)
+            losses[event.subject.id] = (b, (t-last)/(1-last))
+
+    for point, (progress, color) in pulses.items():
+        _glow(surface, point, color, 28*scale*(1-progress))
+    for contact in contacts.values():
+        _impact(surface, *contact, scale)
+    for point, progress in losses.values():
+        _flash(surface, point, progress, AMBER, 36*scale, explosion=True)
+
+    active = {m.id for event, _ in actions for m in (event.start, event.end) if m}
+    for icon in sorted(icons, key=lambda i: HULL_BASE_ICON_SCALES[i.marker.hull], reverse=True):
+        _draw_icon(surface, camera, icon, labels, 1 if icon.marker.id in active else 2)
 
 
 def _overview(surface, camera, actions, scale):
@@ -433,17 +483,23 @@ def _overview(surface, camera, actions, scale):
     draw_symbols(surface, camera, actions, scale, impacts)
 
 
-def draw_actions(surface, camera: Camera, actions, markers, *, layers=None, outcomes=()):
+def draw_actions(surface, camera: Camera, actions, markers, *, layers=None, outcomes=(), labels=None):
     old_clip = surface.get_clip()
     try:
         surface.set_clip(old_clip.clip(camera.rect))
         scale = max(.8, camera.config.height/720)
+        finish_names = labels is None and camera.mode == 'sector'
+        if finish_names:
+            labels = layers.labels if layers else LabelLayout()
+            labels.begin(camera.rect, protected=layers.protected if layers else ())
         if layers is not None:
             layers.draw(surface, outcomes)
             if camera.mode == 'system':
                 layers.draw_fleets(surface, sector_icons(camera, markers, actions), camera.config)
         if camera.mode == 'sector':
-            _sector(surface, camera, markers, actions, scale, outcomes)
+            _sector(surface, camera, markers, actions, scale, outcomes, labels)
+            if finish_names:
+                labels.draw(surface)
         else:
             _overview(surface, camera, actions, scale)
     finally:
@@ -458,7 +514,8 @@ def draw_turn(screen, timeline: Timeline, elapsed):
     scene = timeline.scene
     camera = scene.camera
     stage, progress = sample
-    screen.fill((7, 14, 23))
+    hud = scene.hud
+    screen.fill(hud.panel)
     screen.blit(scene.background, camera.rect, camera.rect)
     actions = stage.actions(progress)
     outcomes = timeline.revealed(elapsed)
@@ -469,13 +526,12 @@ def draw_turn(screen, timeline: Timeline, elapsed):
     scale = screen.get_height()/720
     pad = round(18*scale)
     side = rect.right + pad
-    pygame.draw.line(screen, DIM, rect.topright, rect.bottomright)
-    pygame.draw.line(screen, DIM, rect.topleft, rect.topright)
-    pygame.draw.line(screen, DIM, rect.bottomleft, rect.bottomright)
+    pygame.draw.line(screen, hud.border, rect.topright, rect.bottomright)
+    pygame.draw.line(screen, hud.border, rect.topleft, rect.topright)
+    pygame.draw.line(screen, hud.border, rect.bottomleft, rect.bottomright)
 
     def label(value, x, y, size=13, color=INK, bold=False, limit=None):
-        font_file = 'DejaVuSans-Bold.ttf' if bold else 'DejaVuSans.ttf'
-        font = get_cached_font(resource_path('fonts/dejavu-sans/' + font_file), round(size*scale))
+        font = style.font(round(size*scale), bold)
         if limit and font.size(value)[0] > limit:
             while value and font.size(value + '…')[0] > limit:
                 value = value[:-1]
@@ -487,7 +543,7 @@ def draw_turn(screen, timeline: Timeline, elapsed):
     if camera.mode == 'sector':
         title += f'   /   Sector {camera.sector[0]}, {camera.sector[1]}'
     label(title, pad, rect.top//2, 14, INK, True, rect.width - 2*pad)
-    label(f'TURN {scene.turn}', side, rect.top//2, 12, CYAN, True)
+    label(f'TURN {scene.turn}', side, rect.top//2, 12, hud.accent, True)
     limit = screen.get_width() - side - pad
     label(scene.player, side, rect.top + 2*pad, 19, WHITE, True, limit)
     label('TURN SEQUENCE', side, rect.top + 5*pad, 11, MUTED, True)
@@ -495,7 +551,7 @@ def draw_turn(screen, timeline: Timeline, elapsed):
     for index, item in enumerate(timeline.stages):
         y = rect.top + 7*pad + step*index
         active = item is stage
-        color = CYAN if active else MINT if item.start < stage.start else MUTED
+        color = hud.accent if active else MINT if item.start < stage.start else MUTED
         dot = (side + round(4*scale), y)
         pygame.draw.circle(screen, color, dot, max(2, round(4*scale)), 1 if item.start > stage.start else 0)
         label(item.label, side + pad, y, 14, WHITE if active else color, active, limit - pad)
@@ -510,11 +566,11 @@ def draw_turn(screen, timeline: Timeline, elapsed):
             glyph(screen, (side + round(6*scale), y), symbol, 6*scale, color)
             label(f'{result}  ·  {place}', side + pad, y, 12, color, True, limit - pad)
     bottom = (screen.get_height()+rect.bottom)//2
-    label(stage.label, pad, bottom, 13, CYAN, True)
+    label(stage.label, pad, bottom, 13, hud.accent, True)
     left = round(185 * scale)
     right = rect.right - pad
-    pygame.draw.line(screen, DIM, (left, bottom), (right, bottom), max(2, round(3*scale)))
+    pygame.draw.line(screen, hud.rule, (left, bottom), (right, bottom), max(2, round(3*scale)))
     x = left + round((right-left) * elapsed/timeline.seconds)
-    pygame.draw.line(screen, CYAN, (left, bottom), (x, bottom), max(2, round(3*scale)))
+    pygame.draw.line(screen, hud.accent, (left, bottom), (x, bottom), max(2, round(3*scale)))
     label('Enter to skip', side, bottom, 14, WHITE, True)
     return True

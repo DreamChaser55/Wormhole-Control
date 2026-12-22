@@ -2,6 +2,7 @@
 import logging
 import constants
 from utils import Timer, color_to_hex
+from rendering import tactical_style as style
 from domain.celestials import CelestialBody
 from domain.minefields import Minefield
 from domain.units import Unit
@@ -25,12 +26,12 @@ def _apply_player_button_theme(game) -> None:
         for p in game.players:
             obj_id = f'#player_{p.name.lower().replace(" ", "_")}_button'
             lbl_id = f'#player_{p.name.lower().replace(" ", "_")}_label'
-            hex_col = color_to_hex(p.color)
+            hex_col = color_to_hex(style.ink(p.color) if isinstance(p.color, (tuple, list)) else p.color)
             theme_dict[obj_id] = {
                 "colours": {
                     "normal_text": hex_col,
-                    "hovered_text": hex_col,
-                    "active_text": hex_col
+                    "hovered_text": style.hex_color(style.PRIMARY),
+                    "active_text": style.hex_color(style.SEA)
                 },
                 "misc": {
                     "text_horiz_alignment": "left"

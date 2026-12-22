@@ -1,8 +1,10 @@
 from display_config import display_config_for
 import pygame
+from rendering import tactical_style as style
+from rendering.globes import globe
 from random import Random
 import math
-from constants import DARK_GRAY, NEBULA_COLORS, STORM_COLORS, YELLOW, CYAN, PURPLE, RED, SELECTION_HIGHLIGHT_COLOR, HOVER_HIGHLIGHT_COLOR, GRAY, HEX_JUMP_ORDER_LINE_COLOR, HYPERDRIVE_RANGE_HEX_FILL_COLOR, SENSOR_RANGE_HEX_FILL_COLOR, XP_JUMP_RANGE_BONUS, PlanetType, STORM_LIGHTNING_COLOR, SQRT3, WORMHOLE_LINE_COLOR, STAR_COLORS, DARK_RED, SYSTEM_FOG_OF_WAR_COLOR, HEX_GRID_COLOR
+from constants import DARK_RED, DARK_GRAY, NEBULA_COLORS, STORM_COLORS, YELLOW, CYAN, RED, SELECTION_HIGHLIGHT_COLOR, HOVER_HIGHLIGHT_COLOR, GRAY, HEX_JUMP_ORDER_LINE_COLOR, HYPERDRIVE_RANGE_HEX_FILL_COLOR, SENSOR_RANGE_HEX_FILL_COLOR, XP_JUMP_RANGE_BONUS, PlanetType, STORM_LIGHTNING_COLOR, SQRT3, STAR_COLORS, SYSTEM_FOG_OF_WAR_COLOR, HEX_GRID_COLOR
 
 from hexgrid_utils import get_hex_vertices, hex_to_pixel, hex_distance
 from domain.celestials import Star, Planet, Wormhole, CelestialBody, Moon, ColonizableAsteroid, MetalAsteroid, AsteroidField, IceField, Nebula, Storm, Comet, DebrisField
@@ -11,18 +13,18 @@ from unit_orders.base import OrderType
 from galaxy import Hex
 from rendering.planetary_intel import draw_ownership_ring
 from planetary_intel import displayed_owner
-from rendering.drawing_utils import draw_selection_brackets, get_cached_font, selection_color_for, wormhole_ring_color
+from rendering.drawing_utils import draw_selection_brackets, selection_color_for, wormhole_ring_color
 from rendering.system_unit_icons import SystemUnitIcons
 
 _PLANET_COLOR_MAP = {
-    PlanetType.TERRAN: (0, 128, 0),
+    PlanetType.TERRAN: (115, 193, 231),
     PlanetType.DESERT: (210, 180, 140),
     PlanetType.VOLCANIC: (255, 69, 0),
     PlanetType.ICE: (173, 216, 230),
     PlanetType.BARREN: (128, 128, 128),
     PlanetType.FERROUS: (165, 42, 42),
-    PlanetType.GREENHOUSE: (0, 255, 0),
-    PlanetType.OCEANIC: (0, 0, 205),
+    PlanetType.GREENHOUSE: (133, 216, 162),
+    PlanetType.OCEANIC: (87, 155, 240),
     PlanetType.GAS_GIANT: (255, 228, 181),
 }
 
@@ -71,13 +73,13 @@ class SystemViewRenderer:
         if len(self._circle_surface_cache) > 2000:
             self._circle_surface_cache.clear()
             
-        surface = pygame.Surface((radius * 2, radius * 2), pygame.SRCALPHA)
-        pygame.draw.circle(surface, color, (radius, radius), radius)
+        surface = style.cloud(radius, color)
         self._circle_surface_cache[key] = surface
         return surface
 
     def draw_system_view(self, *, live=()):
         """Draws the hex grid for the current system."""
+        self.screen.fill(style.SEA)
         if not self.game.current_system_name: return
         system = self.game.galaxy.systems[self.game.current_system_name]
         pending = {}
@@ -149,10 +151,10 @@ class SystemViewRenderer:
              if not in_sensor_range:
                  pygame.draw.polygon(self.screen, SYSTEM_FOG_OF_WAR_COLOR, hex_points_tuples)
 
-             has_hidden_enemy = any(not self.game.is_unit_visible(u) for u in hex_obj.units)
-             has_presence = self.game.hex_has_presence(self.game.current_system_name, hex_coord)
-             if has_hidden_enemy and has_presence:
+             # A radar return conveys no distinction between ships and Ghost Fleet.
+             if self.game.hex_has_presence(self.game.current_system_name, hex_coord):
                  pygame.draw.polygon(self.screen, DARK_RED, hex_points_tuples)
+                 pygame.draw.polygon(self.screen, style.DANGER, hex_points_tuples, 2)
 
              pygame.draw.polygon(self.screen, HEX_GRID_COLOR, hex_points_tuples, 1)
              if hex_coord in scanned_hexes:
@@ -171,7 +173,7 @@ class SystemViewRenderer:
                         continue
                     if center_px is None:
                         center_px = hex_to_pixel(0, 0, zoom, pan_offset, display_config=display_cfg)
-                        wormhole_font = get_cached_font(None, max(1, int(10 * display_cfg.text_scale)))
+                        wormhole_font = style.font(max(11, round(12 * display_cfg.text_scale)))
                         edge_radius = (system.radius + 0.5) * SQRT3 * display_cfg.hex_size * zoom
                         scale_val_screen = (screen_h if screen_h is not None else self.screen.get_height()) / 720.0
                     geom = visible_hex_geometry.get(hex_coord)
@@ -184,10 +186,10 @@ class SystemViewRenderer:
                         uy = dy / dist
                         end_x = int(center_px.x + edge_radius * ux)
                         end_y = int(center_px.y + edge_radius * uy)
-                        pygame.draw.line(self.screen, WORMHOLE_LINE_COLOR, (wh_px.x, wh_px.y), (end_x, end_y), 2)
+                        pygame.draw.line(self.screen, style.LINK, (wh_px.x, wh_px.y), (end_x, end_y), 1)
 
                         # Draw destination system name at the end of the line
-                        text_surface = wormhole_font.render(body.exit_system_name, True, WORMHOLE_LINE_COLOR)
+                        text_surface = wormhole_font.render(body.exit_system_name, True, style.SECONDARY, style.SEA)
                         text_rect = text_surface.get_rect()
 
                         padding = int(5 * scale_val_screen)
@@ -253,7 +255,7 @@ class SystemViewRenderer:
                     body_color = CYAN
                     body_radius = int(2 * scale_val)
                 elif isinstance(body, Wormhole):
-                    body_color = PURPLE
+                    body_color = (154, 145, 236)
                     body_radius = int(4 * scale_val)
                     wormhole_ring = wormhole_ring_color(self.game.galaxy, body)
                     if wormhole_ring:
@@ -264,7 +266,11 @@ class SystemViewRenderer:
                     if isinstance(body, (Planet, Moon, ColonizableAsteroid)) and body.id not in pending:
                         draw_ownership_ring(self.screen, self.game, body,
                                             (hex_center_pixel.x, hex_center_pixel.y), body_radius + int(3 * scale_val))
-                    pygame.draw.circle(self.screen, body_color, (hex_center_pixel.x, hex_center_pixel.y), body_radius)
+                    if isinstance(body, (Planet, Moon)) and body_radius >= 6:
+                        globe(self.screen, (int(hex_center_pixel.x), int(hex_center_pixel.y)), body_radius,
+                              body_color, isinstance(body, Planet) and body.planet_type in (PlanetType.TERRAN, PlanetType.GREENHOUSE))
+                    else:
+                        pygame.draw.circle(self.screen, body_color, (hex_center_pixel.x, hex_center_pixel.y), body_radius)
 
                 if body.is_solid:
                     ring = int(3 * scale_val) if isinstance(body, (Planet, Moon, ColonizableAsteroid)) else 0
@@ -823,7 +829,7 @@ class SystemViewRenderer:
             circle_pos = (pos_px.x + offset_x, pos_px.y + offset_y)
 
             radius_variation = rng.uniform(0.5, 1.2)
-            circle_radius = int(base_radius * radius_variation)
+            circle_radius = min(int(base_radius * radius_variation), int(base_radius - math.hypot(offset_x, offset_y)))
 
             if circle_radius <= 0:
                 continue
@@ -878,7 +884,7 @@ class SystemViewRenderer:
             initial_angle = rng.uniform(0, 360)
             initial_radius = rng.uniform(base_radius * 0.1, base_radius * 0.9)
             rotation_speed = rng.uniform(-3.0, 3.0)
-            circle_base_radius = int(base_radius * rng.uniform(0.2, 0.5))
+            circle_base_radius = int(min(base_radius-initial_radius, base_radius*rng.uniform(0.2, 0.5)))
             if circle_base_radius < 1:
                 continue
 
@@ -904,7 +910,7 @@ class SystemViewRenderer:
             num_bolts = rng.randint(1, 3)
             for _ in range(num_bolts):
                 angle = rng.uniform(0, 2 * math.pi)
-                length = rng.uniform(base_radius * 1.0, base_radius * 1.5)
+                length = rng.uniform(base_radius * .5, base_radius * .96)
                 end_pos_x = pos_px.x + length * math.cos(angle)
                 end_pos_y = pos_px.y + length * math.sin(angle)
                 pygame.draw.line(self.overlay_surface, STORM_LIGHTNING_COLOR, (pos_px.x, pos_px.y), (end_pos_x, end_pos_y), 1)

@@ -6,7 +6,7 @@ import typing
 import pygame
 import pygame_gui
 
-
+from rendering import tactical_style as style
 from utils import resource_path
 
 logger = logging.getLogger(__name__)
@@ -104,6 +104,63 @@ def preload_rich_text_fonts(manager) -> None:
                 font_dict.preload_font(**arguments)
 
 
+def _style_tactical_controls(theme, palette):
+    """Keep the active player's colors scoped to the in-game controls."""
+    panel, border, raised, rule, active = map(style.hex_color, palette)
+    primary, secondary, sea = map(style.hex_color, (style.PRIMARY, style.SECONDARY, style.SEA))
+
+    def colors(key, **values):
+        theme.setdefault(key, {}).setdefault('colours', {}).update(values)
+
+    for key in ('#top_bar', '#bottom_bar', '#side_bar_info_panel', '#context_menu_panel', '#ingame_menu_panel'):
+        colors(key, dark_bg=panel, normal_bg=panel, normal_border=border)
+        theme[key].setdefault('misc', {}).update(shadow_width='0', border_width='1')
+    for key in ('#back_button', '#reset_view_button', '#menu_button', '#comms_button',
+                '#unit_editor_button', '#end_turn_button', '#resource_label', '#sidebar_scroll.button',
+                '#sidebar_tab_button', '#sidebar_tab_button_active', '#sidebar_action_button',
+                '#sidebar_neutral_button', '#sidebar_expand_button', '@context_menu_button',
+                '#ingame_menu_panel.button'):
+        colors(key, normal_bg=raised, normal_border=rule, normal_text=primary,
+               hovered_bg=rule, hovered_border=active, hovered_text=primary,
+               active_bg=active, active_border=primary, active_text=sea,
+               disabled_bg=panel, disabled_border=rule, disabled_text='#97999F',
+               selected_bg=raised, selected_border=active, selected_text=active)
+        theme[key].setdefault('misc', {}).update(shadow_width='0', border_width='1')
+    colors('#end_turn_button', normal_bg=active, normal_border=active, normal_text=sea,
+           hovered_bg=primary, hovered_text=sea, active_bg=secondary)
+    colors('#sidebar_tab_button_active', normal_border=active, normal_text=active)
+    colors('#unit_name_entry', dark_bg=raised, normal_border=rule, focused_border=active,
+           normal_text=primary, focused_text=primary)
+    colors('#turn_label', default_text=active, normal_text=active, selected_bg=active, selected_text=sea)
+    colors('#sidebar_section_header_label', normal_text=active)
+    colors('#constructor_progress_bar', filled_bar=active, unfilled_bar=rule, normal_text=primary)
+    colors('@sidebar_gauge', filled_bar=active, unfilled_bar=rule)
+    theme['@sidebar_gauge']['misc'] = {'shadow_width': '0', 'border_width': '0'}
+    colors('#sidebar_stat_value', normal_text=primary)
+    for key in ('#sidebar_section_header_label', '#sidebar_title_label'):
+        theme.setdefault(key, {}).setdefault('misc', {})['text_horiz_alignment'] = 'left'
+
+
+def update_tactical_controls(gui, rgb):
+    """Refresh existing controls once per color change. Future controls inherit the same theme."""
+    if getattr(gui, '_hud_rgb', None) == rgb:
+        return
+    palette = style.hud_colors(rgb)
+    gui.galaxy_border_color = pygame.Color(palette.rule)
+    changes = {}
+    _style_tactical_controls(changes, palette)
+    gui.manager.get_theme().load_theme(changes)
+    selectors = set(changes)
+    for widget in gui.manager.get_sprite_group().sprites():
+        # layout_hud applies the same translucent border to panels and separate
+        # windows directly. pygame_gui would premultiply the panel border here.
+        if isinstance(widget, pygame_gui.elements.UIPanel):
+            continue
+        if not selectors.isdisjoint(getattr(widget, 'combined_element_ids', ())):
+            widget.rebuild_from_changed_theme_data()
+    gui._hud_rgb = rgb
+
+
 def build_ui_manager(display_config: DisplayConfig) -> pygame_gui.UIManager:
     """Build a UIManager with an in-memory scaled theme and preloaded fonts; write no files.
 
@@ -120,6 +177,10 @@ def build_ui_manager(display_config: DisplayConfig) -> pygame_gui.UIManager:
         try:
             with open(theme_path, 'r') as f:
                 theme_data = json.load(f)
+            _style_tactical_controls(theme_data, style.hud_colors((160, 160, 160)))
+            for key, entry in theme_data.items():
+                if key.startswith('#sidebar_hit_points_'):
+                    entry['colours']['filled_bar'] = entry['colours']['normal_text']
             
             # Scale fonts and resolve font file paths
             fonts_data = theme_data.get('fonts', {})
@@ -229,23 +290,5 @@ def create_player_scifi_theme_colors(player_color: typing.Union[pygame.Color, ty
     except (ValueError, TypeError):
         col = pygame.Color(255, 255, 255)
 
-    # Base dark sci-fi slate (12, 18, 30) blended with 18% player color.
-    bg_r = min(255, max(0, int(12 * 0.82 + col.r * 0.18)))
-    bg_g = min(255, max(0, int(18 * 0.82 + col.g * 0.18)))
-    bg_b = min(255, max(0, int(30 * 0.82 + col.b * 0.18)))
-    # Bake the former 200/255 opacity into RGB against the System View backdrop
-    # (4, 4, 8). This deliberately dims player tints while making the fill opaque.
-    bg_color = pygame.Color(
-        round((bg_r * 200 + 4 * 55) / 255),
-        round((bg_g * 200 + 4 * 55) / 255),
-        round((bg_b * 200 + 8 * 55) / 255),
-        255,
-    )
-
-    # Border accent: Sci-fi slate border (50, 90, 140) blended with 50% player color + alpha 220
-    border_r = min(255, max(0, int(50 * 0.5 + col.r * 0.5)))
-    border_g = min(255, max(0, int(90 * 0.5 + col.g * 0.5)))
-    border_b = min(255, max(0, int(140 * 0.5 + col.b * 0.5)))
-    border_color = pygame.Color(border_r, border_g, border_b, 220)
-
-    return bg_color, border_color
+    colors = style.hud_colors(col[:3])
+    return pygame.Color(colors.panel), pygame.Color(*colors.border, 220)

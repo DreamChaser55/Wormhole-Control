@@ -9,7 +9,6 @@ import pygame_gui
 import typing
 from pygame import Color
 
-from constants import BLUE
 from utils import ContextMenuOption
 from geometry import Position
 from .theme_loader import build_ui_manager
@@ -90,6 +89,7 @@ class GUI_Handler:
         self.player_color_indicator: typing.Optional[pygame_gui.elements.UIPanel] = None
         self.current_player_bg_color: typing.Optional[Color] = None
         self.current_player_border_color: typing.Optional[Color] = None
+        self._hud_rgb: typing.Optional[tuple] = None
         self.credits_label: typing.Optional[pygame_gui.elements.UIButton] = None
         self.metal_label: typing.Optional[pygame_gui.elements.UILabel] = None
         self.crystal_label: typing.Optional[pygame_gui.elements.UILabel] = None
@@ -144,7 +144,8 @@ class GUI_Handler:
 
         # Galaxy generation area
         self.galaxy_generation_rect: typing.Optional[pygame.Rect] = None
-        self.galaxy_border_color: pygame.Color = pygame.Color(BLUE)
+        from rendering.tactical_style import RULE
+        self.galaxy_border_color: pygame.Color = pygame.Color(RULE)
 
     def clear_and_reset(self):
         """Clears all UI elements managed by this class."""
@@ -396,7 +397,7 @@ class GUI_Handler:
             surface (pygame.Surface): Display surface to render GUI components on.
         """
         if self.galaxy_generation_rect and self.game_instance.view_mode == 'galaxy':
-            pygame.draw.rect(surface, self.galaxy_border_color, self.galaxy_generation_rect, 2)
+            pygame.draw.rect(surface, self.galaxy_border_color, self.galaxy_generation_rect, 1)
         
         self.manager.draw_ui(surface)
 

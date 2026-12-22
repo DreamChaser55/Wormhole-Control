@@ -256,7 +256,8 @@ def test_sector_construction_job_label_follows_zoom(pygame_context, zoom, show_l
     assert radius > 0
 
     if show_label:
-        font.render.assert_called_once_with("Missile Frigate (2/8t)", True, CONSTRUCTOR_RANGE_RING_COLOR)
+        from rendering.tactical_style import SEA
+        font.render.assert_called_once_with("Missile Frigate (2/8t)", True, CONSTRUCTOR_RANGE_RING_COLOR, SEA)
     else:
         font.render.assert_not_called()
 

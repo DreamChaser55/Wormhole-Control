@@ -11,6 +11,7 @@ from geometry import Position
 from gui.turn_briefing_window import is_open
 from player_controller import PlayerController
 from rendering.turn_animation import sector_icons
+from rendering.turn_symbols import AMBER
 from rendering.turn_scene import Camera, Scene, Timeline
 from tests.support.assaults import action, issue, phase, vessel, world
 from tests.support.campaigns import campaign, ship
@@ -187,7 +188,7 @@ def test_scale_and_camera_locked_while_playing(battle, mode):
     assert getattr(game, mode + '_zoom') == 1.4
     assert getattr(game, mode + '_pan_offset') == Position(30, 20)
     assert playback.active and game.screen.get_clip() == game.screen.get_rect()
-    assert any(game.screen.get_at((center[0]+r, center[1]))[:3] == (255, 177, 82)
+    assert any(game.screen.get_at((center[0]+r, center[1]))[:3] == AMBER
                for r in range(14, 26))
 
 
@@ -270,6 +271,26 @@ def test_hidden_source_does_not_contribute_geometry_or_intel(battle):
     assert visible.kind == 'flak' and visible.start is None and visible.end.id == actor.id
     assert hidden.name not in repr(visible)
     assert actor.owner.sector_intel == before
+
+
+def test_hidden_impacts_are_local_and_share_one_light(battle, monkeypatch):
+    from rendering import turn_animation
+    game, actor, _ = battle
+    camera = Camera(game)
+    victim = Marker.copy(actor)
+    point = camera.point(victim)
+    hits = [(Effect(Phase.VOLLEY, 'beam', None, victim), .12) for _ in range(49)]
+    glow = Mock(wraps=turn_animation._glow)
+    monkeypatch.setattr(turn_animation, '_glow', glow)
+    surface = pygame.Surface(game.screen.get_size())
+    turn_animation.draw_actions(surface, camera, hits, None)
+    assert glow.call_count == 1 and glow.call_args.args[1] == point
+    lit = pygame.mask.from_threshold(surface, (0, 0, 0), (1, 1, 1, 255))
+    lit.invert()
+    bounds = pygame.Rect(0, 0, 56, 56)
+    bounds.center = point
+    assert lit.count() and all(bounds.contains(rect) for rect in lit.get_bounding_rects())
+    assert turn_animation._falloff.cache_info().currsize <= 96
 
 
 def test_lethal_mine_prevents_volley_and_unrelated_removal_has_no_blast(battle):

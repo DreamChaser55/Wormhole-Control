@@ -10,6 +10,7 @@ import pygame
 
 from galaxy_utils import logical_to_screen_galaxy
 from hexgrid_utils import get_hex_vertices, hex_to_pixel
+from rendering.tactical_style import HudColors, hud_colors
 from rendering.turn_layers import MapLayers
 from sector_utils import sector_coords_to_pixels, sector_radius_to_pixels
 from turn_effects import DAMAGE, Effect, Marker, Phase, Recorder
@@ -154,6 +155,7 @@ class Scene:
     markers: dict[int, Marker]
     player: str
     turn: int
+    hud: HudColors
     layers: MapLayers = field(default_factory=MapLayers)
 
     @classmethod
@@ -184,7 +186,8 @@ class Scene:
         camera.marker_radii = view.playback_layers.marker_radii
         view.screen.blit(view.overlay_surface, (0, 0))
         return cls(camera, view.screen, recorder.visible_ships(view.visibility),
-                   str(recorder.viewer.name), game.turn_number, view.playback_layers)
+                   str(recorder.viewer.name), game.turn_number,
+                   hud_colors(tuple(recorder.viewer.color[:3])), view.playback_layers)
 
 
 def duration(event):

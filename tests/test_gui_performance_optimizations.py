@@ -75,12 +75,14 @@ def test_hud_updates_skip_redundant_rebuilds_until_state_changes(game_factory):
         assert turn_set_text.call_count == 0
         assert view_set_text.call_count == 0
 
-        # Changing active player's color and turn number must trigger exactly one refresh
+        # A player color change refreshes each panel once, even on an existing HUD.
         game.current_player.color = (12, 234, 56)
         game.turn_number += 1
         game.update_player_turn_display()
+        game.update_player_turn_display()
         assert top_rebuild.call_count == 1
         assert side_rebuild.call_count == 1
+        assert tuple(gui.player_color_indicator.background_colour)[:3] == game.current_player.color
         assert ind_rebuild.call_count == 1
         assert turn_set_text.call_count == 1
 

@@ -113,20 +113,35 @@ These limits apply to new campaigns. Loading uses the separate
 
 When a selection change leaves one unit selected, its sidebar opens on **Basic Info**.
 
+All three maps have a black background. The panels, active tab, turn label and
+**End Turn** button follow the active player's color. The square beside the
+turn number shows the exact color. Playback keeps the departing player's
+colors until the sequence ends.
+
 **Galaxy View** shows known systems, wormhole links, disclosed home-system faction markers,
 and a faint tactical grid framed by a subtle coordinate boundary.
 Shared homes have concentric markers. **System View** shows sector hexes, bodies,
-routes and fog of war. Hexes outside the current player's long-range sensor range
-have a grey background, while in-range hexes retain a black background. Newly opened
-systems fit the available map area. Unit icons fit inside their hex and leave space
+routes and fog of war. Hexes within sensor range are black. Dark gray shading marks
+hexes outside long-range coverage. A red-tinted hex indicates a radar return. It
+reveals neither the number of ships nor whether the signal is a Ghost Fleet decoy.
+Newly opened systems fit the available map area. Unit icons fit inside their hex and leave space
 around solid bodies. Crowded hexes use smaller icons and a **+N** badge for additional
 visible units. A **+** marks additional units when space is too tight for the count.
 **Sector View** shows individual units, weapon ranges, minefields, hyperspace
 inhibition fields, tactical movement, and a circular-clipped tactical grid.
 Sector icons retain a minimum on-screen size when zoomed out so units,
 construction sites, deployables, minefields, and solid bodies remain visible.
-Unit names and construction site labels appear at 1.5× zoom and above. Site labels
-include the build-turn count, and progress bars are visible at every zoom level.
+Ship triangles, station squares and three-triangle wings use faction colors. Hull
+dots show size when they fit. Brackets mark the selection. The selected ship's
+short-range sensor boundary is solid blue-green and weapon ranges are dashed
+orange. The active movement course is cyan, with ticks for successive turns.
+
+At 1.5× zoom and above, names move into free space around contacts. Selected
+and hovered units get priority. A short line can connect an offset name to its
+symbol. If the area is crowded, some names disappear. Hover over the symbol or
+select it to read the name in the sidebar. Click the symbol itself to select it.
+Construction labels include build turns, and their progress bars remain visible
+at every zoom level.
 All three views have independent zoom and pan controls. Middle-click a system in
 Galaxy View to enter it. Middle-click a hex in System View to inspect its individual
 units in Sector View. Drag with the middle button to pan.
@@ -188,7 +203,9 @@ sequence. This leaves the next notice, briefing and turn untouched.
 | Galaxy | Symbols mark affected stars. The sidebar lists outcomes by system. Wormholes show departure and arrival separately. |
 
 Ordinary moves share one second. A volley takes 0.8 seconds regardless of fleet
-size. Mass drivers throw fragments, missiles produce shock waves and beams light
+size. A short glow marks engines, portals, firing points and impacts. A hit from
+an unseen source lights the target without showing a firing point or bearing.
+Mass drivers throw fragments, missiles produce shock waves and beams light
 up their point of contact. Guardian Link redirects damage at impact. A destroyed
 ship explodes once, after its last visible hit. A ship lost to mines never fires
 a later volley.
@@ -1096,8 +1113,7 @@ boundaries. A ship already in its selected entry wormhole's sector approaches
 the entrance locally and traverses it without first leaving its natural inhibition
 field. After transit, a destination in the exit sector uses a local sublight route
 from the exit. Jumping to another sector still requires clearing inhibition first.
-In Sector View, jump-denial perimeters are drawn as red
-outlined circles.
+In Sector View, a thin light blue circle marks each jump-denial perimeter.
 
 **Interdiction Frigate** and **Interdiction Station** are lightly armed Medium
 specialists with 600- and 900-radius fields, consuming 6 and 9 AM per owner turn.

@@ -422,21 +422,19 @@ def test_system_view_wormhole_lines():
          assert mock_draw_line.call_count == 1
          call_args = mock_draw_line.call_args_list[0][0]
          # call_args: (surface, color, start_pos, end_pos, width)
-         # Verify color is WORMHOLE_LINE_COLOR
-         from constants import WORMHOLE_LINE_COLOR
-         assert call_args[1] == WORMHOLE_LINE_COLOR
+         from rendering.tactical_style import LINK, SEA, SECONDARY
+         assert call_args[1] == LINK
          # Verify start_pos is the wormhole center.
          assert call_args[2] == wormhole_pixel.to_tuple()
          # Verify end_pos.x is greater than start_pos.x (since it extends outwards)
          assert call_args[3][0] > wormhole_pixel.x
          # Verify end_pos.y is unchanged (since dy = 0).
          assert call_args[3][1] == wormhole_pixel.y
-         # Verify width is 2
-         assert call_args[4] == 2
+         assert call_args[4] == 1
 
          # Verify font is created and text is rendered with destination name
          mock_font.assert_called_once()
-         mock_font_instance.render.assert_called_once_with("Vega", True, WORMHOLE_LINE_COLOR)
+         mock_font_instance.render.assert_called_once_with("Vega", True, SECONDARY, SEA)
 
          # Verify the text rect is correctly aligned based on ux > 0.3 (should be midleft)
          mock_text_surface.get_rect.assert_called_once()

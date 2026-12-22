@@ -21,6 +21,7 @@ from unit_orders.base import OrderType
 from geometry import Position
 from galaxy_utils import logical_to_screen_galaxy, get_home_systems_mapping
 from rendering.drawing_utils import get_cached_font
+from rendering import tactical_style as style
 
 class GalaxyViewRenderer:
     def __init__(self, game_instance):
@@ -65,6 +66,7 @@ class GalaxyViewRenderer:
 
     def _draw_galaxy_map(self):
 
+        self.screen.fill(style.SEA)
         # 0. Draw Tactical Grid
         self.draw_tactical_grid()
 
@@ -78,8 +80,8 @@ class GalaxyViewRenderer:
                        if start_system and end_system:
                             start_screen_pos = self._system_screen_position(start_system)
                             end_screen_pos = self._system_screen_position(end_system)
-                            pygame.draw.line(self.screen, WORMHOLE_LINE_COLOR,
-                                              start_screen_pos.to_tuple(), end_screen_pos.to_tuple(), self._scaled(1))
+                            pygame.draw.line(self.screen, style.LINK,
+                                              start_screen_pos.to_tuple(), end_screen_pos.to_tuple(), min(2, self._scaled(1)))
     
         # 2. Draw Order Lines
         self.draw_galaxy_view_order_lines()
@@ -87,7 +89,7 @@ class GalaxyViewRenderer:
         # 3. Draw Systems
         home_systems_map = get_home_systems_mapping(self.game, player_scoped=bool(self.game.game_started))
         font_size = max(1, int(12 * display_config_for(self.game).text_scale))
-        font = get_cached_font(None, font_size)
+        font = style.font(font_size)
         if len(self._label_surface_cache) > 512:
             self._label_surface_cache.clear()
 
@@ -108,7 +110,7 @@ class GalaxyViewRenderer:
                     radius = 5
                 max_radius = radius
                 pygame.draw.circle(self.screen, color, pos_tuple, self._scaled(radius))
-                label_color = color
+                label_color = style.SECONDARY if not is_hovered else style.PRIMARY
 
             elif len(home_players) == 1:
                 # Single player home system: highlighted by that player's color
@@ -137,6 +139,14 @@ class GalaxyViewRenderer:
                 if is_hovered:
                     pygame.draw.circle(self.overlay_surface, HOVER_HIGHLIGHT_COLOR, pos_tuple, self._scaled(max_radius + 2), self._scaled(2))
 
+            # Keep each home distinguishable when adjacent factions use the same color.
+            if home_players:
+                for i in range(len(home_players)-1):
+                    pygame.draw.circle(self.screen, style.SEA, pos_tuple, self._scaled(5+i*3)+1, 1)
+                if max(home_players[-1].color[:3]) < 110:
+                    pygame.draw.circle(self.screen, style.SECONDARY, pos_tuple, self._scaled(max_radius), 1)
+            else:
+                pygame.draw.circle(self.screen, style.PRIMARY, pos_tuple, self._scaled(radius), 1)
             layers = getattr(self.game, 'playback_layers', None)
             if layers is not None:
                 layers.marker_radii[sys_name] = self._scaled(max_radius)
@@ -147,7 +157,7 @@ class GalaxyViewRenderer:
             cache_key = (label, font_size, color_key)
             text_surface = self._label_surface_cache.get(cache_key)
             if text_surface is None:
-                text_surface = font.render(label, True, label_color)
+                text_surface = font.render(label, True, style.ink(label_color), style.SEA)
                 self._label_surface_cache[cache_key] = text_surface
             text_rect = text_surface.get_rect()
             label_radius = max_radius

@@ -2,6 +2,7 @@ import pygame
 import math
 from pygame import Color
 from geometry import Position
+from rendering import tactical_style as style
 from constants import ORANGE, RED, SELECTION_HIGHLIGHT_COLOR
 
 UNIT_ICON_INTERIOR_DARKEN_FACTOR = 0.35
@@ -67,7 +68,8 @@ def selection_color_for(obj, game=None):
             return tuple(round(c * 0.55) for c in owner.color)
     if owner is None:
         return SELECTION_HIGHLIGHT_COLOR
-    return tuple(round(c + (255 - c) * 0.20) for c in owner.color)
+    color = tuple(round(c + (255 - c) * 0.20) for c in owner.color)
+    return style.ink(color) if max(color) < 120 else color
 
 
 def draw_selection_brackets(surface, color, rect):
@@ -134,10 +136,42 @@ def station_icon_rect(center_pos: 'Position', radius: float) -> pygame.Rect:
                        round(center_pos.y - side / 2), side, side)
 
 
+def hull_dots(surface, hull, shape, color, pos, radius, dynamic_radius):
+    """Align the dots with the actual base. Never merge them into a stripe."""
+    from constants import HULL_DOT_COUNTS, ICON_DOT_RADIUS, ICON_DOT_SPACING, SECTOR_CIRCLE_RADIUS_LOGICAL
+    count = HULL_DOT_COUNTS[hull]
+    scale = dynamic_radius / SECTOR_CIRCLE_RADIUS_LOGICAL
+    r = int(ICON_DOT_RADIUS * scale)
+    base = pos.y + int(radius) * .6
+    width = int(radius * .8) * 2
+    x = pos.x
+    if shape == 'square':
+        rect = station_icon_rect(pos, radius)
+        base, width, x = rect.bottom, rect.width, rect.x + rect.width / 2
+    spacing = max(2*r+1, int(ICON_DOT_SPACING * scale))
+    if not count:
+        return base
+    if not r:
+        # A one-pixel row still identifies many hulls at the icon size floor.
+        if 2*count-1 <= width:
+            for i in range(count):
+                surface.set_at((round(x)-count+1+i*2, int(base)+2), color)
+            return base + 3
+        return base
+    spacing = min(spacing, max(2*r+1, (width - 2*r) // max(1, count-1)))
+    start = x - (count-1)*spacing/2
+    for i in range(count):
+        draw_shape(surface, 'circle', color, Position(start + i*spacing, base + r + 2), r)
+    return base + 2*r + 2
+
+
 def draw_shape(surface: pygame.Surface, shape_type: str, color: Color, center_pos: 'Position', radius: float):
     """Helper function to draw different shapes with a darker interior and full-color outline."""
     draw_radius = int(max(1, radius))
     interior_color = darken_color(color)
+    if max(color[:3]) < 110 and shape_type != 'circle':
+        # A light interior keyline makes an exact black perimeter readable.
+        interior_color = style.SECONDARY
 
     if shape_type == 'circle':
         pygame.draw.circle(surface, interior_color, (center_pos.x, center_pos.y), draw_radius)
@@ -188,6 +222,8 @@ def draw_wireframe_shape(surface: pygame.Surface, shape_type: str, color: Color,
         t1 = [(cx, cy - r), (cx - int(r * 0.4), cy - int(r * 0.2)), (cx + int(r * 0.4), cy - int(r * 0.2))]
         t2 = [(cx - int(r * 0.4), cy - int(r * 0.2)), (cx - int(r * 0.8), cy + int(r * 0.6)), (cx, cy + int(r * 0.6))]
         t3 = [(cx + int(r * 0.4), cy - int(r * 0.2)), (cx, cy + int(r * 0.6)), (cx + int(r * 0.8), cy + int(r * 0.6))]
+        for points in (t1, t2, t3):
+            pygame.draw.aalines(surface, color, True, points)
         pygame.draw.polygon(surface, color, t1, width)
         pygame.draw.polygon(surface, color, t2, width)
         pygame.draw.polygon(surface, color, t3, width)
@@ -195,6 +231,7 @@ def draw_wireframe_shape(surface: pygame.Surface, shape_type: str, color: Color,
         p1 = (center_pos.x, center_pos.y - draw_radius)
         p2 = (center_pos.x - int(draw_radius * 0.8), center_pos.y + int(draw_radius * 0.6))
         p3 = (center_pos.x + int(draw_radius * 0.8), center_pos.y + int(draw_radius * 0.6))
+        pygame.draw.aalines(surface, color, True, [p1, p2, p3])
         pygame.draw.polygon(surface, color, [p1, p2, p3], width)
     else:
         pygame.draw.circle(surface, color, (center_pos.x, center_pos.y), draw_radius, width)

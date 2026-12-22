@@ -160,6 +160,8 @@ def patch_panel(game, body, *, show_rules=False):
 def draw(renderer, sector):
     import math
     import pygame
+    from rendering import tactical_style as style
+    from rendering.label_layout import reserve
     from geometry import Position, distance
     from sector_utils import sector_radius_to_pixels, pixels_to_sector_coords
     from display_config import display_config_for
@@ -170,6 +172,13 @@ def draw(renderer, sector):
     if not getattr(game, 'players', None):
         return
     config = display_config_for(game)
+
+    def annotation(obj, text, color):
+        image = style.label(text, color, config)
+        x, y = pixel(obj.position)
+        rect = image.get_rect(midbottom=(x, y - round(18*config.text_scale)))
+        reserve(renderer, rect)
+        renderer.screen.blit(image, rect)
 
     def pixel(p):
         v = renderer.grid_renderer.coords_to_pixels(p)
@@ -218,9 +227,7 @@ def draw(renderer, sector):
             pygame.draw.circle(renderer.screen, source.owner.color, pixel(source.position), radius(SPECS['multiply_antimatter'].range), 1)
         root = wing_order(source)
         if root:
-            font = pygame.font.Font(None, 18)
-            renderer.screen.blit(font.render(root.order_type.name.replace('_', ' ').title() + ': ' + root.phase,
-                                            True, source.owner.color), pixel(source.position))
+            annotation(source, root.order_type.name.replace('_', ' ').title() + ' · ' + root.phase, source.owner.color)
         for kind in ('tracking_lock', 'evasive_formation'):
             inst = get_instance(source, kind)
             if inst and effect_valid(source, kind, game.galaxy):
@@ -245,7 +252,7 @@ def draw(renderer, sector):
             pygame.draw.circle(renderer.screen, unit.owner.color, pixel(unit.position), radius(750), 1)
         from titan_abilities import jump_plan
         error, plan = jump_plan(unit, game.galaxy, game.current_system_name, game.current_sector_coord, point)
-        pygame.draw.circle(renderer.screen, (255, 80, 80) if error else unit.owner.color, pixel(point), 14, 2)
+        pygame.draw.circle(renderer.screen, style.DANGER if error else style.ACTIVE, pixel(point), 14, 2)
         for passenger, arrival in plan:
             pygame.draw.circle(renderer.screen, passenger.owner.color, pixel(arrival), 10, 1)
     if kind == 'mine_clearing_sweep':
@@ -264,8 +271,7 @@ def draw(renderer, sector):
         for field in sweep_fields(unit, point, game.galaxy):
             removed = min(budget, field.mines_remaining)
             budget -= removed
-            font = pygame.font.Font(None, 20)
-            renderer.screen.blit(font.render(f'{field.mines_remaining-removed} mines remain', True, unit.owner.color), pixel(field.position))
+            annotation(field, f'{field.mines_remaining-removed} mines remain', style.CAUTION)
     elif kind == 'nebula_catalyst':
         patch_outline(point, CATALYST_RADIUS, game.galaxy.get_celestial_body_by_id(getattr(game, 'pending_catalyst_body_id', None)), unit.owner.color)
 

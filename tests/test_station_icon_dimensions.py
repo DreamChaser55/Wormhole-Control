@@ -78,7 +78,7 @@ def test_station_annotations_and_brackets_follow_rendered_square(pygame_context,
         bar = pygame.Rect(call.args[2])
         assert bar.left == square.left
         assert bar.width == square.width
-        assert bar.top == square.bottom + 10
+        assert bar.top == square.bottom + max(10, 2*int(ICON_DOT_RADIUS * zoom) + 5)
     dot_radius = int(ICON_DOT_RADIUS * zoom)
     dots = [call for call in circles.call_args_list
             if len(call.args) == 5 and call.args[4] == 1]

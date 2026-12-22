@@ -6,9 +6,7 @@ import pygame
 import pygame_gui
 from pygame import Color
 
-
-
-from .theme_loader import create_player_scifi_theme_colors
+from .theme_loader import create_player_scifi_theme_colors, update_tactical_controls
 
 if typing.TYPE_CHECKING:
     from domain.players import Player
@@ -26,6 +24,7 @@ def setup_game_ui(gui) -> None:
     gui.clear_and_reset()
 
     padding = int(5 * gui.scale_y)
+    row_height = display_config_for(gui).top_bar_height - 2*padding - 2
 
     # --- Side Bar Info Panel (Spans full window height) ---
     side_bar_info_panel_x = gui.screen_res.x - display_config_for(gui).info_box_width
@@ -66,7 +65,7 @@ def setup_game_ui(gui) -> None:
 
     # --- Left Section of Top Bar ---
     nav_button_width = int(90 * gui.scale_x)
-    nav_button_rect = pygame.Rect(padding, padding, nav_button_width, -1)
+    nav_button_rect = pygame.Rect(padding, padding, nav_button_width, row_height)
     gui.back_button = pygame_gui.elements.UIButton(
         relative_rect=nav_button_rect,
         text='Back',
@@ -85,7 +84,7 @@ def setup_game_ui(gui) -> None:
     )
 
     view_label_width = int(350 * gui.scale_x)
-    view_label_rect = pygame.Rect(nav_button_rect.right + padding, padding, view_label_width, -1)
+    view_label_rect = pygame.Rect(nav_button_rect.right + padding, padding, view_label_width, row_height)
     gui.view_mode_label = pygame_gui.elements.UILabel(
         relative_rect=view_label_rect,
         text=f"View: {gui.game_instance.view_mode.capitalize()}",
@@ -101,7 +100,7 @@ def setup_game_ui(gui) -> None:
         top_panel_width - end_turn_button_width - padding,
         padding,
         end_turn_button_width,
-        -1
+        row_height
     )
     gui.end_turn_button = pygame_gui.elements.UIButton(
         relative_rect=end_turn_button_rect,
@@ -116,7 +115,7 @@ def setup_game_ui(gui) -> None:
     turn_label_right = end_turn_button_rect.left - padding
     turn_label_left = max(view_label_rect.right + indicator_size + 2 * padding, turn_label_right - turn_label_width)
     indicator_x = turn_label_left - indicator_size - padding
-    indicator_y = (display_config_for(gui).top_bar_height - indicator_size) // 2
+    indicator_y = (display_config_for(gui).top_bar_height - indicator_size) // 2 - 1
 
     indicator_rect = pygame.Rect(
         indicator_x,
@@ -134,7 +133,7 @@ def setup_game_ui(gui) -> None:
     actual_turn_width = end_turn_button_rect.left - padding - turn_label_left
     turn_label_rect = pygame.Rect(
         turn_label_left,
-        padding,
+        padding + int(3 * gui.scale_y),
         actual_turn_width,
         -1
     )
@@ -163,7 +162,7 @@ def setup_game_ui(gui) -> None:
 
     # --- Action Buttons in Bottom Bar (Left Aligned) ---
     menu_button_width = int(60 * gui.scale_x)
-    menu_button_rect = pygame.Rect(padding, padding, menu_button_width, -1)
+    menu_button_rect = pygame.Rect(padding, padding, menu_button_width, row_height)
     gui.menu_button = pygame_gui.elements.UIButton(
         relative_rect=menu_button_rect,
         text='Menu',
@@ -173,7 +172,7 @@ def setup_game_ui(gui) -> None:
     )
 
     comms_button_width = int(95 * gui.scale_x)
-    comms_button_rect = pygame.Rect(menu_button_rect.right + padding, padding, comms_button_width, -1)
+    comms_button_rect = pygame.Rect(menu_button_rect.right + padding, padding, comms_button_width, row_height)
     gui.comms_button = pygame_gui.elements.UIButton(
         relative_rect=comms_button_rect,
         text='Comms',
@@ -183,7 +182,7 @@ def setup_game_ui(gui) -> None:
     )
 
     unit_editor_button_width = int(120 * gui.scale_x)
-    unit_editor_button_rect = pygame.Rect(comms_button_rect.right + padding, padding, unit_editor_button_width, -1)
+    unit_editor_button_rect = pygame.Rect(comms_button_rect.right + padding, padding, unit_editor_button_width, row_height)
     gui.unit_editor_button = pygame_gui.elements.UIButton(
         relative_rect=unit_editor_button_rect,
         text='Unit Editor',
@@ -202,7 +201,7 @@ def setup_game_ui(gui) -> None:
 
     credits_x = resource_start_x
     gui.credits_label = pygame_gui.elements.UIButton(
-        relative_rect=pygame.Rect(credits_x, padding, credits_label_width, -1),
+        relative_rect=pygame.Rect(credits_x, padding, credits_label_width, row_height),
         text="Credits: 0",
         manager=gui.manager,
         container=gui.bottom_bar_panel,
@@ -211,7 +210,7 @@ def setup_game_ui(gui) -> None:
 
     metal_x = credits_x + credits_label_width + resource_spacing
     gui.metal_label = pygame_gui.elements.UILabel(
-        relative_rect=pygame.Rect(metal_x, padding, metal_label_width, -1),
+        relative_rect=pygame.Rect(metal_x, padding, metal_label_width, row_height),
         text="Metal: 0",
         manager=gui.manager,
         container=gui.bottom_bar_panel,
@@ -222,7 +221,7 @@ def setup_game_ui(gui) -> None:
 
     crystal_x = metal_x + crystal_label_width + resource_spacing
     gui.crystal_label = pygame_gui.elements.UILabel(
-        relative_rect=pygame.Rect(crystal_x, padding, crystal_label_width, -1),
+        relative_rect=pygame.Rect(crystal_x, padding, crystal_label_width, row_height),
         text="Crystal: 0",
         manager=gui.manager,
         container=gui.bottom_bar_panel,
@@ -233,7 +232,7 @@ def setup_game_ui(gui) -> None:
 
     population_x = crystal_x + crystal_label_width + resource_spacing
     gui.population_label = pygame_gui.elements.UILabel(
-        relative_rect=pygame.Rect(population_x, padding, population_label_width, -1),
+        relative_rect=pygame.Rect(population_x, padding, population_label_width, row_height),
         text="Population: 0",
         manager=gui.manager,
         container=gui.bottom_bar_panel,
@@ -329,7 +328,7 @@ def update_player_color_indicator(gui, color: Color) -> None:
 
 
 def update_hud_panel_colors(gui, player_color: Color) -> None:
-    """Dynamically updates UI panels to opaque sci-fi colors tinted by active player color.
+    """Apply the active player's colors to the HUD and any open windows.
 
     Args:
         gui: Target GUI_Handler instance.
@@ -338,7 +337,7 @@ def update_hud_panel_colors(gui, player_color: Color) -> None:
     bg_color, border_color = create_player_scifi_theme_colors(player_color)
     gui.current_player_bg_color = bg_color
     gui.current_player_border_color = border_color
-    theme_sig = (tuple(bg_color), tuple(border_color))
+    update_tactical_controls(gui, player_color[:3])
 
     unit_editor_panel = (
         gui.unit_editor_window._panel
@@ -388,8 +387,7 @@ def update_hud_panel_colors(gui, player_color: Color) -> None:
         if panel is not None and panel not in seen_panels:
             seen_panels.add(panel)
             if (
-                getattr(panel, '_wormhole_themed_colors', None) == theme_sig
-                and getattr(panel, 'background_colour', None) == bg_color
+                getattr(panel, 'background_colour', None) == bg_color
                 and (not hasattr(panel, 'border_colour') or getattr(panel, 'border_colour', None) == border_color)
             ):
                 continue
@@ -398,7 +396,6 @@ def update_hud_panel_colors(gui, player_color: Color) -> None:
                 if hasattr(panel, 'border_colour'):
                     panel.border_colour = border_color
                 panel.rebuild()
-                panel._wormhole_themed_colors = theme_sig
             except Exception as e:
                 logger.debug(f"Error updating panel color for {panel}: {e}")
 

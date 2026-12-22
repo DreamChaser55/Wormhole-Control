@@ -249,7 +249,7 @@ def test_crowded_units_fit_inside_their_hex(size, zoom, body_kind, count, _pygam
         center = renderer._hex_to_pixel(0, 0).to_tuple()
         body_radii = [call.args[3] for call in circles.call_args_list
                       if call.args[0] is game.screen and call.args[2] == center]
-        assert len(body_radii) == (2 if body_kind == 'planet' else 1)
+        assert len(set(body_radii)) == (2 if body_kind == 'planet' else 1)
         body_surface = pygame.Surface(size, pygame.SRCALPHA)
         pygame.draw.circle(body_surface, WHITE, center, max(body_radii))
         assert not mask.overlap(pygame.mask.from_surface(body_surface), (0, 0))

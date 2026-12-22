@@ -1,7 +1,9 @@
 from display_config import display_config_for
 import pygame
+from rendering import tactical_style as style
+from rendering.label_layout import LabelLayout
 from collections import OrderedDict
-from constants import HULL_BASE_ICON_SCALES, WORMHOLE_RADIUS, FOG_PRESENCE_COLOR, MOVE_ORDER_LINE_COLOR, WORMHOLE_JUMP_ORDER_COLOR, XP_SPEED_BONUS
+from constants import HULL_BASE_ICON_SCALES, WORMHOLE_RADIUS, MOVE_ORDER_LINE_COLOR, WORMHOLE_JUMP_ORDER_COLOR, XP_SPEED_BONUS
 
 from domain.units import Unit
 from unit_orders.base import OrderType
@@ -11,7 +13,8 @@ from rendering.sector_renderer.sector_grid_renderer import SectorGridRenderer
 from rendering.sector_renderer.sector_celestial_renderer import SectorCelestialRenderer
 from rendering.sector_renderer.sector_entity_renderer import SectorEntityRenderer
 from rendering.sector_renderer.sector_overlay_renderer import SectorOverlayRenderer
-from sector_utils import sector_celestial_icon_radius_px
+from rendering.drawing_utils import station_icon_rect
+from sector_utils import sector_celestial_icon_radius_px, sector_unit_icon_radius_px
 
 
 MAX_CACHED_STORM_DIAMETER = 512
@@ -77,7 +80,8 @@ class SectorViewRenderer:
         self.game = game_instance
         self.screen = game_instance.screen
         self.overlay_surface = game_instance.overlay_surface
-        self._font_cache = {}
+        self.labels = LabelLayout()
+        self.prompts = []
         self._circle_surface_cache = {}
         self._nebula_master_surfaces = {}
         self._storm_base_circle_surfaces = {}
@@ -106,8 +110,18 @@ class SectorViewRenderer:
         self.entity_renderer = SectorEntityRenderer(self)
         self.overlay_renderer = SectorOverlayRenderer(self)
 
+    def draw_prompts(self):
+        for image, rect in self.prompts:
+            self.screen.blit(image, rect)
+
     def draw_sector_view(self, *, background=False, moving=()):
         """Draws the detailed view of the current sector hex."""
+        self.screen.fill(style.SEA)
+        self.prompts.clear()
+        viewport = style.viewport(self.game)
+        self.labels.begin(viewport, (getattr(self.game, 'campaign_id', None),
+                                     getattr(self.game, 'current_player_index', None),
+                                     self.game.current_system_name, self.game.current_sector_coord))
         if not self.game.current_system_name or self.game.current_sector_coord is None:
             return
         system = self.game.galaxy.systems[self.game.current_system_name]
@@ -151,23 +165,26 @@ class SectorViewRenderer:
             return
 
         bodies_to_draw = hex_obj.celestial_bodies
+        selected = {u.id for u in self.game.selected_objects if isinstance(u, Unit)}
         units_to_draw = sorted(
             (unit for unit in hex_obj.units if not background and unit.id not in moving and self.game.is_unit_visible(unit)),
-            key=lambda unit: HULL_BASE_ICON_SCALES[unit.hull_size],
+            key=lambda unit: (unit.id not in selected, HULL_BASE_ICON_SCALES[unit.hull_size]),
             reverse=True,
         )
         minefields_to_draw = [mf for mf in getattr(hex_obj, 'minefields', []) if self.game.is_minefield_visible(mf)]
         
         if self.game.hex_has_presence(self.game.current_system_name, self.game.current_sector_coord):
-            font_size = max(12, int(14 * display_config_for(self.game).text_scale))
-            hud_font = self._font_cache.get(font_size)
-            if hud_font is None:
-                from rendering.drawing_utils import get_cached_font
-                hud_font = get_cached_font(None, font_size)
-                self._font_cache[font_size] = hud_font
-            text_surface = hud_font.render("WARNING: Enemy presence detected in sector", True, FOG_PRESENCE_COLOR)
-            text_rect = text_surface.get_rect(center=(self.screen.get_width() // 2, 60))
-            self.screen.blit(text_surface, text_rect)
+            cfg = display_config_for(self.game)
+            warning = style.label("Enemy presence detected in sector", style.DANGER, cfg, True)
+            top = viewport.top + round(10*cfg.text_scale)
+            if not background and getattr(self.game, 'pending_ability', None):
+                top += round(36*cfg.text_scale)
+            rect = warning.get_rect(midtop=(viewport.centerx, top))
+            self.labels.reserve(rect)
+            if background:
+                self.screen.blit(warning, rect)
+            else:
+                self.prompts.append((warning, rect))
 
         from domain.deployables import Deployable
         from domain.construction_job import ConstructionJob, get_sector_construction_jobs
@@ -247,6 +264,7 @@ class SectorViewRenderer:
                         if unit_obj.engines_component and unit_obj.engines_component.move_target:
                             target_pos_in_sector = unit_obj.engines_component.move_target
                             target_pixel_pos = self.grid_renderer.coords_to_pixels(target_pos_in_sector)
+                            self.labels.course((obj_pixel_pos.x, obj_pixel_pos.y), (target_pixel_pos.x, target_pixel_pos.y))
                             pygame.draw.line(self.overlay_surface, MOVE_ORDER_LINE_COLOR, (obj_pixel_pos.x, obj_pixel_pos.y), (target_pixel_pos.x, target_pixel_pos.y), 1)
                             pygame.draw.circle(self.overlay_surface, MOVE_ORDER_LINE_COLOR, (target_pixel_pos.x, target_pixel_pos.y), 3)
                             
@@ -266,6 +284,9 @@ class SectorViewRenderer:
                                 pygame.draw.circle(self.overlay_surface, WORMHOLE_JUMP_ORDER_COLOR, (wh_pixel_pos.x, wh_pixel_pos.y), wh_pixel_radius + 4, 1)
 
         if background:
+            layers = getattr(self.game, 'playback_layers', None)
+            if layers is not None:
+                layers.protected = tuple(self.labels.occupied)
             return
 
         # External units targeting this sector
@@ -321,5 +342,16 @@ class SectorViewRenderer:
                                 _check_external_unit(unit)
 
         self.overlay_renderer.draw_sector_view_order_lines_from_other_sectors(external_units_with_orders_to_this_sector)
+        # End courses just outside the selected silhouette, preserving click geometry.
+        for unit in units_to_draw:
+            if unit.id in selected:
+                p = self.grid_renderer.coords_to_pixels(unit.position)
+                r = sector_unit_icon_radius_px(unit.hull_size, dynamic_radius)
+                if not unit.engines_component and not unit.is_strikecraft_wing:
+                    rect = station_icon_rect(p, r).inflate(2, 2)
+                else:
+                    rect = pygame.Rect(0, 0, 2*int(r)+2, 2*int(r)+2)
+                    rect.center = (p.x, p.y)
+                self.overlay_surface.fill((0, 0, 0, 0), rect)
         self.overlay_renderer.draw_targeting_mode_overlay()
         self.grid_renderer.update_zoom_render_stats()

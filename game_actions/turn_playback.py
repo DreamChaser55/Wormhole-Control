@@ -163,11 +163,11 @@ class TurnPlayback:
         moving.update(e.end.id for e, t in actions if e.kind == 'found' and t < REVEAL['found'])
         return camera, actions, moving
 
-    def draw_live(self, frame):
+    def draw_live(self, frame, *, labels=None):
         from rendering.turn_animation import draw_actions
         camera, actions, _ = frame
         try:
-            draw_actions(self.game.screen, camera, actions, None)
+            draw_actions(self.game.screen, camera, actions, None, labels=labels)
         except Exception:
             logger.exception('Could not draw live order effects')
             self.immediate.clear()

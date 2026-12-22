@@ -7,10 +7,11 @@ from math import cos, sin, pi
 import pygame
 
 from rendering.turn_scene import REVEAL
+from rendering import tactical_style as style
 
-CYAN = (85, 220, 255)
-MINT = (103, 255, 197)
-AMBER = (255, 177, 82)
+CYAN = style.ACTIVE
+MINT = style.GOOD
+AMBER = style.CAUTION
 WHITE = (244, 251, 255)
 RED = (255, 99, 64)
 VIOLET = (190, 149, 255)

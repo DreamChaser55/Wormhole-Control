@@ -1,11 +1,13 @@
 from rendering.drawing_utils import (
-    draw_shape,
+    draw_shape, hull_dots,
     draw_wireframe_shape,
     draw_scaffold_brackets,
     draw_dotted_line,
     station_icon_rect,
 )
 import pygame
+from rendering import tactical_style as style
+from rendering.label_layout import LabelLayout, reserve
 from display_config import display_config_for
 from constants import (
     SECTOR_CIRCLE_RADIUS_LOGICAL,
@@ -23,12 +25,8 @@ from constants import (
 from domain.units import Unit
 from domain.minefields import Minefield
 from domain.construction_job import ConstructionJob
-from geometry import Position
 from sector_utils import sector_minefield_radius_px, sector_unit_icon_radius_px
 from unit_components.enums import MinefieldType
-
-
-_SECTOR_NAME_LABEL_MIN_ZOOM = 1.5
 
 
 class SectorEntityRenderer:
@@ -110,6 +108,8 @@ class SectorEntityRenderer:
             icon_dot_spacing_px = max(5, int(ICON_DOT_SPACING * dynamic_radius / SECTOR_CIRCLE_RADIUS_LOGICAL))
             total_width = (n_dots - 1) * icon_dot_spacing_px
             start_x = obj_pixel_pos.x - total_width / 2
+            reserve(self.parent, pygame.Rect(start_x - icon_dot_radius_px, obj_pixel_pos.y - icon_dot_radius_px,
+                                             total_width + 2*icon_dot_radius_px, 2*icon_dot_radius_px))
             for di in range(n_dots):
                 dot_x = int(start_x + di * icon_dot_spacing_px)
                 if is_anti_strikecraft:
@@ -135,7 +135,6 @@ class SectorEntityRenderer:
             shape_type = 'triangle' if unit_obj.engines_component else 'square'
         scale_factor = HULL_BASE_ICON_SCALES[unit_obj.hull_size]
         current_icon_base_size_logical = SECTOR_VIEW_BASE_ICON_SIZE * scale_factor
-        dot_count = HULL_DOT_COUNTS[unit_obj.hull_size]
         
         icon_radius_px = sector_unit_icon_radius_px(unit_obj.hull_size, dynamic_radius)
         current_icon_base_size_px = int(icon_radius_px)
@@ -151,72 +150,31 @@ class SectorEntityRenderer:
             icon_left, icon_top = icon_rect.topleft
             icon_bottom, icon_width = icon_rect.bottom, icon_rect.width
 
-        if unit_obj in self.game.selected_objects and unit_obj.max_hit_points > 0:
-            health_bar_width = icon_width
-            health_bar_height = 4
-            
-            health_percentage = unit_obj.current_hit_points / unit_obj.max_hit_points
-            
-            health_bar_x = icon_left
-            health_bar_y = icon_bottom + 10
-            
-            pygame.draw.rect(self.screen, (50, 50, 50), (health_bar_x, health_bar_y, health_bar_width, health_bar_height))
-            
-            health_color = (0, 255, 0) if health_percentage > 0.5 else (255, 255, 0) if health_percentage > 0.2 else (255, 0, 0)
-            pygame.draw.rect(self.screen, health_color, (health_bar_x, health_bar_y, health_bar_width * health_percentage, health_bar_height))
+        dot_bottom = hull_dots(self.screen, unit_obj.hull_size, shape_type, obj_color, obj_pixel_pos,
+                               icon_radius_px, dynamic_radius)
+        bottom_y = max(dot_bottom, icon_bottom)
+        selected = unit_obj in self.game.selected_objects
+        if selected and unit_obj.max_hit_points > 0:
+            fraction = unit_obj.current_hit_points / unit_obj.max_hit_points
+            bar = pygame.Rect(icon_left, max(icon_bottom + 10, dot_bottom + 3), icon_width, 4)
+            bottom_y = bar.bottom
+            pygame.draw.rect(self.screen, style.RULE, bar)
+            health_color = style.GOOD if fraction > .5 else style.CAUTION if fraction > .2 else style.DANGER
+            pygame.draw.rect(self.screen, health_color, (bar.x, bar.y, bar.width * fraction, bar.height))
 
-        if dot_count > 0:
-            icon_dot_radius_px = int(ICON_DOT_RADIUS * dynamic_radius / SECTOR_CIRCLE_RADIUS_LOGICAL)
-            icon_dot_spacing_px = int(ICON_DOT_SPACING * dynamic_radius / SECTOR_CIRCLE_RADIUS_LOGICAL)
-            
-            dot_base_y_offset = current_icon_base_size_px * 0.6
-            if shape_type == 'square':
-                dot_base_y_offset = icon_bottom - obj_pixel_pos.y
-            
-            dot_base_y = obj_pixel_pos.y + dot_base_y_offset + icon_dot_radius_px + 2
-
-            if shape_type == 'triangle':
-                base_p2_x = obj_pixel_pos.x - int(current_icon_base_size_px * 0.8)
-                base_p3_x = obj_pixel_pos.x + int(current_icon_base_size_px * 0.8)
-                base_width = base_p3_x - base_p2_x
-                start_x = base_p2_x + (base_width - (dot_count - 1) * icon_dot_spacing_px) / 2
+        if self.game.sector_zoom >= style.LABEL_ZOOM:
+            hovered = unit_obj == getattr(self.game, 'sector_view_mouse_hover_object', None)
+            config = display_config_for(self.game)
+            layout = getattr(self.parent, 'labels', None)
+            if isinstance(layout, LabelLayout):
+                margin = 6 if selected else 4 if hovered else 1
+                bounds = pygame.Rect(icon_left, icon_top, icon_width, icon_bottom-icon_top).inflate(2*margin, 2*margin)
+                bounds.height = max(bounds.height, round(bottom_y) - bounds.top)
+                layout.contact(unit_obj.id, unit_obj.name, obj_color, bounds, config,
+                               0 if selected else 1 if hovered else 2)
             else:
-                base_p_left_x = icon_left
-                base_p_right_x = icon_left + icon_width
-                base_width = base_p_right_x - base_p_left_x
-                start_x = base_p_left_x + (base_width - (dot_count - 1) * icon_dot_spacing_px) / 2
-
-            if icon_dot_radius_px > 0:
-                for dot_i in range(dot_count):
-                    dot_x = start_x + dot_i * icon_dot_spacing_px
-                    draw_shape(self.screen, 'circle', obj_color, Position(dot_x, dot_base_y), icon_dot_radius_px)
-
-        if self.game.sector_zoom >= _SECTOR_NAME_LABEL_MIN_ZOOM:
-            # Draw Unit Name
-            bottom_y = icon_bottom
-
-            if unit_obj.max_hit_points > 0:
-                health_bar_bottom = icon_bottom + 14
-                if health_bar_bottom > bottom_y:
-                    bottom_y = health_bar_bottom
-
-            if dot_count > 0:
-                icon_dot_radius_px = int(ICON_DOT_RADIUS * dynamic_radius / SECTOR_CIRCLE_RADIUS_LOGICAL)
-                dot_base_y_offset = current_icon_base_size_px * 0.6 if shape_type == 'triangle' else current_icon_base_size_px
-                if shape_type == 'square':
-                    dot_base_y_offset = icon_bottom - obj_pixel_pos.y
-                dot_bottom = obj_pixel_pos.y + dot_base_y_offset + 2 * icon_dot_radius_px + 2
-                if dot_bottom > bottom_y:
-                    bottom_y = dot_bottom
-
-            name_font_size = max(1, int(10 * display_config_for(self.game).text_scale))
-            if name_font_size not in self.parent._font_cache:
-                self.parent._font_cache[name_font_size] = pygame.font.Font(None, name_font_size)
-            name_font = self.parent._font_cache[name_font_size]
-            name_surface = name_font.render(unit_obj.name, True, obj_color)
-            name_rect = name_surface.get_rect()
-            name_rect.midtop = (obj_pixel_pos.x, bottom_y + 4)
-            self.screen.blit(name_surface, name_rect)
+                image = style.label(unit_obj.name, obj_color, config, selected)
+                self.screen.blit(image, image.get_rect(midtop=(obj_pixel_pos.x, bottom_y + 4)))
 
         # Draw Infiltration / Discovered Spy Indicator Badges
         current_viewer = getattr(self.game, 'current_player', None)
@@ -226,13 +184,10 @@ class SectorEntityRenderer:
                 agent = next((ag for ag in getattr(unit_obj, 'infiltrating_agents', []) if ag.owner == current_viewer), None)
                 badge_text = f"[SABOTAGED: {agent.active_sabotage.name}]" if (agent and agent.active_sabotage) else "[INFILTRATED]"
                 badge_color = (255, 140, 40) if (agent and agent.active_sabotage) else (50, 220, 255)
-                badge_font_size = max(1, int(9 * display_config_for(self.game).text_scale))
-                if badge_font_size not in self.parent._font_cache:
-                    self.parent._font_cache[badge_font_size] = pygame.font.Font(None, badge_font_size)
-                badge_font = self.parent._font_cache[badge_font_size]
-                badge_surf = badge_font.render(badge_text, True, badge_color)
+                badge_surf = style.label(badge_text, badge_color, display_config_for(self.game))
                 badge_rect = badge_surf.get_rect()
                 badge_rect.midbottom = (obj_pixel_pos.x, icon_top - 4)
+                reserve(self.parent, badge_rect)
                 self.screen.blit(badge_surf, badge_rect)
 
             elif unit_obj.owner == current_viewer and hasattr(unit_obj, 'infiltrating_agents'):
@@ -240,13 +195,10 @@ class SectorEntityRenderer:
                 if has_discovered:
                     badge_text = "[DISCOVERED SPY]"
                     badge_color = (255, 100, 100)
-                    badge_font_size = max(1, int(9 * display_config_for(self.game).text_scale))
-                    if badge_font_size not in self.parent._font_cache:
-                        self.parent._font_cache[badge_font_size] = pygame.font.Font(None, badge_font_size)
-                    badge_font = self.parent._font_cache[badge_font_size]
-                    badge_surf = badge_font.render(badge_text, True, badge_color)
+                    badge_surf = style.label(badge_text, badge_color, display_config_for(self.game))
                     badge_rect = badge_surf.get_rect()
                     badge_rect.midbottom = (obj_pixel_pos.x, icon_top - 4)
+                    reserve(self.parent, badge_rect)
                     self.screen.blit(badge_surf, badge_rect)
 
         return obj_radius_logical
@@ -281,32 +233,14 @@ class SectorEntityRenderer:
             icon_bottom, icon_width = icon_rect.bottom, icon_rect.width
 
         # 3. Hull dots
-        if dot_count > 0:
-            icon_dot_radius_px = int(ICON_DOT_RADIUS * dynamic_radius / SECTOR_CIRCLE_RADIUS_LOGICAL)
-            icon_dot_spacing_px = int(ICON_DOT_SPACING * dynamic_radius / SECTOR_CIRCLE_RADIUS_LOGICAL)
-            dot_base_y_offset = current_icon_base_size_px * 0.6 if shape_type == 'triangle' else (icon_bottom - obj_pixel_pos.y)
-            dot_base_y = obj_pixel_pos.y + dot_base_y_offset + icon_dot_radius_px + 2
-
-            if shape_type == 'triangle':
-                base_p2_x = obj_pixel_pos.x - int(current_icon_base_size_px * 0.8)
-                base_p3_x = obj_pixel_pos.x + int(current_icon_base_size_px * 0.8)
-                base_width = base_p3_x - base_p2_x
-                start_x = base_p2_x + (base_width - (dot_count - 1) * icon_dot_spacing_px) / 2
-            else:
-                base_p_left_x = icon_left
-                base_p_right_x = icon_left + icon_width
-                base_width = base_p_right_x - base_p_left_x
-                start_x = base_p_left_x + (base_width - (dot_count - 1) * icon_dot_spacing_px) / 2
-
-            for dot_i in range(dot_count):
-                dot_x = start_x + dot_i * icon_dot_spacing_px
-                pygame.draw.circle(self.screen, accent_color, (int(dot_x), int(dot_base_y)), max(1, icon_dot_radius_px), 1)
+        dots_bottom = hull_dots(self.screen, job.hull_size, shape_type, accent_color, obj_pixel_pos,
+                                icon_radius_px, dynamic_radius)
 
         # 4. Progress bar
         bar_width = max(24, icon_width)
         bar_height = 4
         bar_x = obj_pixel_pos.x - bar_width // 2
-        bar_y = icon_bottom + (10 if dot_count > 0 else 6)
+        bar_y = max(icon_bottom + (10 if dot_count > 0 else 6), dots_bottom + 2)
         pygame.draw.rect(self.screen, (40, 40, 40), (bar_x, bar_y, bar_width, bar_height))
         pct = min(1.0, max(0.0, job.percent / 100.0))
         if pct > 0:
@@ -314,19 +248,18 @@ class SectorEntityRenderer:
         pygame.draw.rect(self.screen, (80, 80, 80), (bar_x, bar_y, bar_width, bar_height), 1)
 
         # 5. Label
-        if self.game.sector_zoom >= _SECTOR_NAME_LABEL_MIN_ZOOM:
+        if self.game.sector_zoom >= style.LABEL_ZOOM:
             viewer = (
                 self.game.players[self.game.current_player_index]
                 if self.game and self.game.players else None
             )
             display_label = f"{job.get_display_name(viewer)} ({job.progress}/{job.time_to_build}t)"
-            name_font_size = max(1, int(10 * display_config_for(self.game).text_scale))
-            if name_font_size not in self.parent._font_cache:
-                self.parent._font_cache[name_font_size] = pygame.font.Font(None, name_font_size)
-            name_font = self.parent._font_cache[name_font_size]
-            name_surface = name_font.render(display_label, True, accent_color)
+            name_surface = style.label(display_label, accent_color, display_config_for(self.game))
             name_rect = name_surface.get_rect()
             name_rect.midtop = (obj_pixel_pos.x, bar_y + bar_height + 3)
+            reserve(self.parent, pygame.Rect(icon_left, icon_top, icon_width, icon_bottom-icon_top).inflate(14, 14))
+            reserve(self.parent, pygame.Rect(bar_x, bar_y, bar_width, bar_height))
+            reserve(self.parent, name_rect)
             self.screen.blit(name_surface, name_rect)
 
         return obj_radius_logical

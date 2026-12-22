@@ -214,6 +214,21 @@
             "hovered_text": "#FFFFCC"
         }
     },
+    "#end_turn_button": {
+        "font": {"name": "dejavu_sans", "size": "12", "bold": "1"}
+    },
+    "#view_label": {
+        "font": {"name": "dejavu_sans", "size": "12", "bold": "1"},
+        "misc": {"text_horiz_alignment": "left"}
+    },
+    "#sidebar_stat_value": {
+        "font": {"name": "dejavu_sans", "size": "12"},
+        "misc": {"text_horiz_alignment": "right"}
+    },
+    "@context_menu_button": {
+        "font": {"name": "dejavu_sans", "size": "12"},
+        "misc": {"text_horiz_alignment": "left", "text_horiz_alignment_padding": "9"}
+    },
     "#resource_label": {
         "font": {
             "name": "dejavu_sans",
@@ -289,21 +304,21 @@
     "#sidebar_title_label": {
         "font": {
             "name": "dejavu_sans",
-            "size": "14",
+            "size": "15",
             "bold": "1"
         },
         "colours": {
-            "normal_text": "#E0E0FF"
+            "normal_text": "#E7F2FA"
         }
     },
     "#sidebar_section_header_label": {
         "font": {
             "name": "dejavu_sans",
-            "size": "14",
+            "size": "13",
             "bold": "1"
         },
         "colours": {
-            "normal_text": "#C0C0E0"
+            "normal_text": "#67E7FF"
         }
     },
     "#sidebar_info_label": {
@@ -312,7 +327,7 @@
             "size": "12"
         },
         "colours": {
-            "normal_text": "#A0A0B0"
+            "normal_text": "#9FB9CA"
         },
         "misc": {
             "text_horiz_alignment": "left"
@@ -365,19 +380,19 @@
     },
     "#sidebar_effect_neutral_label": {
         "prototype": "#sidebar_info_label",
-        "colours": {"normal_text": "#A0A0B0"}
+        "colours": {"normal_text": "#9FB9CA"}
     },
     "#sidebar_effect_benefit_label": {
         "prototype": "#sidebar_info_label",
-        "colours": {"normal_text": "#50E550"}
+        "colours": {"normal_text": "#6CEDBF"}
     },
     "#sidebar_effect_restriction_label": {
         "prototype": "#sidebar_info_label",
-        "colours": {"normal_text": "#FFD700"}
+        "colours": {"normal_text": "#FFC56B"}
     },
     "#sidebar_effect_hazard_label": {
         "prototype": "#sidebar_info_label",
-        "colours": {"normal_text": "#FF8080"}
+        "colours": {"normal_text": "#FF8174"}
     },
     "#sidebar_neutral_button": {
         "colours": { 
@@ -389,13 +404,13 @@
         }
     },
     "#sidebar_hit_points_ok_label": {
-        "colours": { "normal_text": "#00FF00"},
+        "colours": { "normal_text": "#6CEDBF"},
         "misc": {
             "text_horiz_alignment": "left"
         }
     },
     "#sidebar_hit_points_light_damage_label": { 
-        "colours": { "normal_text": "#FFFF00"},
+        "colours": { "normal_text": "#FFC56B"},
         "misc": {
             "text_horiz_alignment": "left"
         }
@@ -407,7 +422,7 @@
         }
     },
     "#sidebar_hit_points_critical_damage_label": { 
-        "colours": { "normal_text": "#FF4040"},
+        "colours": { "normal_text": "#FF8174"},
         "misc": {
             "text_horiz_alignment": "left"
         }
@@ -419,7 +434,7 @@
             "bold": "1"
         },
         "colours": {
-            "normal_text": "#C0E0FF"
+            "normal_text": "#E7F2FA"
         },
         "misc": {
             "text_horiz_alignment": "left"
@@ -427,7 +442,7 @@
     },
     "#sidebar_status_active_label": {
         "colours": {
-            "normal_text": "#50E550"
+            "normal_text": "#6CEDBF"
         },
         "misc": {
             "text_horiz_alignment": "left"
@@ -435,7 +450,7 @@
     },
     "#sidebar_status_idle_label": {
         "colours": {
-            "normal_text": "#858598"
+            "normal_text": "#9FB9CA"
         },
         "misc": {
             "text_horiz_alignment": "left"
@@ -443,7 +458,7 @@
     },
     "#sidebar_status_charging_label": {
         "colours": {
-            "normal_text": "#FFD700"
+            "normal_text": "#FFC56B"
         },
         "misc": {
             "text_horiz_alignment": "left"
@@ -451,7 +466,7 @@
     },
     "#sidebar_value_label": {
         "colours": {
-            "normal_text": "#70D0FF"
+            "normal_text": "#E7F2FA"
         },
         "misc": {
             "text_horiz_alignment": "left"
@@ -513,7 +528,7 @@
     "#unit_name_entry": {
         "font": {
             "name": "dejavu_sans",
-            "size": "14",
+            "size": "15",
             "bold": "1"
         },
         "colours": {

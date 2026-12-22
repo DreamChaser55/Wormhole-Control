@@ -1,4 +1,6 @@
 import pygame
+from functools import lru_cache
+from rendering import tactical_style as style
 from sector_utils import sector_coords_to_pixels
 from display_config import display_config_for
 import math
@@ -6,6 +8,17 @@ from constants import SECTOR_CIRCLE_RADIUS_LOGICAL, SECTOR_BORDER_COLOR, SECTOR_
 from geometry import Position
 
 MAX_SAFE_CIRCLE_RADIUS_PX = 250_000
+
+
+@lru_cache(maxsize=32)
+def _dashes(radius):
+    count = min(512, max(8, round(math.tau * radius / 12)))
+    angle = math.tau / count
+
+    def point(index):
+        return round(radius * math.cos(angle * index)), round(radius * math.sin(angle * index))
+
+    return tuple((point(i), point(i+.62)) for i in range(count))
 
 
 class SectorGridRenderer:
@@ -41,7 +54,7 @@ class SectorGridRenderer:
         pygame.draw.circle(self.screen, SECTOR_BORDER_COLOR, boundary_center, int(dynamic_radius), 1)
 
     def draw_tactical_grid(self):
-        """Draws a faint grey tactical grid clipped to the circular sector boundary."""
+        """Draws a faint tactical grid clipped to the circular sector boundary."""
         radius = SECTOR_CIRCLE_RADIUS_LOGICAL
         spacing = SECTOR_GRID_SPACING
         if spacing <= 0:
@@ -87,8 +100,7 @@ class SectorGridRenderer:
         if len(self.parent._circle_surface_cache) > 2000:
             self.parent._circle_surface_cache.clear()
             
-        surface = pygame.Surface((radius * 2, radius * 2), pygame.SRCALPHA)
-        pygame.draw.circle(surface, color, (radius, radius), radius)
+        surface = style.cloud(radius, color_key)
         self.parent._circle_surface_cache[key] = surface
         return surface
 
@@ -238,12 +250,16 @@ class SectorGridRenderer:
     def blit_uncached_circle(self, circle_pos, radius_px, color):
         self.fill_circle_clipped(circle_pos, radius_px, color)
 
-    def draw_range_ring(self, cx, cy, radius_px, outline_rgb, width=2):
+    def draw_range_ring(self, cx, cy, radius_px, outline_rgb, width=1, *, dashed=False):
         if radius_px <= 1 or self.is_circle_off_screen((cx, cy), radius_px):
             return
 
         if not self.circle_covers_viewport((cx, cy), radius_px):
-            pygame.draw.circle(self.overlay_surface, outline_rgb, (cx, cy), radius_px, width)
+            if dashed and radius_px > 12:
+                for (x1, y1), (x2, y2) in _dashes(radius_px):
+                    pygame.draw.line(self.overlay_surface, outline_rgb, (cx+x1, cy+y1), (cx+x2, cy+y2), width)
+            else:
+                pygame.draw.circle(self.overlay_surface, outline_rgb, (cx, cy), radius_px, width)
 
     def update_zoom_render_stats(self):
         self.parent.zoom_render_stats = {

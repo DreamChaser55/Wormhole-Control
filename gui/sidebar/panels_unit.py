@@ -38,7 +38,12 @@ def _build_component_overview(game, components: list[UnitComponent]) -> list[dic
             'object_id': '#sidebar_component_header_label',
             'height': 20,
         })
-        sections.extend({**row, 'indent_level': max(1, row.get('indent_level', 0))} for row in rows)
+        for row in rows:
+            item = {**row, 'indent_level': max(1, row.get('indent_level', 0))}
+            if (isinstance(component, AntimatterStorage) and row.get('object_id') == '#sidebar_value_label'
+                    and component.max_capacity > 0):
+                item['gauge'] = component.current_amount / component.max_capacity
+            sections.append(item)
 
     if not sections:
         return []
@@ -157,12 +162,10 @@ def build_unit_panel(game, unit: Unit) -> list[dict]:
 
     # --- Tab Buttons ---
     active_tab = getattr(game, 'selected_unit_tab', 'basic_info')
-    basic_label = "[ Basic Info ]" if active_tab == 'basic_info' else "Basic Info"
-    comp_label = "[ Components ]" if active_tab == 'components' else "Components"
 
     data.append({
         'type': 'button',
-        'text': basic_label,
+        'text': 'Basic Info',
         'object_id': '#sidebar_tab_button_active' if active_tab == 'basic_info' else '#sidebar_tab_button',
         'action_id': 'switch_unit_sidebar_tab',
         'target_data': 'basic_info',
@@ -171,7 +174,7 @@ def build_unit_panel(game, unit: Unit) -> list[dict]:
     })
     data.append({
         'type': 'button',
-        'text': comp_label,
+        'text': 'Components',
         'object_id': '#sidebar_tab_button_active' if active_tab == 'components' else '#sidebar_tab_button',
         'action_id': 'switch_unit_sidebar_tab',
         'target_data': 'components',
@@ -198,7 +201,8 @@ def build_unit_panel(game, unit: Unit) -> list[dict]:
             upkeep_per_turn = calculate_unit_upkeep(getattr(unit, 'hull_size', None), unit.current_hull_usage)
             data.append({'type': 'label', 'text': f"Upkeep: {upkeep_per_turn:.2f} cr/turn", 'object_id': '#sidebar_info_label', 'height': 20})
 
-        data.append({'type': 'label', 'text': f"Hit Points: {format_hp(unit.current_hit_points)}/{format_hp(unit.max_hit_points)}", 'object_id': hit_point_style_id(unit), 'height': 25})
+        data.append({'type': 'label', 'text': f"Hit Points: {format_hp(unit.current_hit_points)}/{format_hp(unit.max_hit_points)}", 'object_id': hit_point_style_id(unit), 'height': 25,
+                     'gauge': unit.current_hit_points / max(1, unit.max_hit_points)})
 
         xp = unit.experience_points
         xp_text = f"Experience: {xp} / {MAX_UNIT_XP}"

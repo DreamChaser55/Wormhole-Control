@@ -10,6 +10,12 @@ from geometry import Position
 from utils import ContextMenuOption
 
 
+def _caption(text, action):
+    submenu = isinstance(action, list) or (
+        isinstance(action, tuple) and len(action) == 2 and isinstance(action[0], list))
+    return f"{text} ▸" if submenu else str(text)
+
+
 def calculate_context_menu_min_col_width(
     gui: typing.Any,
     options: typing.Sequence[typing.Union[typing.Tuple[str, typing.Any], str]]
@@ -48,11 +54,7 @@ def calculate_context_menu_min_col_width(
     max_text_width = 0
     for opt in options:
         if isinstance(opt, tuple) and len(opt) >= 2:
-            text, action_id = opt[0], opt[1]
-            if isinstance(action_id, list) or (isinstance(action_id, tuple) and len(action_id) == 2 and isinstance(action_id[0], list)):
-                display_text = f"{text} \u25b8"
-            else:
-                display_text = str(text)
+            display_text = _caption(opt[0], opt[1])
         else:
             display_text = str(opt)
 
@@ -262,14 +264,11 @@ def open_context_menu(gui, position: Position, options: typing.List[ContextMenuO
     )
 
     for i, (text, action_id) in enumerate(options):
+        display_text = _caption(text, action_id)
         if isinstance(action_id, list):
-            display_text = f"{text} \u25b8"
             gui.context_menu_submenus[i] = (action_id, target)
         elif isinstance(action_id, tuple) and len(action_id) == 2 and isinstance(action_id[0], list):
-            display_text = f"{text} \u25b8"
             gui.context_menu_submenus[i] = (action_id[0], action_id[1])
-        else:
-            display_text = text
 
         col_idx = i // num_rows
         row_idx = i % num_rows

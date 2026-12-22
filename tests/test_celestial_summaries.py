@@ -203,11 +203,12 @@ def test_celestial_toggle_uses_campaign_and_body_identity_including_zero():
 
 def test_summary_palette_preserves_existing_label_typography():
     theme = json.loads((Path(__file__).resolve().parents[1] / 'theme.json').read_text())
-    for tone, color in [('neutral', '#A0A0B0'), ('benefit', '#50E550'),
-                        ('restriction', '#FFD700'), ('hazard', '#FF8080')]:
+    from rendering import tactical_style
+    for tone, color in [('neutral', tactical_style.SECONDARY), ('benefit', tactical_style.GOOD),
+                        ('restriction', tactical_style.CAUTION), ('hazard', tactical_style.DANGER)]:
         style = theme[f'#sidebar_effect_{tone}_label']
         assert style['prototype'] == '#sidebar_info_label'
-        assert style['colours']['normal_text'] == color
+        assert style['colours']['normal_text'] == tactical_style.hex_color(color)
 
 
 @pytest.mark.filterwarnings('error:Label Rect is too small:UserWarning')

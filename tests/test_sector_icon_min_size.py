@@ -342,4 +342,4 @@ def test_range_circles_and_non_solid_regions_are_not_inflated_by_icon_floor():
     parent = _make_parent(display, zoom, owner, selected=[unit])
     SectorOverlayRenderer(parent).draw_unit_range_circles(unit, Position(640, 360), dynamic_radius)
     expected_sensor_px = int(200.0 * dynamic_radius / SECTOR_CIRCLE_RADIUS_LOGICAL)
-    parent.grid_renderer.draw_range_ring.assert_called_once_with(640, 360, expected_sensor_px, (0, 200, 255))
+    parent.grid_renderer.draw_range_ring.assert_called_once_with(640, 360, expected_sensor_px, (76, 158, 187))

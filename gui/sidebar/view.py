@@ -63,6 +63,20 @@ def _build_label(gui, item_data: dict, x: int, y: int, width: int, height: int, 
         if font_cache is not None:
             font_cache[style_key] = cached_font
 
+    # Only split short facts that fit on a single line. Reports and long values
+    # continue to wrap at the full column width.
+    key, sep, value = text.partition(': ')
+    if (style_key[0] == '#sidebar_info_label' and sep and value
+            and key in {'Type', 'Hull Size', 'System', 'Hex', 'Sector Pos', 'Hull Capacity',
+                        'Template', 'Upkeep', 'Experience', 'Population', 'Hex Radius', 'Position'}
+            and cached_font.get_rect(text).width + 12 <= width):
+        value_width = cached_font.get_rect(value).width + 6
+        readout = pygame_gui.elements.UILabel(
+            relative_rect=pygame.Rect(x+width-value_width, y, value_width, -1), text=value,
+            manager=gui.manager, container=container, object_id='#sidebar_stat_value')
+        gui.side_bar_dynamic_elements.append(readout)
+        text = key
+
     lines, _ = gui.wrap_text_to_lines(text, width, cached_font)
     if not lines:
         if first is not None:
@@ -84,6 +98,15 @@ def _build_label(gui, item_data: dict, x: int, y: int, width: int, height: int, 
             )
         gui.side_bar_dynamic_elements.append(label)
         total_height += label.get_relative_rect().height
+    if 'gauge' in item_data:
+        thickness = round(3 * display_config_for(gui).text_scale)
+        bar = pygame_gui.elements.UIStatusBar(
+            relative_rect=pygame.Rect(x, y + total_height + thickness, width, thickness),
+            manager=gui.manager, container=container,
+            object_id=pygame_gui.core.ObjectID(object_id=style_key[0], class_id='@sidebar_gauge'))
+        bar.percent_full = min(1., max(0., item_data['gauge']))
+        gui.side_bar_dynamic_elements.append(bar)
+        total_height += 3*thickness
     return total_height
 
 
@@ -105,7 +128,7 @@ def _build_button(gui, item_data: dict, x: int, y: int, width: int, height: int,
     text = item_data.get('text', '')
     action_id = item_data.get('action_id', '')
     target_data = item_data.get('target_data', None)
-    button_rect = pygame.Rect(x, y, width, -1)
+    button_rect = pygame.Rect(x, y, width, height)
     button = pygame_gui.elements.UIButton(
         relative_rect=button_rect,
         text=text,
@@ -201,6 +224,10 @@ def _build_text_entry_line(gui, item_data: dict, x: int, y: int, width: int, hei
     entry.set_text(initial_text)
     gui.unit_name_entry = entry
     gui.side_bar_dynamic_elements.append(entry)
+    if entry.font.get_rect(initial_text).width > width - 12:
+        # Keep the editable field and show the whole name when the field scrolls.
+        height += _build_label(gui, {'text': initial_text, 'object_id': '#sidebar_info_label'},
+                               x, y+height, width, height, container, '#sidebar_info_label')
     return height
 
 
@@ -238,12 +265,13 @@ def update_side_bar_content(gui, data_list: typing.List[dict]) -> None:
     # content is scrolled can inflate pygame_gui's computed scrolling extent.
     scroll.get_container().set_relative_position((0, 0))
 
-    current_y_offset = 5
-    element_padding = 3
-    gap = 4
+    scale = display_config_for(gui).height / 720
+    current_y_offset = round(10*scale)
+    element_padding = round(4*scale)
+    gap = round(6*scale)
     # Reserve scrollbar space even before it appears, keeping wrapped rows stable.
     base_container_width = scroll.get_relative_rect().width - 20
-    indent_size = 15
+    indent_size = round(12*scale)
 
     rows: typing.List[typing.List[dict]] = []
     current_row: typing.List[dict] = []
@@ -259,12 +287,16 @@ def update_side_bar_content(gui, data_list: typing.List[dict]) -> None:
         rows.append(current_row)
 
     for row in rows:
+        kind = row[0].get('object_id')
+        if kind in ('#sidebar_component_header_label', '#sidebar_section_header_label',
+                    '#sidebar_tab_button_active', '#sidebar_tab_button'):
+            current_y_offset += round(6*scale)
         row_count = len(row)
         row_max_height = 0
 
         first_item_indent = row[0].get('indent_level', 0)
-        start_x = 5 + (first_item_indent * indent_size)
-        total_row_width = base_container_width - (first_item_indent * indent_size) - 10
+        start_x = round(10*scale) + first_item_indent * indent_size
+        total_row_width = base_container_width - start_x - 2
         available_width = total_row_width - ((row_count - 1) * gap)
         item_width = max(1, available_width // row_count)
 
@@ -274,6 +306,8 @@ def update_side_bar_content(gui, data_list: typing.List[dict]) -> None:
             class_id_str = item_data.get('class_id', None)
             height_from_data = int(item_data.get('height', 25) * display_config_for(gui).text_scale)
 
+            if item_type == 'button':
+                height_from_data = round(23 * display_config_for(gui).text_scale)
             target_container_for_element = scroll.get_container()
             current_element_y = current_y_offset
             current_element_x = start_x + col_idx * (item_width + gap)

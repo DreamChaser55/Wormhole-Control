@@ -6,6 +6,7 @@ import pygame
 
 from constants import CONSTRUCTOR_RANGE_RING_COLOR
 from rendering.planetary_intel import draw_ring
+from rendering.label_layout import LabelLayout
 from rendering.system_unit_icons import SystemUnitIcons
 
 
@@ -15,6 +16,8 @@ class MapLayers:
         self.marker_radii = {}
         self.hexes = {}
         self.sites = {}
+        self.protected = ()
+        self.labels = LabelLayout()
         self.badges = []
         self._icons = SystemUnitIcons()
         self._fleet_key = None
@@ -25,14 +28,16 @@ class MapLayers:
         from rendering.sector_renderer.sector_entity_renderer import SectorEntityRenderer
         view = copy(renderer)
         view.screen = pygame.Surface(renderer.screen.get_size(), pygame.SRCALPHA)
+        view.labels = LabelLayout()
         entities = SectorEntityRenderer(view)
         for job in jobs:
+            view.labels.begin(view.screen.get_rect())
             pos = renderer.grid_renderer.coords_to_pixels(job.position)
             entities.draw_construction_beam(job, dynamic_radius)
             entities.draw_construction_job(job, pos, dynamic_radius)
             rect = view.screen.get_bounding_rect()
             if rect:
-                self.sites[job.constructor_unit.id] = (view.screen.subsurface(rect).copy(), rect)
+                self.sites[job.constructor_unit.id] = (view.screen.subsurface(rect).copy(), rect, view.labels.occupied)
                 view.screen.fill((0, 0, 0, 0), rect)
 
     def add_badge(self, jobs, center, scale):
@@ -44,9 +49,10 @@ class MapLayers:
         for uid, (center, radius, color, current) in self.rings.items():
             draw_ring(surface, center, radius, owners.get(uid, color), current or uid in owners)
         built = {e.start.id for e in outcomes if e.kind == 'build' and e.start}
-        for builder, (image, rect) in self.sites.items():
+        for builder, (image, rect, marks) in self.sites.items():
             if builder not in built:
                 surface.blit(image, rect)
+                self.labels.occupied.extend(marks)
         for builders, (x, y), r in self.badges:
             if builders - built:
                 color = CONSTRUCTOR_RANGE_RING_COLOR
