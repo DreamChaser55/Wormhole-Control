@@ -408,6 +408,8 @@ class StrikecraftBayComponent(UnitComponent):
         self.assign_wing(unit, index)
 
         # Remove from system
+        import turn_effects
+        origin = turn_effects.before(unit)
         if unit.in_system and unit.in_hex is not None:
             system = galaxy_ref.systems.get(unit.in_system)
             if system:
@@ -429,6 +431,7 @@ class StrikecraftBayComponent(UnitComponent):
             unit.strikecraft_wing_component.recovery_ready_round = round_now(galaxy_ref) + 1
         
         self.docked_units.append(unit)
+        turn_effects.stored(unit, origin, self.unit)
         from environmental_resistance import deactivate
         deactivate(unit)
         from wormhole_stabilization import interrupt
@@ -471,6 +474,8 @@ class StrikecraftBayComponent(UnitComponent):
             
         self.docked_units.remove(unit)
         self.launched_units.append(unit)
+        from turn_effects import deployed
+        deployed(unit, self.unit)
         logger.debug(f"Strikecraft wing {format_unit_for_log(unit)} deployed from carrier {format_unit_for_log(self.unit)}.")
         return True
 

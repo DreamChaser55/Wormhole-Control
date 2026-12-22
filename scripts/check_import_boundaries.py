@@ -7,7 +7,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 CORE_FILES = (
     'constants.py', 'geometry.py', 'utils.py', 'display_config.py',
-    'turn_presentation.py', 'turn_processor.py', 'galaxy.py', 'game_settings.py',
+    'turn_presentation.py', 'turn_processor.py', 'turn_effects.py', 'galaxy.py', 'game_settings.py',
     'planetary_warfare.py', 'planetary_balance.py', 'wormhole_stabilization.py',
     'visibility.py', 'environmental_effects.py', 'celestial_descriptions.py', 'economy.py', 'pathfinding.py', 'sector_utils.py',
     'hexgrid_utils.py', 'order_history.py', 'turn_briefing.py', 'resource_costs.py', 'unit_targeting.py',

@@ -23,6 +23,8 @@ from constants import (
 from turn_presentation import NullTurnPresentation, TurnPresentation
 from economy import calculate_income_breakdown, calculate_player_upkeep
 from turn_briefing import record, unit_event
+import turn_effects
+from turn_effects import Phase
 
 
 class TurnProcessor:
@@ -33,7 +35,7 @@ class TurnProcessor:
         )
         self.rng = rng or getattr(game_instance, 'rng', None) or random
 
-    def end_turn(self):
+    def end_turn(self, *, effects=None):
         """Resolve the active player, advance play, and present the next owner turn.
 
         Open the departing player's briefing window and resolve their actions.
@@ -49,7 +51,14 @@ class TurnProcessor:
         if not current_player.defeated:
             begin_window(self.game, current_player)
             logger.debug(f"--- Turn {turn_num} - End of {current_player.name}'s Turn ---")
-            self.process_player_turn(current_player)
+            if effects is None:
+                self.process_player_turn(current_player)
+            else:
+                self.game._turn_effects = effects
+                try:
+                    self.process_player_turn(current_player)
+                finally:
+                    self.game._turn_effects = None
         self._mark_defeated_players()
         if all(player.defeated for player in self.game.players):
             return
@@ -135,30 +144,37 @@ class TurnProcessor:
             reconcile_links(self.game.galaxy)
             from strikecraft_service import process as process_wing_service
             process_wing_service(self.game, current_player, advance=True)
+            turn_effects.phase(self.game, Phase.TITAN)
             from titan_abilities import process as process_titans
             process_titans(self.game, current_player)
             from planetary_intel import refresh, revalidate_colony_orders
             refresh(self.game)
             revalidate_colony_orders(self.game)
             with ProfileTimer("Movement processing"):
+                turn_effects.phase(self.game, Phase.TRAVEL)
                 sublight_movements = self._process_movement(current_player)
             # Remember arrivals before hazards can destroy the observing ship.
+            turn_effects.phase(self.game, Phase.ARRIVAL)
             refresh(self.game)
 
             process_wing_service(self.game, current_player)
 
             from tactical_abilities import process_pulls
+            turn_effects.phase(self.game, Phase.PULL)
             process_pulls(self.game.galaxy, current_player, turn_num)
 
             from strikecraft_abilities import process_flak
+            turn_effects.phase(self.game, Phase.FLAK)
             process_flak(self.game.galaxy, current_player, turn_num)
             self._cleanup_dead_units()
 
             with ProfileTimer("Minefield detonations"):
+                turn_effects.phase(self.game, Phase.MINES)
                 self._process_minefield_detonations(current_player)
                 self._cleanup_dead_units()
 
             with ProfileTimer("Environmental hazards"):
+                turn_effects.phase(self.game, Phase.ENVIRONMENT)
                 self._process_environmental_hazards(current_player, sublight_movements)
                 self._cleanup_dead_units()
 
@@ -169,13 +185,16 @@ class TurnProcessor:
                 self._process_unit_upkeep(current_player)
 
             with ProfileTimer("Unit updates"):
+                turn_effects.phase(self.game, Phase.VOLLEY)
                 self._process_unit_updates(current_player)
                 self._cleanup_dead_units()
 
             from dismantling import process as process_dismantling
             process_dismantling(self.game, current_player)
             from planetary_warfare import process_actions
+            turn_effects.phase(self.game, Phase.PLANETARY)
             process_actions(self.game, current_player)
+            turn_effects.phase(self.game, Phase.RECOVERY)
             process_support(self.game, current_player)
 
             process_wing_service(self.game, current_player)
@@ -416,6 +435,7 @@ class TurnProcessor:
                         if not self._pay_movement_fuel(unit, sublight_cost, sublight=True):
                             continue
                         sublight_movements[unit.id] = effective_speed
+                    origin = turn_effects.before(unit)
                     unit.position = new_pos
                     if hazard_blocked:
                         unit.engines_component.clear_move_target(target_order_id)
@@ -439,6 +459,7 @@ class TurnProcessor:
                         unit.position = target_pos_in_sector
                         if unit.engines_component:
                             unit.engines_component.clear_move_target(target_order_id)
+                    turn_effects.moved(unit, origin)
 
             for unit, movement_details in units_to_move:
                 movement_type, movement_data, expected_order_id = movement_details
@@ -533,6 +554,7 @@ class TurnProcessor:
                             hd_comp.clear_jump_target(expected_order_id)
                             continue
 
+                        origin = turn_effects.before(unit)
                         moved = self.game.galaxy.move_unit_between_systems(
                             unit=unit,
                             origin_system_name=origin_system.name, 
@@ -540,7 +562,8 @@ class TurnProcessor:
                             destination_hex=arrival_hex 
                         )
                         if moved:
-                            unit.position = exit_wormhole_obj_for_exec.position 
+                            unit.position = exit_wormhole_obj_for_exec.position
+                            turn_effects.moved(unit, origin, 'wormhole')
                             logger.debug(f"   {format_unit_for_log(unit)} completed wormhole jump from {origin_system.name} to {target_sys_name}, into hex {arrival_hex}")
                             
                             # Apply probabilistic damage for unstable wormholes (< 100 stability)
@@ -550,6 +573,7 @@ class TurnProcessor:
                                 if am_comp is not None:
                                     lost = min(am_comp.current_amount, route.crossing_fuel_loss)
                                     if lost > 0 and am_comp.consume(lost):
+                                        turn_effects.hit(unit, 'instability')
                                         unit_event(unit, 'hazard', 'Wormhole instability drained antimatter',
                                                    amount=lost, private=True)
                                 damage_chance = (100 - route.effective_stability) / 100.0
@@ -670,9 +694,11 @@ class TurnProcessor:
                         hd_comp.clear_jump_target(expected_order_id)
                         continue
 
+                    origin = turn_effects.before(unit)
                     moved = origin_system.move_unit_between_hexes(unit=unit, destination_hex=target_hex)
                     if moved:
                         unit.position = target_pos
+                        turn_effects.moved(unit, origin, 'jump')
                         logger.debug(f"   {format_unit_for_log(unit)} completed hex jump to {target_hex}:{target_pos} in {origin_system.name} system.")
                         hd_comp.start_recharge(expected_order_id) # Clears this jump's target and sets status to CHARGING
                     else:
@@ -728,6 +754,7 @@ class TurnProcessor:
                                      if hazard.amount_basis == 'fraction_of_current_antimatter'
                                      else min(amount, storage.current_amount))
                             if drain > 0 and storage.consume(drain):
+                                turn_effects.hit(unit, 'environment')
                                 unit_event(unit, 'hazard', f'{hazard.kind.title()} AM drain', amount=drain, private=True)
                         elif hazard.target == 'random_non_destroyed_component':
                             components = unit.components.values()

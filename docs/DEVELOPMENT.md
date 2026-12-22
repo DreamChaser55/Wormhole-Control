@@ -141,6 +141,27 @@ references and operational standoff distances. Routing uses feasible system path
 and verified obstacle-avoiding sector segments. Target-derived coordinates must
 follow the [observation disclosure policy](AGENTIC_AI.md#information-boundary).
 
+### Turn playback
+
+The application captures a human player's current map before End Turn.
+[TurnPlayback](../game_actions/turn_playback.py) gives the turn processor a
+temporary [recorder](../turn_effects.py) for that owner's resolution only.
+Record committed changes at their source. Copy positions and disclosed appearance
+before relocation or removal, and use visibility checks with `record_intel=False`.
+The recorder has no rendering imports. A standalone turn processor needs no clock.
+
+[The timeline](../rendering/turn_scene.py) filters events against the saved
+camera and groups simultaneous actions by phase. [Drawing](../rendering/turn_animation.py)
+samples elapsed time from the first visible frame. It never advances an order or
+consumes gameplay randomness. The handoff and autosave run once even when the user
+skips. The local input loop still accepts Quit and Enter, and the control bridge
+continues to process requests.
+
+Immediate human actions use the same event hooks during input dispatch.
+They draw on the live map, keep the target positions authoritative for selection
+and expire at the turn boundary. No animation data goes into saves or observations.
+Use `python -m pytest tests/test_turn_playback.py` for controlled clock tests.
+
 ### Industrial resource accounting
 
 `resource_costs.py` owns immutable `ResourceCost` bundles, uniform material formulas,

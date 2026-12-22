@@ -51,6 +51,9 @@ class Deployable(DeploymentProvenance, GameObject):
             from environmental_effects import splash_damage
             amount = splash_damage(amount, self)
         if amount > 0:
+            if cause:
+                from turn_effects import hazard
+                hazard(self, cause)
             from turn_briefing import unit_event
             unit_event(self, 'hazard' if cause else 'combat', f'{cause}: damage (HP)' if cause else 'Damage (HP)',
                        amount=min(amount, self.current_hit_points))
@@ -62,6 +65,8 @@ class Deployable(DeploymentProvenance, GameObject):
         if getattr(self, '_destroyed', False):
             return
         if reason == 'destroyed':
+            from turn_effects import destroyed
+            destroyed(self)
             from turn_briefing import unit_event
             unit_event(self, 'loss', 'Destroyed', once=True)
         self._destroyed = True

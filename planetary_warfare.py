@@ -292,6 +292,8 @@ def resolve(game, order, body):
             return
         unit.antimatter_component.consume(SIEGE_AM_COST)
         body.defense_readiness = max(MIN_READINESS, body.defense_readiness - damage / maximum)
+        from turn_effects import bombard
+        bombard(unit, body)
         losses = min(max(0, body.population - MIN_REMAINING_POPULATION), damage * COLLATERAL_PER_DAMAGE)
         body.population -= losses
         body.last_hostile_action_round = game.turn_number

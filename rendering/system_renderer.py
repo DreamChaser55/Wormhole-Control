@@ -1,6 +1,6 @@
 from display_config import display_config_for
 import pygame
-import random
+from random import Random
 import math
 from constants import DARK_GRAY, NEBULA_COLORS, STORM_COLORS, YELLOW, CYAN, PURPLE, RED, SELECTION_HIGHLIGHT_COLOR, HOVER_HIGHLIGHT_COLOR, GRAY, HEX_JUMP_ORDER_LINE_COLOR, HYPERDRIVE_RANGE_HEX_FILL_COLOR, SENSOR_RANGE_HEX_FILL_COLOR, XP_JUMP_RANGE_BONUS, PlanetType, STORM_LIGHTNING_COLOR, SQRT3, WORMHOLE_LINE_COLOR, STAR_COLORS, DARK_RED, SYSTEM_FOG_OF_WAR_COLOR, HEX_GRID_COLOR
 
@@ -34,6 +34,7 @@ class SystemViewRenderer:
         self.overlay_surface = game_instance.overlay_surface
         self._circle_surface_cache = {}
         self._unit_icons = SystemUnitIcons()
+        self._lightning = Random()
 
     def _system_zoom(self):
         return self.game.system_zoom
@@ -803,14 +804,14 @@ class SystemViewRenderer:
         max_offset = base_radius * 0.6
 
         # Seed the random number generator for consistent nebula appearance
-        random.seed(nebula.id)
+        rng = Random(nebula.id)
 
         for _ in range(num_circles):
-            offset_x = random.uniform(-max_offset, max_offset)
-            offset_y = random.uniform(-max_offset, max_offset)
+            offset_x = rng.uniform(-max_offset, max_offset)
+            offset_y = rng.uniform(-max_offset, max_offset)
             circle_pos = (pos_px.x + offset_x, pos_px.y + offset_y)
 
-            radius_variation = random.uniform(0.5, 1.2)
+            radius_variation = rng.uniform(0.5, 1.2)
             circle_radius = int(base_radius * radius_variation)
 
             if circle_radius <= 0:
@@ -819,7 +820,7 @@ class SystemViewRenderer:
             if self._is_circle_off_screen(circle_pos, circle_radius):
                 continue
 
-            alpha = random.randint(20, 50)
+            alpha = rng.randint(20, 50)
             color = NEBULA_COLORS[nebula.nebula_type]
             color = (color[0], color[1], color[2], alpha)
 
@@ -827,8 +828,6 @@ class SystemViewRenderer:
             if circle_surface:
                 self.overlay_surface.blit(circle_surface, (circle_pos[0] - circle_radius, circle_pos[1] - circle_radius))
         
-        # Reset seed
-        random.seed()
 
     def _draw_celestial_field(self, field, pos_px, base_color, num_particles=15):
         num_asteroids = num_particles
@@ -836,14 +835,14 @@ class SystemViewRenderer:
         field_radius = 10 * scale_val
         time_ms = pygame.time.get_ticks()
 
-        random.seed(field.id)
+        rng = Random(field.id)
 
         for i in range(num_asteroids):
-            initial_angle = random.uniform(0, 360)
-            initial_radius = random.uniform(field_radius * 0.2, field_radius)
-            rotation_speed = random.uniform(-3.0, 3.0)
+            initial_angle = rng.uniform(0, 360)
+            initial_radius = rng.uniform(field_radius * 0.2, field_radius)
+            rotation_speed = rng.uniform(-3.0, 3.0)
             asteroid_size = max(1, int(1 * scale_val))
-            color_variation = random.randint(-20, 20)
+            color_variation = rng.randint(-20, 20)
             asteroid_color = (max(0, min(255, base_color[0] + color_variation)),
                               max(0, min(255, base_color[1] + color_variation)),
                               max(0, min(255, base_color[2] + color_variation)))
@@ -855,7 +854,6 @@ class SystemViewRenderer:
 
             pygame.draw.circle(self.screen, asteroid_color, asteroid_pos, asteroid_size)
 
-        random.seed()
 
     def _draw_storm(self, storm, pos_px):
         num_circles = 25
@@ -863,17 +861,17 @@ class SystemViewRenderer:
         base_radius = 10.0 * scale_val
         time_ms = pygame.time.get_ticks()
 
-        random.seed(storm.id)
+        rng = Random(storm.id)
 
         for i in range(num_circles):
-            initial_angle = random.uniform(0, 360)
-            initial_radius = random.uniform(base_radius * 0.1, base_radius * 0.9)
-            rotation_speed = random.uniform(-3.0, 3.0)
-            circle_base_radius = int(base_radius * random.uniform(0.2, 0.5))
+            initial_angle = rng.uniform(0, 360)
+            initial_radius = rng.uniform(base_radius * 0.1, base_radius * 0.9)
+            rotation_speed = rng.uniform(-3.0, 3.0)
+            circle_base_radius = int(base_radius * rng.uniform(0.2, 0.5))
             if circle_base_radius < 1:
                 continue
 
-            alpha = random.randint(30, 60)
+            alpha = rng.randint(30, 60)
             color = STORM_COLORS[storm.storm_type]
             color = (color[0], color[1], color[2], alpha)
 
@@ -889,13 +887,13 @@ class SystemViewRenderer:
             if circle_surface:
                 self.overlay_surface.blit(circle_surface, (circle_pos[0] - circle_base_radius, circle_pos[1] - circle_base_radius))
 
-        random.seed()
 
-        if random.random() < 0.05:
-            num_bolts = random.randint(1, 3)
+        rng = self._lightning
+        if rng.random() < 0.05:
+            num_bolts = rng.randint(1, 3)
             for _ in range(num_bolts):
-                angle = random.uniform(0, 2 * math.pi)
-                length = random.uniform(base_radius * 1.0, base_radius * 1.5)
+                angle = rng.uniform(0, 2 * math.pi)
+                length = rng.uniform(base_radius * 1.0, base_radius * 1.5)
                 end_pos_x = pos_px.x + length * math.cos(angle)
                 end_pos_y = pos_px.y + length * math.sin(angle)
                 pygame.draw.line(self.overlay_surface, STORM_LIGHTNING_COLOR, (pos_px.x, pos_px.y), (end_pos_x, end_pos_y), 1)

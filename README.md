@@ -19,7 +19,9 @@ Click **New Game**, generate a map and inspect its preview, then select **Next: 
 
 Explore systems, establish colonies, build ships, and keep your fleets supplied while choosing where to engage opponents. Construction, equipment installation, and fortifications require credits, metal, and crystal; mining and mineral-producing colonies supply industry, while dismantling recovers materials. Ships use antimatter for movement and equipment. Sensors reveal nearby space and enemy colony ownership. Last-known ownership lets you order colony missions after contact is lost; ships approach and wait for fresh contact before acting. You can also send colony ships to unvisited colonizable bodies, provided no known owner occupies them; settlement requires sensor confirmation that the destination is unowned.
 
-Left-click to select a unit, then right-click to open contextual actions or issue a direct command. Hold **Shift** when issuing an order to queue it behind existing work. Press **G** for Galaxy View, **S** for System View, and use Sector View for individual ships and tactical positioning. When finished, press **E** or click **End Turn** to resolve your actions and advance to the next player. See [controls and views](docs/REFERENCE.md#controls-and-views) for navigation, selection, and turn briefings.
+Left-click to select a unit, then right-click to open contextual actions or issue a direct command. Hold **Shift** when issuing an order to queue it behind existing work. Press **G** for Galaxy View, **S** for System View, and use Sector View for individual ships and tactical positioning.
+
+Press **E** or click **End Turn** to resolve your actions. Watch your fleet move and fire in the current view, or press **Enter** to skip [turn playback](docs/REFERENCE.md#turn-playback). See [controls and views](docs/REFERENCE.md#controls-and-views) for navigation, selection, and turn briefings.
 
 ## Automated Players
 

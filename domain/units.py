@@ -470,6 +470,9 @@ class Unit(GameObject):
             return
         from turn_briefing import unit_event
         unit_event(self, "hazard" if cause else "combat", f"{cause}: hull damage (HP)" if cause else "Hull damage (HP)", amount=min(amount, self.current_hit_points))
+        if cause:
+            from turn_effects import hazard
+            hazard(self, cause)
         self.current_hit_points -= amount
         logger.debug(f"Unit '{format_unit_for_log(self)}' takes {amount} damage. Current HP: {self.current_hit_points}/{self.max_hit_points}")
 
@@ -494,6 +497,9 @@ class Unit(GameObject):
         logger.debug(f"Unit '{format_unit_for_log(self)}' component {component_type.__name__} takes {amount} damage.")
         from turn_briefing import unit_event
         if amount > 0:
+            if cause:
+                from turn_effects import hazard
+                hazard(self, cause)
             unit_event(self, "hazard" if cause else "combat", f"{cause + ': ' if cause else ''}{component.DISPLAY_NAME} damage (HP)",
                        amount=min(amount, component.current_hit_points), component_type=component_type, allies_only=bool(cause))
         component.current_hit_points -= amount
@@ -555,6 +561,8 @@ class Unit(GameObject):
         from dismantling import interrupt
         interrupt(self)
         if reason == 'destroyed' and (self.lifetime is None or self.lifetime > 0):
+            from turn_effects import destroyed
+            destroyed(self)
             from turn_briefing import unit_event
             unit_event(self, "loss", "Destroyed", once=True)
         elif reason == 'endurance_expired':

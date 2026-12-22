@@ -106,7 +106,7 @@ class SectorViewRenderer:
         self.entity_renderer = SectorEntityRenderer(self)
         self.overlay_renderer = SectorOverlayRenderer(self)
 
-    def draw_sector_view(self):
+    def draw_sector_view(self, *, background=False, moving=()):
         """Draws the detailed view of the current sector hex."""
         if not self.game.current_system_name or self.game.current_sector_coord is None:
             return
@@ -152,7 +152,7 @@ class SectorViewRenderer:
 
         bodies_to_draw = hex_obj.celestial_bodies
         units_to_draw = sorted(
-            (unit for unit in hex_obj.units if self.game.is_unit_visible(unit)),
+            (unit for unit in hex_obj.units if not background and unit.id not in moving and self.game.is_unit_visible(unit)),
             key=lambda unit: HULL_BASE_ICON_SCALES[unit.hull_size],
             reverse=True,
         )
@@ -172,7 +172,8 @@ class SectorViewRenderer:
         from domain.deployables import Deployable
         from domain.construction_job import ConstructionJob, get_sector_construction_jobs
         from tactical_ui import draw, draw_deployable
-        draw(self, hex_obj)
+        if not background:
+            draw(self, hex_obj)
 
         current_turn_player = self.game.players[self.game.current_player_index] if self.game.players else None
         construction_jobs_to_draw = get_sector_construction_jobs(hex_obj, viewer=current_turn_player)
@@ -183,7 +184,7 @@ class SectorViewRenderer:
             bodies_to_draw
             + units_to_draw
             + minefields_to_draw
-            + [d for d in getattr(hex_obj, 'deployables', ()) if self.game.is_unit_visible(d)]
+            + [d for d in getattr(hex_obj, 'deployables', ()) if not background and self.game.is_unit_visible(d)]
             + construction_jobs_to_draw
         )
 
@@ -200,6 +201,9 @@ class SectorViewRenderer:
                 obj_radius_logical = self.entity_renderer.draw_minefield(obj, obj_pixel_pos, dynamic_radius)
             else:
                 obj_color, obj_radius_logical = self.celestial_renderer.draw_celestial_object(obj, obj_pixel_pos, dynamic_radius)
+
+            if background:
+                continue
 
             # Hover highlight
             self.overlay_renderer.draw_hover_highlight(obj, obj_pixel_pos, dynamic_radius, obj_radius_logical)
@@ -256,6 +260,9 @@ class SectorViewRenderer:
                                 pygame.draw.line(self.overlay_surface, WORMHOLE_JUMP_ORDER_COLOR, (obj_pixel_pos.x, obj_pixel_pos.y), (wh_pixel_pos.x, wh_pixel_pos.y), 2)
                                 wh_pixel_radius = int(sector_celestial_icon_radius_px(WORMHOLE_RADIUS, dynamic_radius))
                                 pygame.draw.circle(self.overlay_surface, WORMHOLE_JUMP_ORDER_COLOR, (wh_pixel_pos.x, wh_pixel_pos.y), wh_pixel_radius + 4, 1)
+
+        if background:
+            return
 
         # External units targeting this sector
         current_turn_player = self.game.players[self.game.current_player_index] if self.game.players else None

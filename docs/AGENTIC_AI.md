@@ -70,6 +70,12 @@ from telemetry or saved reports, and changes no save or socket protocol. Codex
 turns use the same dashboard with an external-controller waiting state and no
 inference statistics.
 
+When a human ends a turn, [turn playback](REFERENCE.md#turn-playback) may cover
+the next dashboard locally. The control bridge continues to report the actual
+active player and Codex readiness. The next built-in AI submission waits for
+both its usual scheduling delay and the end of playback. The animation uses
+only the outgoing human's view and adds no fields to observations or commands.
+
 ## Information boundary
 
 `game_ai.observation.build_observation` recomputes visibility for the active

@@ -227,6 +227,8 @@ class Planet(CelestialBody):
             return False
         if unit in self.hidden_units:
             return True
+        import turn_effects
+        origin = turn_effects.before(unit)
 
         g = galaxy_ref or getattr(unit, 'in_galaxy', None) or (getattr(unit.game, 'galaxy', None) if getattr(unit, 'game', None) else None)
         if g and unit.in_system:
@@ -269,6 +271,7 @@ class Planet(CelestialBody):
             unit.hyperdrive_component.clear_jump_target()
 
         self.hidden_units.append(unit)
+        turn_effects.stored(unit, origin)
         logger.debug(f"Unit '{format_unit_for_log(unit)}' hidden in gas giant atmosphere '{self.name}' (id:{self.id}).")
         return True
 
@@ -334,6 +337,8 @@ class Planet(CelestialBody):
             unit.hyperdrive_component.clear_jump_target()
 
         logger.debug(f"Unit '{format_unit_for_log(unit)}' emerged from gas giant '{self.name}' at {emerge_pos}.")
+        from turn_effects import moved
+        moved(unit, None, 'emerge')
         return emerge_pos
 
     def update_population(self):

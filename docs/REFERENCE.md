@@ -108,6 +108,7 @@ These limits apply to new campaigns. Loading uses the separate
 | G / S | Switch to Galaxy / System View |
 | R | Reset Galaxy camera to fitted overview (Galaxy View) |
 | E | End Turn |
+| Enter during turn playback | Skip the remaining animation |
 | Esc | Open the in-game menu, cancel targeting, or deselect |
 
 When a selection change leaves one unit selected, its sidebar opens on **Basic Info**.
@@ -172,6 +173,34 @@ facts. Expand **Full rules** below the body's information and actions for exact
 timing, stacking, and exceptions. Active Catalyst summaries identify the patch
 owner and affected allies or enemies relative to that owner. Expansion is
 remembered per body and campaign during the application session, not in saves.
+
+### Turn playback
+
+After **End Turn**, each human watches the visible results of their own actions
+before handing over to the next player. The camera keeps its position and zoom.
+Events outside the view add no delay. Press **Enter** to skip the rest of the
+sequence. This leaves the next notice, briefing and turn untouched.
+
+| View | What you see |
+|---|---|
+| Sector | Individual ships move together. Jumps flash at departure and arrival wherever you can see those points. |
+| System | Hexes pulse for travel, fleet operations and combat. Jump effects mark the source and destination hexes. |
+| Galaxy | Battles light up the affected systems. Wormhole travel marks the departing and arriving systems in sequence. |
+
+Ordinary volleys start together after movement and hazards. Mass driver rounds
+streak toward the target, missiles leave trails and beams briefly light the
+whole path. Hits, deflections and explosions show the actual results. A ship
+destroyed by a mine never fires a later volley.
+
+Watch for the Titan's Siege Lance before movement, tractor pulls after travel,
+flak and environmental damage before firing, and planetary bombardment afterward.
+Sensors still limit what you see. A hidden attacker can damage a visible ship
+without giving away its location.
+
+Microjumps, launches, docking and gas giant entry or exit play when they
+succeed. If a ship acts while you issue orders, you can keep giving commands
+during the effect. A queued action waits until it executes. Effects play once.
+AI and Codex turns keep their existing dashboards.
 
 ### Turn-start briefing
 

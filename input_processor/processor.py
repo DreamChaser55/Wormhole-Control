@@ -4,6 +4,7 @@ import logging
 import pygame
 from player_controller import PlayerController, automated_turn_active
 from game_actions.turn_presentation import defeat_notice, ai_summary_active
+from game_actions.turn_playback import playback_active, planning_effects
 from geometry import Position
 from game_camera import camera_input_blocked, cancel_camera_drag
 from domain.units import Unit
@@ -44,6 +45,10 @@ class InputProcessor:
         Args:
             time_delta (float): Elapsed time since last frame in seconds.
         """
+        with planning_effects(self.game):
+            self._handle_events(time_delta)
+
+    def _handle_events(self, time_delta):
         mouse_pos_tuple = pygame.mouse.get_pos()
         mouse_pos = Position(mouse_pos_tuple[0], mouse_pos_tuple[1])
 
@@ -55,19 +60,28 @@ class InputProcessor:
         from gui.antimatter_transport_window import is_open as transport_is_open
         from gui.wing_production_window import is_open as wing_is_open
         from gui.dismantling_window import is_open as dismantling_is_open
-        if not defeat_notice(self.game) and not automated_turn_active(self.game) and not ai_summary_active(self.game) and not (
+        if not playback_active(self.game) and not defeat_notice(self.game) and not automated_turn_active(self.game) and not ai_summary_active(self.game) and not (
             is_open(self.gui) or settings_is_open(self.gui) or transport_is_open(self.gui)
             or planetary_is_open(self.gui) or wing_is_open(self.gui) or dismantling_is_open(self.gui)
         ):
             handle_keyboard_panning(self.game, self.gui, time_delta)
 
         modal_consumed = False
+        skipped = False
         for event in pygame.event.get():
             self._cancel_interrupted_camera_drag()
             event_mouse_pos = Position(*event.pos) if hasattr(event, 'pos') else mouse_pos
             if event.type == pygame.QUIT:
                 self.game.is_running = False
                 return
+
+            if skipped:
+                continue
+            if playback_active(self.game):
+                if event.type == pygame.KEYDOWN and event.key == pygame.K_RETURN:
+                    self.game.turn_playback.finish()
+                    skipped = True
+                continue
 
             if defeat_notice(self.game):
                 if event.type == pygame.KEYDOWN and event.key == pygame.K_RETURN:
@@ -144,7 +158,7 @@ class InputProcessor:
                 self.game.handle_mouse_wheel(event.y)
 
         self._cancel_interrupted_camera_drag()
-        if not automated_turn_active(self.game) and not ai_summary_active(self.game):
+        if not skipped and not playback_active(self.game) and not automated_turn_active(self.game) and not ai_summary_active(self.game):
             self.update_hover_states(mouse_pos)
 
     def update_hover_states(self, mouse_pos: Position) -> None:

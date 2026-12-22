@@ -85,6 +85,8 @@ class Minefield(GameObject):
             effective_damage *= (1.0 + unit.damage_amplification)
 
         damage = effective_damage
+        from turn_effects import hit
+        hit(unit, 'mine')
         from turn_briefing import unit_event
         unit_event(unit, "hazard", "Mine detonation: hull damage (HP)", amount=min(damage, unit.current_hit_points))
         unit.current_hit_points = max(0.0, unit.current_hit_points - damage)

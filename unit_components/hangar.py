@@ -99,6 +99,8 @@ class HangarComponent(UnitComponent):
             return False
         
         # Remove from system
+        import turn_effects
+        origin = turn_effects.before(unit)
         if unit.in_system and unit.in_hex is not None:
             system = galaxy_ref.systems.get(unit.in_system)
             if system:
@@ -110,6 +112,7 @@ class HangarComponent(UnitComponent):
         sync_docked_sector(unit)
         
         self.docked_units.append(unit)
+        turn_effects.stored(unit, origin, self.unit)
         from environmental_resistance import deactivate
         deactivate(unit)
         from wormhole_stabilization import interrupt
@@ -140,5 +143,7 @@ class HangarComponent(UnitComponent):
         galaxy_ref.systems[unit.in_system].add_unit(unit)
             
         self.docked_units.remove(unit)
+        from turn_effects import deployed
+        deployed(unit, self.unit)
         logger.debug(f"Unit {format_unit_for_log(unit)} deployed from carrier {format_unit_for_log(self.unit)}.")
         return True

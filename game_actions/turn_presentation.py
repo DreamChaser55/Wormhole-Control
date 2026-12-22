@@ -115,8 +115,13 @@ class ApplicationTurnPresentation:
 
     def show_defeated_players(self, players: Any) -> None:
         import pygame
+        from game_actions.turn_playback import playback_for
 
         names = defeat_notice(self.game) + tuple(player.name for player in players)
+        playback = playback_for(self.game)
+        if playback and (playback.recording or playback.active):
+            playback.notices += names
+            return
         self.game.defeat_notice = (pygame.time.get_ticks() + 4000, names)
 
     def schedule_ai_turn(self) -> None:

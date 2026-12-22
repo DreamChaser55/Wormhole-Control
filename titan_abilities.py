@@ -226,6 +226,7 @@ def _relocate(ship, system, hex_coord, position):
 
 
 def process(game, player):
+    import turn_effects
     from campaign_graph import iter_units
     from unit_orders.base import OrderStatus
     from unit_components.enums import TurretType
@@ -248,7 +249,7 @@ def process(game, player):
             target = galaxy.get_unit_by_id(inst.target_unit_id)
             from tactical_abilities import combat_hit
             before = target.current_hit_points
-            combat_hit(target, LANCE_DAMAGE, TurretType.BEAM, attacker=unit)
+            combat_hit(target, LANCE_DAMAGE, TurretType.BEAM, attacker=unit, effect_kind='lance')
             unit.gain_experience(max(0, before - target.current_hit_points))
             inst.is_active = False
             inst.duration_remaining = 0
@@ -281,7 +282,9 @@ def process(game, player):
                 if ship is not unit and ship.commander_component:
                     ship.commander_component.clear_explicit_orders(internal=True)
                     ship.commander_component.suspend_stance_activity('Fleet Jump')
+                origin = turn_effects.before(ship)
                 _relocate(ship, system, p['target_hex_coord'], arrival)
+                turn_effects.moved(ship, origin, 'jump')
             unit.hyperdrive_component.start_recharge()
         elif kind == 'deep_scan':
             inst.hex_coord = p['target_hex_coord']

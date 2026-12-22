@@ -101,6 +101,9 @@ class MicrojumpAbility(AbilityInstance):
         clamped_pos = clamp_point_to_circle(target_position, Circle(Position(0, 0), SECTOR_CIRCLE_RADIUS_LOGICAL))
 
         # Perform the jump
+        import turn_effects
+        origin = turn_effects.before(unit)
         unit.position = clamped_pos
+        turn_effects.moved(unit, origin, 'jump')
         logger.debug(f"[{format_unit_for_log(unit)}] Microjump executed successfully to position {clamped_pos}.")
         return True

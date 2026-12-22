@@ -2,6 +2,7 @@ import pygame
 
 from constants import BLACK
 from game_actions.turn_presentation import defeat_notice, ai_summary_snapshot
+from game_actions.turn_playback import playback_for
 from player_controller import automated_turn_active
 
 from rendering.drawing_utils import get_cached_font
@@ -42,6 +43,11 @@ class Renderer:
 
         self.screen.fill(BLACK)
 
+        playback = playback_for(self.game)
+        if playback and playback.draw():
+            pygame.display.flip()
+            return
+
         defeated = defeat_notice(self.game)
         if defeated:
             title = f"{defeated[0]} has been defeated." if len(defeated) == 1 else "Players have been defeated."
@@ -66,6 +72,7 @@ class Renderer:
             return
 
         use_overlay = self.game.view_mode not in ('main_menu', 'about')
+        frame = playback.live_frame() if playback else None
         if use_overlay:
             self.overlay_surface.fill((0, 0, 0, 0))
 
@@ -74,13 +81,18 @@ class Renderer:
         elif self.game.view_mode == 'system' and self.game.game_started:
             self.system_renderer.draw_system_view()
         elif self.game.view_mode == 'sector' and self.game.game_started:
-            self.sector_renderer.draw_sector_view()
+            if frame:
+                self.sector_renderer.draw_sector_view(moving=frame[2])
+            else:
+                self.sector_renderer.draw_sector_view()
         elif self.game.view_mode in ('main_menu', 'about'):
             self.main_menu_renderer.draw()
 
         if use_overlay:
             self.screen.blit(self.overlay_surface, (0, 0))
 
+        if frame:
+            playback.draw_live(frame)
         self.gui.draw(self.screen)
 
         pygame.display.flip()

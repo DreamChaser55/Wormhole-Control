@@ -39,6 +39,7 @@ from game_control_protocol import ControlService
 from player_controller import PlayerController
 from game_actions.selection_actions import replace_selection
 from game_actions.turn_presentation import ai_summary_active
+from game_actions.turn_playback import TurnPlayback, clear_playback, planning_effects, playback_active
 
 # Subsystem modules
 import game_camera
@@ -126,6 +127,7 @@ class Game:
         # Instantiate the TurnProcessor
         from game_actions.turn_presentation import ApplicationTurnPresentation
         self.turn_presentation = ApplicationTurnPresentation(self)
+        self.turn_playback = TurnPlayback(self)
         self.turn_processor = TurnProcessor(self, presentation=self.turn_presentation)
         self.ai_coordinator = AgentTurnCoordinator(self, on_progress=self.turn_presentation.present_ai_progress)
         self.control_service = ControlService(self, port=control_port)
@@ -213,6 +215,7 @@ class Game:
         result = game_setup.start_new_game(self, settings=settings)
         self._population_display_dirty = True
         if result:
+            clear_playback(self)
             self._maybe_autosave()
         return result
 
@@ -234,7 +237,7 @@ class Game:
     # --- GUI Action Handling ---
     def handle_gui_action(self, action: typing.Dict[str, typing.Any]):
         """Handles action events triggered by user interactions with GUI controls."""
-        if ai_summary_active(self):
+        if playback_active(self) or ai_summary_active(self):
             return
         from gui.turn_briefing_window import is_open
         if is_open(getattr(self, "gui", None)):
@@ -250,13 +253,14 @@ class Game:
         }:
             return
         import game_actions
-        game_actions.handle_gui_action(self, action)
+        with planning_effects(self):
+            game_actions.handle_gui_action(self, action)
         self._population_display_dirty = True
         from turn_briefing import refresh_discoveries
         refresh_discoveries(self)
 
     def is_ai_input_locked(self) -> bool:
-        if ai_summary_active(self):
+        if playback_active(self) or ai_summary_active(self):
             return True
         current = self.current_player
         return bool(
@@ -368,6 +372,9 @@ class Game:
     def update(self, time_delta: float):
         """Called every frame. Updates the UI. Game logic updates are done in TurnProcessor.process_turn(), which is called at the end of each turn."""
         self.control_service.pump()
+        if playback_active(self):
+            # The next player is already live on the bridge. Hold local UI and AI submission.
+            return
 
         if self.game_started and (self.visibility_dirty or self.visibility is None):
             self.recompute_visibility()
@@ -423,7 +430,7 @@ class Game:
         if self.ai_coordinator.is_busy:
             self.ai_coordinator.reset()
         previous_round = self.turn_number
-        self.turn_processor.end_turn()
+        self.turn_playback.resolve()
         self.visibility_dirty = True
         self.sidebar_needs_update = True # Ensure sidebar refreshes after turn processing
         self._population_display_dirty = True
@@ -541,6 +548,7 @@ class Game:
                     logger.info(f"Reached max_frames limit ({max_frames}). Exiting cleanly.")
                     break
         finally:
+            clear_playback(self)
             self.control_service.shutdown()
             self.ai_coordinator.shutdown()
             pygame.quit()
@@ -597,6 +605,7 @@ class Game:
             success = False
 
         if success:
+            clear_playback(self)
             self._population_display_dirty = True
             # Commit has succeeded. Presentation failures must not report a rejected save.
             try:
@@ -641,6 +650,7 @@ class Game:
         from unit_templates import publish_testing_templates
         publish_testing_templates({})
         logger.debug("Quitting to main menu...")
+        clear_playback(self)
         self.ai_coordinator.reset()
         self.game_started = False
         self.view_mode = 'main_menu'

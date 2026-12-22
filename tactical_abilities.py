@@ -401,8 +401,11 @@ def process_pulls(galaxy, player, round_number):
         if not am or am.is_destroyed or not am.consume(TRACTOR_COST):
             cancel(source, 'tractor_tether')
             continue
+        import turn_effects
+        origin = turn_effects.before(target)
         target.position = Position(target.position.x+(end.x-target.position.x)*fraction,
                                    target.position.y+(end.y-target.position.y)*fraction)
+        turn_effects.moved(target, origin, 'pull')
         # Existing waypoints remain order intent; restart navigation from the displaced position.
         if target.engines_component:
             target.engines_component.clear_move_target()
@@ -424,11 +427,14 @@ def process_pulls(galaxy, player, round_number):
     reconcile_links(galaxy)
 
 
-def combat_hit(target, amount, damage_type=None, *, component_type=None, is_splash=False, attacker=None):
+def combat_hit(target, amount, damage_type=None, *, component_type=None, is_splash=False, attacker=None,
+               effect_kind=None):
     """Route once, then retain each recipient's existing mitigation and spillover rules."""
     from strikecraft_abilities import incoming_multiplier
     from turn_briefing import unit_event, snapshot_unit_observers, record_observed_unit_event
     observers = snapshot_unit_observers(target, actor=attacker)
+    import turn_effects
+    shot = turn_effects.shot(attacker, target, effect_kind or getattr(damage_type, 'value', 'splash'))
     hull_before = target.current_hit_points
     comp_before = None
     if component_type:
@@ -442,6 +448,8 @@ def combat_hit(target, amount, damage_type=None, *, component_type=None, is_spla
         guardian, inst = link
         redirected = min(amount * inst.redirect_fraction, inst.redirect_cap)
         amount -= redirected
+        if redirected > 0:
+            turn_effects.hit(guardian, 'redirect')
         guardian.take_damage(redirected * inst.redirect_retained * incoming_multiplier(guardian), damage_type, is_splash=is_splash)
     if component_type:
         if link:
@@ -469,6 +477,8 @@ def combat_hit(target, amount, damage_type=None, *, component_type=None, is_spla
     if link and guardian_before is not None:
         dealt += max(0, guardian_before - link[0].current_hit_points)
     detail = "Attacked" if dealt > 0 else "Attacked (deflected; 0 damage)"
+    if shot:
+        shot.deflected = dealt <= 0
     record_observed_unit_event(target, "combat", detail, observers, actor=attacker)
 
 

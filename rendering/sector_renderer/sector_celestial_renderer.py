@@ -3,7 +3,7 @@ from rendering.drawing_utils import wormhole_ring_color
 import pygame
 from display_config import display_config_for
 import math
-import random
+from random import Random
 from constants import SECTOR_CIRCLE_RADIUS_LOGICAL, STAR_RADIUS, PLANET_RADIUS, WORMHOLE_RADIUS, NEBULA_RADIUS, STORM_RADIUS, STORM_LIGHTNING_COLOR, STORM_COMPOSE_MAX_DIAMETER, NEBULA_COLORS, STORM_COLORS, WHITE, YELLOW, CYAN, PURPLE, STAR_COLORS, MOON_RADIUS, ASTEROID_RADIUS, COMET_RADIUS, CELESTIAL_FIELD_RADIUS, ASTEROID_FIELD_RADIUS, ICE_FIELD_RADIUS, DEBRIS_FIELD_RADIUS, PlanetType, FIELD_DENSITY_PARTICLES, ASTEROID_FIELD_PARTICLES, ICE_FIELD_PARTICLES, DEBRIS_FIELD_PARTICLES, TURQUOISE
 from domain.celestials import Star, Planet, Wormhole, Moon, ColonizableAsteroid, MetalAsteroid, AsteroidField, IceField, Nebula, Storm, Comet, DebrisField
 from sector_utils import sector_celestial_icon_radius_px
@@ -16,6 +16,7 @@ class SectorCelestialRenderer:
 
     def __init__(self, parent):
         self.parent = parent
+        self._lightning = Random()
 
     @property
     def game(self):
@@ -37,7 +38,7 @@ class SectorCelestialRenderer:
         ref_dynamic_radius = display_config_for(self.game).sector_radius * ref_zoom
         base_radius_logical = getattr(nebula, 'radius', NEBULA_RADIUS)
 
-        random.seed(nebula.id)
+        rng = Random(nebula.id)
 
         circles = []
         min_x, max_x = float('inf'), float('-inf')
@@ -51,13 +52,13 @@ class SectorCelestialRenderer:
 
         # Core puffs near the center
         for _ in range(num_core_circles):
-            angle = random.uniform(0, 2 * math.pi)
-            dist_logical = random.uniform(0, 0.25 * base_radius_logical)
+            angle = rng.uniform(0, 2 * math.pi)
+            dist_logical = rng.uniform(0, 0.25 * base_radius_logical)
             offset_x_logical = dist_logical * math.cos(angle)
             offset_y_logical = dist_logical * math.sin(angle)
 
             max_allowed_radius = base_radius_logical - dist_logical
-            circle_radius_logical = random.uniform(max_allowed_radius * 0.55, max_allowed_radius * 0.80)
+            circle_radius_logical = rng.uniform(max_allowed_radius * 0.55, max_allowed_radius * 0.80)
 
             offset_x_px = offset_x_logical * ref_dynamic_radius / SECTOR_CIRCLE_RADIUS_LOGICAL
             offset_y_px = offset_y_logical * ref_dynamic_radius / SECTOR_CIRCLE_RADIUS_LOGICAL
@@ -66,7 +67,7 @@ class SectorCelestialRenderer:
             if circle_radius_px <= 0:
                 continue
 
-            alpha = random.randint(25, 55)
+            alpha = rng.randint(25, 55)
             color_key = (color_base[0], color_base[1], color_base[2], alpha)
             circles.append((offset_x_px, offset_y_px, circle_radius_px, color_key))
 
@@ -77,13 +78,13 @@ class SectorCelestialRenderer:
 
         # Mid and outer puffs spreading up to base_radius_logical
         for _ in range(num_outer_circles):
-            angle = random.uniform(0, 2 * math.pi)
-            dist_logical = random.uniform(0.15 * base_radius_logical, 0.70 * base_radius_logical)
+            angle = rng.uniform(0, 2 * math.pi)
+            dist_logical = rng.uniform(0.15 * base_radius_logical, 0.70 * base_radius_logical)
             offset_x_logical = dist_logical * math.cos(angle)
             offset_y_logical = dist_logical * math.sin(angle)
 
             max_allowed_radius = base_radius_logical - dist_logical
-            circle_radius_logical = random.uniform(max_allowed_radius * 0.45, max_allowed_radius * 0.98)
+            circle_radius_logical = rng.uniform(max_allowed_radius * 0.45, max_allowed_radius * 0.98)
 
             offset_x_px = offset_x_logical * ref_dynamic_radius / SECTOR_CIRCLE_RADIUS_LOGICAL
             offset_y_px = offset_y_logical * ref_dynamic_radius / SECTOR_CIRCLE_RADIUS_LOGICAL
@@ -92,7 +93,7 @@ class SectorCelestialRenderer:
             if circle_radius_px <= 0:
                 continue
 
-            alpha = random.randint(20, 50)
+            alpha = rng.randint(20, 50)
             color_key = (color_base[0], color_base[1], color_base[2], alpha)
             circles.append((offset_x_px, offset_y_px, circle_radius_px, color_key))
 
@@ -101,7 +102,6 @@ class SectorCelestialRenderer:
             min_y = min(min_y, offset_y_px - circle_radius_px)
             max_y = max(max_y, offset_y_px + circle_radius_px)
 
-        random.seed()
 
         if not circles:
             self.parent._nebula_master_surfaces[nebula.id] = None
@@ -169,14 +169,14 @@ class SectorCelestialRenderer:
         zoom = self.game.sector_zoom
         dynamic_radius = display_config_for(self.game).sector_radius * zoom
 
-        random.seed(field.id)
+        rng = Random(field.id)
 
         for i in range(num_objects):
-            initial_angle = random.uniform(0, 360)
-            initial_radius = random.uniform(field_radius * 0.1, field_radius)
-            rotation_speed = random.uniform(-1.5, 1.5)
-            object_size = random.randint(1, 3)
-            color_variation = random.randint(-20, 20)
+            initial_angle = rng.uniform(0, 360)
+            initial_radius = rng.uniform(field_radius * 0.1, field_radius)
+            rotation_speed = rng.uniform(-1.5, 1.5)
+            object_size = rng.randint(1, 3)
+            color_variation = rng.randint(-20, 20)
             object_color = (max(0, min(255, base_color[0] + color_variation)),
                               max(0, min(255, base_color[1] + color_variation)),
                               max(0, min(255, base_color[2] + color_variation)))
@@ -191,7 +191,6 @@ class SectorCelestialRenderer:
 
             pygame.draw.circle(self.screen, object_color, object_pos, object_size)
 
-        random.seed()
 
     def get_pre_rendered_storm_circles(self, storm):
         if storm.id in self.parent._storm_base_circle_surfaces:
@@ -200,17 +199,17 @@ class SectorCelestialRenderer:
         num_circles = 25
         base_radius_logical = getattr(storm, 'radius', STORM_RADIUS)
 
-        random.seed(storm.id)
+        rng = Random(storm.id)
 
         particles = []
         max_bounding_logical = 0.0
         for i in range(num_circles):
-            initial_angle = random.uniform(0, 360)
-            initial_radius_logical = random.uniform(base_radius_logical * 0.1, base_radius_logical * 0.9)
-            rotation_speed = random.uniform(-3.0, 3.0)
-            circle_base_radius_logical = base_radius_logical * random.uniform(0.2, 0.5)
+            initial_angle = rng.uniform(0, 360)
+            initial_radius_logical = rng.uniform(base_radius_logical * 0.1, base_radius_logical * 0.9)
+            rotation_speed = rng.uniform(-3.0, 3.0)
+            circle_base_radius_logical = base_radius_logical * rng.uniform(0.2, 0.5)
 
-            alpha = random.randint(30, 60)
+            alpha = rng.randint(30, 60)
             color = STORM_COLORS[storm.storm_type]
             color_key = (color[0], color[1], color[2], alpha)
 
@@ -223,7 +222,6 @@ class SectorCelestialRenderer:
             })
             max_bounding_logical = max(max_bounding_logical, initial_radius_logical + circle_base_radius_logical)
 
-        random.seed()
 
         if max_bounding_logical <= 0:
             max_bounding_logical = base_radius_logical
@@ -290,15 +288,15 @@ class SectorCelestialRenderer:
                 smooth=not is_zooming,
             )
 
-        random.seed()
 
-        if random.random() < 0.05:
-            num_bolts = random.randint(1, 3)
+        rng = self._lightning
+        if rng.random() < 0.05:
+            num_bolts = rng.randint(1, 3)
             base_radius_logical = getattr(storm, 'radius', STORM_RADIUS)
             base_radius_px = int(base_radius_logical * dynamic_radius / SECTOR_CIRCLE_RADIUS_LOGICAL)
             for _ in range(num_bolts):
-                angle = random.uniform(0, 2 * math.pi)
-                length_px = random.uniform(base_radius_px * 1.0, base_radius_px * 1.5)
+                angle = rng.uniform(0, 2 * math.pi)
+                length_px = rng.uniform(base_radius_px * 1.0, base_radius_px * 1.5)
                 end_pos_x = pos_px.x + length_px * math.cos(angle)
                 end_pos_y = pos_px.y + length_px * math.sin(angle)
                 pygame.draw.line(self.overlay_surface, STORM_LIGHTNING_COLOR, (pos_px.x, pos_px.y), (end_pos_x, end_pos_y), 2)
