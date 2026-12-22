@@ -137,6 +137,10 @@ class GalaxyViewRenderer:
                 if is_hovered:
                     pygame.draw.circle(self.overlay_surface, HOVER_HIGHLIGHT_COLOR, pos_tuple, self._scaled(max_radius + 2), self._scaled(2))
 
+            layers = getattr(self.game, 'playback_layers', None)
+            if layers is not None:
+                layers.marker_radii[sys_name] = self._scaled(max_radius)
+
             # Draw system name (cached surface per text/size/color)
             label = f"{system.name} (Nebula)" if getattr(system, "is_nebula_system", False) else system.name
             color_key = tuple(label_color)

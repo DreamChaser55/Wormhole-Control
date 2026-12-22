@@ -76,10 +76,15 @@ class SystemViewRenderer:
         self._circle_surface_cache[key] = surface
         return surface
 
-    def draw_system_view(self):
+    def draw_system_view(self, *, live=()):
         """Draws the hex grid for the current system."""
         if not self.game.current_system_name: return
         system = self.game.galaxy.systems[self.game.current_system_name]
+        pending = {}
+        if live:
+            from rendering.turn_scene import REVEAL
+            pending = {event.end.id: event.prior for event, t in live
+                       if event.kind in ('found', 'build', 'battery', 'capture_unit') and t < REVEAL[event.kind]}
 
         from titan_abilities import coverage
         players = getattr(self.game, 'players', ())
@@ -202,6 +207,7 @@ class SystemViewRenderer:
         from domain.construction_job import get_sector_construction_jobs
         from constants import CONSTRUCTOR_RANGE_RING_COLOR
         scale_val = self._map_scale()
+        layers = getattr(self.game, 'playback_layers', None)
         for hex_coord, (hex_center_pixel, hex_points_objects) in visible_hex_geometry.items():
             hex_obj = system.hexes[hex_coord]
 
@@ -219,18 +225,12 @@ class SystemViewRenderer:
                 elif isinstance(body, Planet):
                     body_color = _PLANET_COLOR_MAP.get(body.planet_type, CYAN)
                     body_radius = int(4 * scale_val)
-                    draw_ownership_ring(self.screen, self.game, body,
-                                        (hex_center_pixel.x, hex_center_pixel.y), body_radius + int(3 * scale_val))
                 elif isinstance(body, Moon):
                     body_color = (200, 200, 200)
                     body_radius = int(2 * scale_val)
-                    draw_ownership_ring(self.screen, self.game, body,
-                                        (hex_center_pixel.x, hex_center_pixel.y), body_radius + int(3 * scale_val))
                 elif isinstance(body, ColonizableAsteroid):
                     body_color = (90, 60, 50)
                     body_radius = int(2 * scale_val)
-                    draw_ownership_ring(self.screen, self.game, body,
-                                        (hex_center_pixel.x, hex_center_pixel.y), body_radius + int(3 * scale_val))
                 elif isinstance(body, MetalAsteroid):
                     body_color = (140, 140, 160)
                     body_radius = int(2 * scale_val)
@@ -261,6 +261,9 @@ class SystemViewRenderer:
                                            body_radius + int(2 * scale_val), 1)
 
                 if should_draw_circle:
+                    if isinstance(body, (Planet, Moon, ColonizableAsteroid)) and body.id not in pending:
+                        draw_ownership_ring(self.screen, self.game, body,
+                                            (hex_center_pixel.x, hex_center_pixel.y), body_radius + int(3 * scale_val))
                     pygame.draw.circle(self.screen, body_color, (hex_center_pixel.x, hex_center_pixel.y), body_radius)
 
                 if body.is_solid:
@@ -297,7 +300,13 @@ class SystemViewRenderer:
 
             # Draw units
             visible_units = [unit for unit in hex_obj.units if self.game.is_unit_visible(unit)]
-            if visible_units:
+            if pending:
+                visible_units = [pending.get(unit.id, unit) for unit in visible_units
+                                 if unit.id not in pending or pending[unit.id] is not None]
+            if layers is not None:
+                layers.hexes[hex_coord] = (hex_center_pixel, hex_points_objects, scale_val, solid_icon_radius)
+                layers.marker_radii[hex_coord] = solid_icon_radius or 0
+            elif visible_units:
                 selection_bounds.extend(self._unit_icons.draw(
                     self.screen, visible_units, center=hex_center_pixel,
                     vertices=hex_points_objects, scale=scale_val, solid_radius=solid_icon_radius,
@@ -307,7 +316,9 @@ class SystemViewRenderer:
 
             # Draw construction marker badge if hex contains active construction
             sector_jobs = get_sector_construction_jobs(hex_obj, viewer=current_viewer)
-            if sector_jobs:
+            if sector_jobs and layers is not None:
+                layers.add_badge(sector_jobs, hex_center_pixel, scale_val)
+            elif sector_jobs:
                 badge_radius = max(2, int(3.5 * scale_val))
                 badge_x = int(hex_center_pixel.x + 14 * scale_val)
                 badge_y = int(hex_center_pixel.y - 14 * scale_val)

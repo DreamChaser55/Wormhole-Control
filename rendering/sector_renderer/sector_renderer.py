@@ -177,6 +177,9 @@ class SectorViewRenderer:
 
         current_turn_player = self.game.players[self.game.current_player_index] if self.game.players else None
         construction_jobs_to_draw = get_sector_construction_jobs(hex_obj, viewer=current_turn_player)
+        if background and construction_jobs_to_draw and getattr(self.game, 'playback_layers', None) is not None:
+            self.game.playback_layers.capture_sites(self, construction_jobs_to_draw, dynamic_radius)
+            construction_jobs_to_draw = []
         for job in construction_jobs_to_draw:
             self.entity_renderer.draw_construction_beam(job, dynamic_radius)
 
@@ -200,7 +203,8 @@ class SectorViewRenderer:
             elif isinstance(obj, Minefield):
                 obj_radius_logical = self.entity_renderer.draw_minefield(obj, obj_pixel_pos, dynamic_radius)
             else:
-                obj_color, obj_radius_logical = self.celestial_renderer.draw_celestial_object(obj, obj_pixel_pos, dynamic_radius)
+                obj_color, obj_radius_logical = self.celestial_renderer.draw_celestial_object(
+                    obj, obj_pixel_pos, dynamic_radius, hide_ring=obj.id in moving)
 
             if background:
                 continue

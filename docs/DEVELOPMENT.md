@@ -151,11 +151,28 @@ before relocation or removal, and use visibility checks with `record_intel=False
 The recorder has no rendering imports. A standalone turn processor needs no clock.
 
 [The timeline](../rendering/turn_scene.py) filters events against the saved
-camera and groups simultaneous actions by phase. [Drawing](../rendering/turn_animation.py)
-samples elapsed time from the first visible frame. It never advances an order or
-consumes gameplay randomness. The handoff and autosave run once even when the user
-skips. The local input loop still accepts Quit and Enter, and the control bridge
-continues to process requests.
+camera, including crossing paths, area effects and individual jump endpoints.
+A track's `span` places it within the phase. Its `window` selects the visible
+part of its animation. Independent actions share time. In the planetary phase,
+bombardments finish before landings and repeated assaults at one body play in
+resolution order.
+
+Record actions that run after turret fire in `OPERATIONS` and preserve orders
+promoted in `RECOVERY`. The last phase in a unit update owns its final contacts.
+Only damage can carry a destruction flag. Redirects and splash hits refer to
+their visible parent effect so drawing can synchronize impacts.
+
+[Map layers](../rendering/turn_layers.py) keep ownership rings, construction
+sites and system fleets separate from the frozen map. Sample `Stage.actions`
+and `Timeline.revealed` at the same time. The latter drives map changes and
+[outcome captions](../rendering/turn_symbols.py). Phase names appear before
+playback starts, so keep results out of those names.
+
+[Drawing](../rendering/turn_animation.py) samples elapsed time from the first
+visible frame. It never advances an order or consumes gameplay randomness.
+The handoff and autosave run once even when the user skips. The local input
+loop still accepts Quit and Enter, and the control bridge continues to process
+requests.
 
 Immediate human actions use the same event hooks during input dispatch.
 They draw on the live map, keep the target positions authoritative for selection

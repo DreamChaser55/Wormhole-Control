@@ -9,6 +9,7 @@ from game_ai.rules import ability_states
 from geometry import Position
 from tests.support.campaigns import campaign, ship
 from tests.support.commands import issue
+from turn_effects import Recorder
 from unit_components.abilities import AbilityComponent
 from unit_components.antimatter import AntimatterStorage
 from unit_components.enums import AbilityType
@@ -51,6 +52,7 @@ def gameplay_state(game, actor, target):
 @pytest.mark.parametrize('route', ['direct', 'order'])
 def test_repeated_failed_payment_has_no_effect(monkeypatch, kind, failure, route):
     game, actor, target, args = setup_cast(kind)
+    recorder = game._turn_effects = Recorder(game, actor.owner)
     tank = actor.antimatter_component
     if failure == 'destroyed':
         tank.current_hit_points = 0
@@ -65,6 +67,7 @@ def test_repeated_failed_payment_has_no_effect(monkeypatch, kind, failure, route
         assert not cast(game, actor, kind, args, route)
         assert gameplay_state(game, actor, target) == before
         assert tank.current_amount == fuel
+        assert not recorder.events
     if failure == 'debit_refused':
         assert tank.consume.call_count == 2
 
@@ -72,6 +75,7 @@ def test_repeated_failed_payment_has_no_effect(monkeypatch, kind, failure, route
 @pytest.mark.parametrize('kind', ['cluster_warhead', 'ion_bolt', 'missile_batteries'])
 def test_success_pays_once_and_repeat_cast_has_no_effect(monkeypatch, kind):
     game, actor, target, args = setup_cast(kind)
+    recorder = game._turn_effects = Recorder(game, actor.owner)
     tank = actor.antimatter_component
     instance = actor.ability_component.abilities[AbilityType(kind)]
     monkeypatch.setattr(tank, 'consume', Mock(wraps=tank.consume))
@@ -83,10 +87,15 @@ def test_success_pays_once_and_repeat_cast_has_no_effect(monkeypatch, kind):
     assert instance.duration_remaining == instance.definition.duration
     if kind == 'cluster_warhead':
         assert target.current_hit_points == hp - 80
+        blast, hit = recorder.events
+        assert blast.kind == 'cluster' and hit.parent is blast
     elif kind == 'ion_bolt':
         assert target.is_disabled and target._ability_effects
+        actor.ability_component.reconcile_effects(game.galaxy)
+        assert [e.kind for e in recorder.events] == ['ion_bolt']
     else:
         assert len(instance.spawned_unit_ids) == 3
+        assert [e.end.id for e in recorder.events if e.kind == 'battery'] == instance.spawned_unit_ids
     before = gameplay_state(game, actor, target)
     assert not cast(game, actor, kind, args, 'order')
     assert gameplay_state(game, actor, target) == before

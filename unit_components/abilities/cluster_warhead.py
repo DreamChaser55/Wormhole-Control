@@ -70,6 +70,8 @@ class ClusterWarheadAbility(AbilityInstance):
         hex_obj = system.hexes.get(hex_coord)
         if not hex_obj:
             return
+        from turn_effects import area
+        blast = area(component.unit, 'cluster', sys_name, hex_coord, target_position, self.SPLASH_RADIUS)
         from domain.players import are_allies
         for target_unit in list(hex_obj.units) + list(getattr(hex_obj, 'deployables', ())):
             if target_unit is component.unit:
@@ -82,5 +84,5 @@ class ClusterWarheadAbility(AbilityInstance):
                 falloff = max(0.0, 1.0 - (dist / self.SPLASH_RADIUS))
                 damage = self.BASE_DAMAGE * falloff
                 from tactical_abilities import combat_hit
-                combat_hit(target_unit, damage, is_splash=True, attacker=component.unit)
+                combat_hit(target_unit, damage, is_splash=True, attacker=component.unit, parent_effect=blast)
                 logger.debug(f"[Cluster Warhead] Hit {format_unit_for_log(target_unit)} for {damage} damage (dist={dist:.1f}).")

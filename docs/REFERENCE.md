@@ -183,24 +183,41 @@ sequence. This leaves the next notice, briefing and turn untouched.
 
 | View | What you see |
 |---|---|
-| Sector | Individual ships move together. Jumps flash at departure and arrival wherever you can see those points. |
-| System | Hexes pulse for travel, fleet operations and combat. Jump effects mark the source and destination hexes. |
-| Galaxy | Battles light up the affected systems. Wormhole travel marks the departing and arriving systems in sequence. |
+| Sector | Fading trails follow actual ship paths. Portals contract at departure and expand at arrival. A tractor line leads to the visible tug. |
+| System | Hexes pulse as ships move or fire. Symbols mark major events and the sidebar identifies the affected hex. |
+| Galaxy | Symbols mark affected stars. The sidebar lists outcomes by system. Wormholes show departure and arrival separately. |
 
-Ordinary volleys start together after movement and hazards. Mass driver rounds
-streak toward the target, missiles leave trails and beams briefly light the
-whole path. Hits, deflections and explosions show the actual results. A ship
-destroyed by a mine never fires a later volley.
+Ordinary moves share one second. A volley takes 0.8 seconds regardless of fleet
+size. Mass drivers throw fragments, missiles produce shock waves and beams light
+up their point of contact. Guardian Link redirects damage at impact. A destroyed
+ship explodes once, after its last visible hit. A ship lost to mines never fires
+a later volley.
 
-Watch for the Titan's Siege Lance before movement, tractor pulls after travel,
-flak and environmental damage before firing, and planetary bombardment afterward.
+Watch for Titan abilities before movement, tractor pulls after travel, flak
+and environmental damage before firing, and planetary actions afterward.
 Sensors still limit what you see. A hidden attacker can damage a visible ship
 without giving away its location.
 
-Microjumps, launches, docking and gas giant entry or exit play when they
-succeed. If a ship acts while you issue orders, you can keep giving commands
-during the effect. A queued action waits until it executes. Effects play once.
-AI and Codex turns keep their existing dashboards.
+**Planetary actions.** Bombardment takes 0.8 seconds when visible. Landings
+share a further 0.6 seconds. A flag and a change of ownership mark a capture.
+A shield means the defenders held. The result appears when the troops land.
+The first delivery to an unowned body establishes a colony. Later deliveries
+to that colony leave its ring in place.
+
+**Construction.** A completed ship or station replaces its scaffold at the
+build site. A wing symbol at a carrier means a wing is ready in the bay.
+
+**Abilities.** Ion Bolt arcs to a disabled ship. Capture Unit changes its
+allegiance after boarding. Missile Batteries fan out together. Cluster Warhead
+produces one blast and highlights visible hits. A Siege Lance charge precedes
+a shot on a later owner turn, provided the charge survives. Aegis Field expands
+around the Titan. Deep Scan highlights the chosen sector. Scan for Minefields
+marks only new discoveries. “Scan complete” means the sweep revealed nothing new.
+
+When a ship acts while you issue orders, you can keep giving commands during
+the effect. This includes Microjump, launching, docking and gas giant entry
+or exit. A queued action waits until it executes. Effects play once.
+AI and Codex turns keep their dashboards.
 
 ### Turn-start briefing
 

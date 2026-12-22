@@ -152,14 +152,15 @@ class TurnPlayback:
         if self.campaign != self.game.campaign_id or not self.eligible():
             self.immediate.clear()
             return None
-        from rendering.turn_scene import Camera, MOTION, duration
+        from rendering.turn_scene import Camera, MOTION, REVEAL, duration
         now = self.clock()
         self.immediate = [(start, e) for start, e in self.immediate if now - start < duration(e)]
         camera = Camera(self.game)
         actions = [(e, (now-start)/duration(e)) for start, e in self.immediate if camera.shows(e)]
         if not actions:
             return None
-        moving = {e.subject.id for e, _ in actions if e.kind in MOTION}
+        moving = {e.subject.id for e, _ in actions if e.kind in MOTION or e.kind in ('build', 'capture_unit')}
+        moving.update(e.end.id for e, t in actions if e.kind == 'found' and t < REVEAL['found'])
         return camera, actions, moving
 
     def draw_live(self, frame):

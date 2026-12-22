@@ -305,6 +305,8 @@ def resolve(game, order, body):
             body.defense_readiness = MIN_READINESS
             order.status = OrderStatus.COMPLETED
     else:
+        from turn_effects import before_landing, landing
+        prior = before_landing(unit, body)
         preview = assault_preview(body, amount)
         probability = preview['success_probability']
         roll = None if probability >= 1 else invasion_rng(game).random()
@@ -322,6 +324,7 @@ def resolve(game, order, body):
             order.status = OrderStatus.COMPLETED
         else:
             order.fail('assault_repulsed')
+        landing(unit, body, 'capture' if success else 'repulse', prior)
     dirty(game)
 
 

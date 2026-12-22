@@ -104,6 +104,6 @@ class MicrojumpAbility(AbilityInstance):
         import turn_effects
         origin = turn_effects.before(unit)
         unit.position = clamped_pos
-        turn_effects.moved(unit, origin, 'jump')
+        turn_effects.moved(unit, origin, 'jump', variant='micro')
         logger.debug(f"[{format_unit_for_log(unit)}] Microjump executed successfully to position {clamped_pos}.")
         return True

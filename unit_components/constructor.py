@@ -893,6 +893,8 @@ class Constructor(UnitComponent):
             return
 
         # Construction complete; reset building state variables.
+        from turn_effects import action
+        action(self.unit, 'build', built)
         order = self._owning_construction_order()
         if order is not None:
             order.clear_charge()

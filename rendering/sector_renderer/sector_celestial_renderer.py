@@ -301,7 +301,7 @@ class SectorCelestialRenderer:
                 end_pos_y = pos_px.y + length_px * math.sin(angle)
                 pygame.draw.line(self.overlay_surface, STORM_LIGHTNING_COLOR, (pos_px.x, pos_px.y), (end_pos_x, end_pos_y), 2)
 
-    def draw_celestial_object(self, obj, obj_pixel_pos, dynamic_radius):
+    def draw_celestial_object(self, obj, obj_pixel_pos, dynamic_radius, *, hide_ring=False):
         """Draws a celestial object or field. Returns (should_draw_circle, obj_color, obj_radius_logical)."""
         obj_radius_logical = 13.89
         obj_color = WHITE
@@ -324,18 +324,12 @@ class SectorCelestialRenderer:
             }
             obj_color = planet_color_map.get(obj.planet_type, CYAN)
             obj_radius_logical = getattr(obj, 'collision_radius', PLANET_RADIUS)
-            pixel_radius = int(sector_celestial_icon_radius_px(obj_radius_logical, dynamic_radius))
-            draw_ownership_ring(self.screen, self.game, obj, (obj_pixel_pos.x, obj_pixel_pos.y), pixel_radius + 3)
         elif isinstance(obj, Moon):
             obj_color = (200, 200, 200)
             obj_radius_logical = getattr(obj, 'collision_radius', MOON_RADIUS)
-            pixel_radius = int(sector_celestial_icon_radius_px(obj_radius_logical, dynamic_radius))
-            draw_ownership_ring(self.screen, self.game, obj, (obj_pixel_pos.x, obj_pixel_pos.y), pixel_radius + 3)
         elif isinstance(obj, ColonizableAsteroid):
             obj_color = (90, 60, 50)
             obj_radius_logical = getattr(obj, 'collision_radius', ASTEROID_RADIUS)
-            pixel_radius = int(sector_celestial_icon_radius_px(obj_radius_logical, dynamic_radius))
-            draw_ownership_ring(self.screen, self.game, obj, (obj_pixel_pos.x, obj_pixel_pos.y), pixel_radius + 3)
         elif isinstance(obj, MetalAsteroid):
             obj_color = (140, 140, 160)
             obj_radius_logical = getattr(obj, 'collision_radius', ASTEROID_RADIUS)
@@ -378,6 +372,8 @@ class SectorCelestialRenderer:
 
         if should_draw_circle:
             pixel_radius = int(sector_celestial_icon_radius_px(obj_radius_logical, dynamic_radius))
+            if not hide_ring and isinstance(obj, (Planet, Moon, ColonizableAsteroid)):
+                draw_ownership_ring(self.screen, self.game, obj, (obj_pixel_pos.x, obj_pixel_pos.y), pixel_radius + 3)
             pygame.draw.circle(self.screen, obj_color, (obj_pixel_pos.x, obj_pixel_pos.y), pixel_radius)
 
             # Draw Celestial Body Name

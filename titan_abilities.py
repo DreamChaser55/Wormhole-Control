@@ -284,14 +284,19 @@ def process(game, player):
                     ship.commander_component.suspend_stance_activity('Fleet Jump')
                 origin = turn_effects.before(ship)
                 _relocate(ship, system, p['target_hex_coord'], arrival)
-                turn_effects.moved(ship, origin, 'jump')
+                turn_effects.moved(ship, origin, 'jump', variant='fleet')
             unit.hyperdrive_component.start_recharge()
         elif kind == 'deep_scan':
             inst.hex_coord = p['target_hex_coord']
             from visibility import VisibilityService
             for viewer in game.players:
                 if are_allies(unit.owner, viewer):
-                    VisibilityService.compute(galaxy, viewer, turn_number=game.turn_number)
+                    snapshot = VisibilityService.compute(galaxy, viewer, turn_number=game.turn_number)
+                    if viewer == unit.owner:
+                        sector = galaxy.systems[unit.in_system].hexes[inst.hex_coord]
+                        turn_effects.deep_scan(unit, sector, snapshot)
+        elif kind == 'aegis_field':
+            turn_effects.action(unit, kind, radius=AEGIS_RADIUS)
         elif kind == 'siege_lance':
             inst.origin_position = Position(unit.position.x, unit.position.y)
             inst.charge_round = game.turn_number
@@ -300,6 +305,7 @@ def process(game, player):
             unit.weapons_component.clear_target()
             from turn_briefing import unit_event
             unit_event(galaxy.get_unit_by_id(inst.target_unit_id), 'combat', 'Siege Lance charging; impact next attacker End Turn', actor=unit)
+            turn_effects.action(unit, 'lance_charge')
             root.status = OrderStatus.IN_PROGRESS
             continue
         root.status = OrderStatus.COMPLETED

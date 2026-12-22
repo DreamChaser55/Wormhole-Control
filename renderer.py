@@ -79,7 +79,10 @@ class Renderer:
         if self.game.view_mode == 'galaxy' and self.game.game_started:
             self.galaxy_renderer.draw_galaxy_view()
         elif self.game.view_mode == 'system' and self.game.game_started:
-            self.system_renderer.draw_system_view()
+            if frame:
+                self.system_renderer.draw_system_view(live=frame[1])
+            else:
+                self.system_renderer.draw_system_view()
         elif self.game.view_mode == 'sector' and self.game.game_started:
             if frame:
                 self.sector_renderer.draw_sector_view(moving=frame[2])

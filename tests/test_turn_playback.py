@@ -12,6 +12,7 @@ from gui.turn_briefing_window import is_open
 from player_controller import PlayerController
 from rendering.turn_animation import sector_icons
 from rendering.turn_scene import Camera, Scene, Timeline
+from tests.support.assaults import action, issue, phase, vessel, world
 from tests.support.campaigns import campaign, ship
 from tests.support.pygame_runtime import drain_events
 from turn_briefing import initialize_campaign, finish_window
@@ -25,8 +26,8 @@ from unit_orders.movement import ReachWaypointOrder
 
 
 @pytest.fixture
-def battle(game_factory):
-    game = game_factory(display_config=DisplayConfig(1280, 720, False))
+def battle(game_factory, request):
+    game = game_factory(display_config=DisplayConfig(*getattr(request, 'param', (1280, 720)), False))
     for key, value in vars(campaign()).items():
         if key != 'display_config':
             setattr(game, key, value)
@@ -71,7 +72,7 @@ def key(code):
 def sample(game, t):
     timeline = game.turn_playback.timeline
     stage, progress = timeline.sample(t)
-    actions = [(tr.event, tr.progress(progress)) for tr in stage.tracks]
+    actions = stage.actions(progress)
     return {i.marker.id: i.point for i in sector_icons(timeline.scene.camera, stage.markers, actions)}
 
 
@@ -186,7 +187,8 @@ def test_scale_and_camera_locked_while_playing(battle, mode):
     assert getattr(game, mode + '_zoom') == 1.4
     assert getattr(game, mode + '_pan_offset') == Position(30, 20)
     assert playback.active and game.screen.get_clip() == game.screen.get_rect()
-    assert game.screen.get_at((center[0]+17, center[1]))[:3] == (255, 177, 82)
+    assert any(game.screen.get_at((center[0]+r, center[1]))[:3] == (255, 177, 82)
+               for r in range(14, 26))
 
 
 def test_offscreen_and_empty_phases_have_no_delay(battle):
@@ -432,10 +434,11 @@ def test_titan_discharge_runs_before_travel_and_formation_records_each_ship():
     recorder = game._turn_effects = Recorder(game, titan_ship.owner)
     assert command(game, titan_ship, 'siege_lance', target_id=target.id).accepted
     process(game, titan_ship.owner)
-    assert not recorder.events
+    assert [e.kind for e in recorder.events] == ['lance_charge']
+    assert recorder.events[0].end.id == titan_ship.id
     advance(game, titan_ship)
     process(game, titan_ship.owner)
-    assert [e.kind for e in recorder.events] == ['lance']
+    assert [e.kind for e in recorder.events] == ['lance_charge', 'lance']
 
     game = campaign()
     titan_ship = titan(game)
@@ -453,7 +456,6 @@ def test_titan_discharge_runs_before_travel_and_formation_records_each_ship():
 
 
 def test_bombardment_triggers_at_the_planet_only_on_success():
-    from tests.test_planetary_warfare import world, vessel, issue, action, phase
     game = campaign()
     planet = world(game, owner=1)
     unit = vessel(game, planet, siege=True)
@@ -481,6 +483,7 @@ def test_tractor_displacement_flak_and_deflection():
     assert activate(source, 'tractor_tether', game.galaxy, actor.id)
     process_pulls(game.galaxy, source.owner, game.turn_number)
     pull, = recorder.events
+    assert pull.tug == Marker.copy(source)
     assert pull.kind == 'pull' and (pull.start.x, pull.end.x) == (450, 250)
 
     game, carrier, _, _, _, wing = scenario()
@@ -550,7 +553,8 @@ def test_rejected_load_keeps_playback_and_new_campaign_clears_it(battle, monkeyp
     assert game.load_game('accepted.json') and not game.turn_playback.active
 
 
-def test_same_campaign_for_headless_watched_and_skipped_stages(battle, tmp_path):
+@pytest.mark.parametrize('assault', [True, False])
+def test_same_campaign_for_headless_watched_and_skipped_stages(battle, tmp_path, assault):
     import json
     import random
     from domain.minefields import Minefield
@@ -562,6 +566,15 @@ def test_same_campaign_for_headless_watched_and_skipped_stages(battle, tmp_path)
     fire(actor, target, list(TurretType), reach=2000)
     field = Minefield(target.owner, Position(-750, 0), (0, 0), 'Sol', mine_damage=10)
     game.galaxy.systems['Sol'].hexes[(0, 0)].minefields.append(field)
+    phases = [Phase.TRAVEL, Phase.MINES, Phase.VOLLEY]
+    if assault:
+        body = world(game, owner=1)
+        body.position = Position(0, 1000)
+        transport = vessel(game, body, troops=40)
+        transport.position.y = 1000
+        game.invasion_rng = random.Random(1)
+        assert issue(game, action(transport, body)).accepted
+        phases.append(Phase.PLANETARY)
     original = tmp_path / 'original.json'
     original.write_text(json.dumps(serialize_game_state(game)), encoding='utf-8')
 
@@ -575,7 +588,7 @@ def test_same_campaign_for_headless_watched_and_skipped_stages(battle, tmp_path)
             game.turn_processor.end_turn()
         else:
             game.end_turn()
-            assert [s.phase for s in playback.timeline.stages] == [Phase.TRAVEL, Phase.MINES, Phase.VOLLEY]
+            assert [s.phase for s in playback.timeline.stages] == phases
             game.draw()
             for stage in playback.timeline.stages:
                 playback.clock.return_value = 10 + stage.start + stage.seconds / 2
@@ -590,8 +603,364 @@ def test_same_campaign_for_headless_watched_and_skipped_stages(battle, tmp_path)
         assert not playback.active
         saved = serialize_game_state(game)
         saved.pop('timestamp')
-        return saved, random.getstate()
+        return saved, random.getstate(), game.invasion_rng.getstate() if assault else None
 
     baseline = resolve('headless')
-    for mode in ('watch', Phase.TRAVEL, Phase.MINES, Phase.VOLLEY):
+    for mode in ('watch', *phases):
         assert resolve(mode) == baseline
+
+
+@pytest.mark.parametrize('battle', [(1280, 720), (1920, 1080)], indirect=True)
+@pytest.mark.parametrize('mode', ['sector', 'system', 'galaxy'])
+@pytest.mark.parametrize('seed,kind', [(19, 'capture'), (2, 'repulse')])
+def test_assault_timing_and_followup_order(battle, mode, seed, kind):
+    import random
+    from rendering.turn_animation import draw_turn
+    from rendering.turn_symbols import captions
+    from unit_components.abilities import AbilityComponent
+    from unit_components.enums import AbilityType
+    from unit_orders.abilities import UseAbilityOrder
+
+    game, actor, target = battle
+    game.view_mode = mode
+    game.galaxy.systems['Sol'].position = Position(1280, 720)
+    game.galaxy.systems['Beta'].position = Position(580, 420)
+    body = world(game, owner=1)
+    transport = vessel(game, body, troops=40)
+    battery = vessel(game, body, siege=True)
+    transport.add_component(AbilityComponent(transport, [AbilityType.SCAN_FOR_MINEFIELDS]))
+    game.invasion_rng = random.Random(seed)
+    assert issue(game, action(transport, body), action(battery, body, 'bombard_planet')).accepted
+    transport.commander_component.add_order(UseAbilityOrder(transport, {'ability_type': 'scan_for_minefields'}))
+    game.end_turn()
+    timeline = game.turn_playback.timeline
+    assault, followup = timeline.stages
+    assert (assault.phase, followup.phase) == (Phase.PLANETARY, Phase.RECOVERY)
+    assert assault.label == 'Planetary actions'
+    assert assault.seconds == pytest.approx(1.4)
+    assert [track.event.kind for track in assault.tracks] == ['bombard', kind]
+    assert [track.event.kind for track in followup.tracks] == ['scan_mines']
+    assert [e.kind for e, _ in assault.actions(.5)] == ['bombard']
+    assert [e.kind for e, _ in assault.actions(.7)] == [kind]
+    assert not timeline.revealed(1.)
+    result, = timeline.revealed(1.2)
+    assert result.prior.color == target.owner.color
+    assert result.end.color == body.owner.color
+    assert (body.owner == actor.owner) == (kind == 'capture')
+    scene = timeline.scene
+    rng_state = game.invasion_rng.getstate()
+    for seconds in (.3, .92, 1.24, 1.56):
+        assert draw_turn(game.screen, timeline, seconds)
+        if mode != 'galaxy':
+            (x, y), radius, *_ = scene.layers.rings[body.id]
+            # Sample part of the actual ring away from the incoming transport.
+            if seconds in (.3, 1.56):
+                expected = result.prior.color if seconds < 1 else result.end.color
+                assert game.screen.get_at((int(x)-int(radius), int(y)))[:3] == expected
+        if mode != 'sector':
+            rows = captions(scene.camera, timeline.revealed(seconds))
+            assert bool(rows) == (seconds > 1.1)
+            if rows:
+                assert rows[0][2] == ('Colony captured' if kind == 'capture' else 'Invasion repelled')
+    assert game.invasion_rng.getstate() == rng_state
+
+
+def test_parallel_assaults_and_different_results_at_one_star(battle):
+    from rendering.turn_symbols import captions
+    from rendering.turn_animation import draw_turn
+    game, actor, target = battle
+    game.view_mode = 'galaxy'
+    game.galaxy.systems['Sol'].position = Position(1280, 720)
+    recorder = Recorder(game, actor.owner)
+    scene = Scene.capture(game, recorder)
+    recorder.next_phase(Phase.PLANETARY)
+    for result, body in [('repulse', target), ('capture', target), ('capture', actor)]:
+        recorder.add(result, Marker.copy(actor), Marker.copy(body))
+    timeline = Timeline(scene, recorder)
+    assert timeline.seconds == .6
+    assert len(timeline.stages[0].actions(.2)) == 2
+    assert [e.kind for e in timeline.revealed(.2)] == ['repulse']
+    assert draw_turn(game.screen, timeline, .54)
+    rows = captions(scene.camera, timeline.revealed(.54))
+    assert [r[2] for r in rows] == ['Colony captured', 'Invasion repelled']
+
+
+def test_founding_only_on_first_delivery(battle):
+    from unit_components.colony import ColonyComponent
+    game, unit, _ = battle
+    body = world(game, population=0)
+    body.owner = None
+    colony = ColonyComponent(unit)
+    unit.add_component(colony)
+    colony.population_cargo = 20
+    with planning_effects(game):
+        assert colony.unload_population(body, 10)
+        assert colony.unload_population(body, 10)
+    (_, event), = game.turn_playback.immediate
+    assert event.kind == 'found' and event.end.color == unit.owner.color
+    assert body.id in game.turn_playback.live_frame()[2]
+    game.draw()
+    game.turn_playback.clock.return_value += .4
+    assert body.id not in game.turn_playback.live_frame()[2]
+    game.draw()
+    assert game.turn_playback.immediate and not game.is_ai_input_locked()
+
+
+@pytest.mark.parametrize('mode', ['sector', 'system'])
+@pytest.mark.parametrize('template,result', [('ARTILLERY_DREADNOUGHT', 'build'), ('SHIPYARD_MK1', 'station')])
+def test_completed_build_replaces_only_its_site_after_firing(battle, mode, template, result):
+    from rendering.turn_animation import draw_turn
+    from rendering.turn_symbols import outcome
+    from unit_components.constructor import Constructor
+    game, actor, target = battle
+    game.view_mode = mode
+    builder = ship(game, 'Builder')
+    other = ship(game, 'Second')
+    builder.owner.credits = builder.owner.crystal = builder.owner.metal = 100000
+    for unit, y in ((builder, 0), (other, 1200)):
+        unit.position = Position(100, y)
+        constructor = Constructor(unit)
+        unit.add_component(constructor)
+        assert constructor.start_construction(template, Position(200, y), game.galaxy,
+                                              system_name='Sol', hex_coord=(0, 0))
+        if unit is builder:
+            constructor.construction_progress = constructor.time_to_build - 1
+    fire(actor, target, [TurretType.BEAM])
+    game.end_turn()
+    timeline = game.turn_playback.timeline
+    volley, operations = timeline.stages
+    assert (volley.phase, operations.phase) == (Phase.VOLLEY, Phase.OPERATIONS)
+    track, = operations.tracks
+    event = track.event
+    assert event.kind == 'build' and (event.end.x, event.end.y) == (200, 0)
+    assert outcome(event) == result
+    assert event.end.id not in sample(game, .5)
+    assert event.end.id not in sample(game, .85)
+    assert event.end.id in sample(game, 1.26)
+    layers = timeline.scene.layers
+    if mode == 'sector':
+        assert set(layers.sites) == {builder.id, other.id}
+    else:
+        assert layers.badges[0][0] == {builder.id, other.id}
+    for t in (.5, .85, 1.26):
+        assert draw_turn(game.screen, timeline, t)
+    assert [e.start.id for e in timeline.revealed(1.3)] == [builder.id]
+
+
+def test_bay_completion_stays_docked(battle):
+    from unit_components.strikecraft import StrikecraftBayComponent
+    game, carrier, _ = battle
+    bay = StrikecraftBayComponent(carrier, max_slots=1)
+    carrier.add_component(bay)
+    bay.slots[0]['production_template_name'] = 'FIGHTER_WING'
+    bay.construction_slot_index = 0
+    with planning_effects(game):
+        bay.finish_auto_construction(game.galaxy)
+    (_, cue), = game.turn_playback.immediate
+    assert cue.kind == 'wing' and cue.subject.id == carrier.id
+    assert bay.docked_units[0].id != cue.subject.id and not bay.launched_units
+    game.turn_playback.clock.return_value += .3
+    game.draw()
+    assert game.turn_playback.immediate
+
+
+@pytest.mark.parametrize('ability,kind', [('deep_scan', 'deep_scan'), ('aegis_field', 'aegis_field'),
+                                          ('siege_lance', 'lance_charge')])
+def test_titan_activation_details_on_the_correct_hex(battle, ability, kind):
+    from domain.minefields import Minefield
+    from game_ai.contracts import Command
+    from rendering.turn_animation import draw_turn
+    from tests.support.commands import issue as submit
+    from titan_balance import AEGIS_RADIUS
+    from unit_components.constructor import instantiate_unit_from_template
+
+    game, actor, target = battle
+    titan = instantiate_unit_from_template('TITAN_FLAGSHIP', actor.owner, 'Sol', (0, 0),
+                                           Position(0, 0), game.galaxy, game)
+    kwargs = {}
+    if ability == 'deep_scan':
+        kwargs = dict(system_name='Sol', hex_coord=(1, 0))
+        game.current_sector_coord = (1, 0)
+        enemy = ship(game, 'Discovery', owner=1, sector=(1, 0))
+        sector = game.galaxy.systems['Sol'].hexes[(1, 0)]
+        sector.minefields.append(Minefield(target.owner, Position(500, 300), (1, 0), 'Sol'))
+    if ability == 'siege_lance':
+        kwargs = dict(target_id=target.id)
+    if ability == 'aegis_field':
+        move(actor, -950)
+    command = Command(type='use_ability', unit_ids=(titan.id,), ability=ability, **kwargs)
+    assert submit(game, titan.owner, command).accepted
+    game.end_turn()
+    timeline = game.turn_playback.timeline
+    first = timeline.stages[0]
+    assert first.phase == Phase.TITAN
+    event = first.tracks[0].event
+    assert event.kind == kind and event.subject.sector == game.current_sector_coord
+    if ability == 'deep_scan':
+        assert enemy.id not in sample(game, .03)
+        assert [m.id for m in event.revealed] == [enemy.id]
+        assert enemy.id in sample(game, .52)
+    if ability == 'aegis_field':
+        assert event.radius == AEGIS_RADIUS
+        assert draw_turn(game.screen, timeline, .9)
+    for t in (.05, .32, .64):
+        assert draw_turn(game.screen, timeline, t)
+
+
+@pytest.mark.parametrize('kind', ['ion_bolt', 'capture_unit', 'missile_batteries', 'cluster_warhead'])
+def test_live_ability_commits_once_without_duplicate_stationary_icons(battle, kind):
+    from unit_components.abilities import AbilityComponent
+    from unit_components.enums import AbilityType
+    from unit_components.marines import MarinesComponent
+    game, actor, target = battle
+    target.position = Position(-1250, 0)
+    actor.add_component(Weapons(actor))
+    actor.add_component(MarinesComponent(actor, marines_count=100))
+    actor.add_component(AbilityComponent(actor, [AbilityType(kind)]))
+    kwargs = {}
+    if kind in ('ion_bolt', 'capture_unit'):
+        kwargs = dict(target_unit_id=target.id)
+    if kind == 'cluster_warhead':
+        second = ship(game, 'Splash', owner=1)
+        second.position = Position(-1100, 0)
+        kwargs = dict(target_position=target.position, target_system_name='Sol', target_hex_coord=(0, 0))
+    with planning_effects(game):
+        assert actor.ability_component.activate(AbilityType(kind), game.galaxy, **kwargs)
+    playback = game.turn_playback
+    camera, actions, hidden = playback.live_frame()
+    events = [e for e, _ in actions]
+    if kind == 'capture_unit':
+        assert hidden == {target.id}
+        assert sector_icons(camera, None, actions)[0].marker.color == game.players[1].color
+        assert sector_icons(camera, None, [(events[0], .7)])[0].marker.color == actor.owner.color
+    elif kind == 'cluster_warhead':
+        from rendering.turn_scene import impact_time
+        assert [e.kind for e in events] == ['cluster', 'splash', 'splash']
+        assert all(hit.parent is events[0] for hit in events[1:])
+        assert impact_time(events[1]) < impact_time(events[2])
+    elif kind == 'missile_batteries':
+        assert hidden == {e.end.id for e in events} and len(hidden) == 3
+        assert not sector_icons(camera, None, actions)
+    else:
+        assert len(events) == 1 and events[0].kind == 'ion_bolt'
+    for mode in ('sector', 'system', 'galaxy'):
+        game.view_mode = mode
+        game.galaxy.systems['Sol'].position = Position(1280, 720)
+        for t in (.1, .34, .58):
+            playback.clock.return_value = 10 + t
+            game.draw()
+            assert playback.immediate and not playback.active
+    playback.clock.return_value = 11
+    assert playback.live_frame() is None
+
+
+def test_scan_marks_only_new_discoveries_and_clips_by_radius(battle):
+    from domain.minefields import Minefield
+    from rendering.turn_symbols import outcome
+    from unit_components.abilities import AbilityComponent
+    from unit_components.enums import AbilityType
+    game, actor, target = battle
+    fields = game.galaxy.systems['Sol'].hexes[(0, 0)].minefields
+    for owner, x in [(target.owner, -500), (target.owner, -900), (actor.owner, -800), (target.owner, 3400)]:
+        fields.append(Minefield(owner, Position(x, 0), (0, 0), 'Sol'))
+    fields[1].reveal_to(actor.owner)
+    for i in range(2):
+        caster = actor if not i else ship(game)
+        caster.position = actor.position
+        ability = AbilityType.SCAN_FOR_MINEFIELDS
+        caster.add_component(AbilityComponent(caster, [ability]))
+        with planning_effects(game):
+            assert caster.ability_component.activate(ability, game.galaxy)
+    (_, first), (_, repeat) = game.turn_playback.immediate
+    assert [m.id for m in first.revealed] == [fields[0].id]
+    assert outcome(first) == 'discovery' and outcome(repeat) == 'scan_mines'
+    assert not repeat.revealed and first.radius == 1500
+    game.sector_zoom = 10
+    camera = Camera(game)
+    assert not camera.contains(first.end) and camera.shows(first)
+    game.sector_pan_offset = Position(3800, 0)
+    assert not Camera(game).shows(first)
+
+
+def test_scan_cannot_inherit_an_explosion(battle):
+    from turn_effects import destroyed
+    game, actor, _ = battle
+    recorder = game._turn_effects = Recorder(game, actor.owner)
+    scan = recorder.add('scan_mines', None, Marker.copy(actor), radius=1500)
+    destroyed(actor)
+    assert not scan.destroyed and recorder.events[-1].kind == 'loss'
+
+
+@pytest.mark.parametrize('mode', ['sector', 'system', 'galaxy'])
+@pytest.mark.parametrize('zoom', [.8, 15.])
+def test_crowded_volley_has_one_loss_at_last_contact(battle, mode, zoom, monkeypatch):
+    from dataclasses import replace
+    from rendering.turn_animation import draw_turn
+    from rendering.turn_symbols import captions
+    game, actor, target = battle
+    game.view_mode = mode
+    game.galaxy.systems['Sol'].position = Position(1280, 720)
+    game.players[0].name = 'One' * 40
+    monkeypatch.setattr('rendering.galaxy_renderer.get_home_systems_mapping',
+                        lambda *args, **kwargs: {'Sol': game.players})
+    setattr(game, mode + '_zoom', zoom)
+    target.position = Position(125, 0)
+    actor.position = Position(-150, 0)
+    sector = game.galaxy.systems['Sol'].hexes[(0, 0)]
+    recorder = Recorder(game, actor.owner, sector if mode == 'sector' else None)
+    scene = Scene.capture(game, recorder)
+    source, victim = Marker.copy(actor), Marker.copy(target)
+    recorder.next_phase(Phase.VOLLEY)
+    for i in range(48):
+        start = replace(source, id=500+i, y=-210+i*9, x=-110 - i%4*40, name=f'Scout {i}')
+        scene.markers[start.id] = start
+        recorder.add(('beam', 'mass_driver', 'missile')[i % 3], start, victim)
+    recorder.add('beam', source, victim).destroyed = True
+    timeline = Timeline(scene, recorder)
+    assert timeline.seconds == .8
+    assert not timeline.revealed(.5)
+    assert len(timeline.revealed(.65)) == 1
+    assert victim.id in {icon.marker.id for icon in sector_icons(scene.camera, scene.markers,
+                                                                 timeline.stages[0].actions(.5))}
+    before = game.screen.get_clip()
+    for seconds in (.08, .35, .57, .62, .77):
+        assert draw_turn(game.screen, timeline, seconds)
+        assert before == game.screen.get_clip()
+        if mode == 'galaxy':
+            center = scene.camera.point(victim)
+            radius = scene.camera.clearance(victim)
+            assert radius == round(8 * zoom)
+            for dx in range(radius):
+                point = center[0] + dx, center[1]
+                assert game.screen.get_at(point) == scene.background.get_at(point)
+        if mode != 'sector':
+            assert len(captions(scene.camera, timeline.revealed(seconds))) == int(seconds > .576)
+    assert victim.id not in {icon.marker.id for icon in sector_icons(scene.camera, scene.markers,
+                                                                     timeline.stages[0].actions(.9))}
+
+
+def test_mixed_phase_timing_and_offscreen_actions_are_free(battle):
+    from dataclasses import replace
+    from rendering.turn_animation import draw_turn
+    game, actor, target = battle
+    body = world(game, owner=1)
+    actor.position = Position(-1800, 0)
+    recorder = Recorder(game, actor.owner, game.galaxy.systems['Sol'].hexes[(0, 0)])
+    scene = Scene.capture(game, recorder)
+    source, end = Marker.copy(actor), Marker.copy(target)
+    far = replace(end, sector=(1, 0))
+    recorder.next_phase(Phase.TITAN)
+    recorder.add('deep_scan', None, far, radius=5000)
+    recorder.next_phase(Phase.TRAVEL)
+    recorder.add('move', source, replace(source, x=-1100))
+    recorder.next_phase(Phase.VOLLEY)
+    recorder.add('missile', source, end)
+    recorder.next_phase(Phase.PLANETARY)
+    recorder.add('bombard', source, Marker.copy(body))
+    recorder.add('repulse', source, Marker.copy(body), radius=body.collision_radius)
+    timeline = Timeline(scene, recorder)
+    assert timeline.seconds == pytest.approx(3.2)
+    assert len(timeline.stages) == 3
+    for t in (0., .45, 1.12, 1.6, 2.2, 2.66, 3.1):
+        assert draw_turn(game.screen, timeline, t)
+    assert [e.kind for e in timeline.revealed(3.1)] == ['repulse']

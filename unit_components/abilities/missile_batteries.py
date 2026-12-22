@@ -101,6 +101,8 @@ class MissileBatteriesAbility(AbilityInstance):
             if system:
                 system.add_unit(platform)
                 spawned_ids.append(platform.id)
+                from turn_effects import action
+                action(component.unit, 'battery', platform)
 
         return spawned_ids
 

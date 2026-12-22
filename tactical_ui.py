@@ -202,7 +202,8 @@ def draw(renderer, sector):
         from strikecraft_abilities import effect_valid, wing_order
         from titan_abilities import effect_valid as titan_effect, protected
         if titan_effect(source, 'aegis_field', game.galaxy):
-            pygame.draw.circle(renderer.screen, source.owner.color, pixel(source.position), radius(1000), 2)
+            from titan_balance import AEGIS_RADIUS
+            pygame.draw.circle(renderer.screen, source.owner.color, pixel(source.position), radius(AEGIS_RADIUS), 2)
         if protected(source, 'carrier_supremacy'):
             pygame.draw.circle(renderer.screen, source.owner.color, pixel(source.position), 20, 2)
         if titan_effect(source, 'siege_lance', game.galaxy):

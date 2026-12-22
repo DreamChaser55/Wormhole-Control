@@ -45,12 +45,16 @@ class ScanForMinefieldsAbility(AbilityInstance):
 
         revealed_count = 0
         if hex_obj:
-            for mf in getattr(hex_obj, 'minefields', []):
+            from turn_effects import known_fields, scanned
+            fields = getattr(hex_obj, 'minefields', [])
+            known = known_fields(unit, fields)
+            for mf in fields:
                 if mf.owner != unit.owner:
                     if distance(unit.position, mf.position) <= self.definition.range:
                         mf.reveal_to(unit.owner)
                         revealed_count += 1
                         logger.debug(f"[{format_unit_for_log(unit)}] Scan for Minefields revealed {mf.name} at {mf.position}.")
+            scanned(unit, fields, known, self.definition.range)
 
         logger.debug(f"[{format_unit_for_log(unit)}] Scan for Minefields executed. {revealed_count} enemy minefield(s) revealed.")
 

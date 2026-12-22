@@ -225,6 +225,22 @@ def test_guardian_reduces_redirected_weapon_damage_only(damage, loss, guardian_l
     assert caster.ability_component.abilities[AbilityType.GUARDIAN_LINK].cooldown_remaining == 7
 
 
+def test_guardian_redirect_inherits_missile_contact():
+    from turn_effects import Recorder
+    from rendering.turn_scene import impact_time
+    from unit_components.enums import TurretType
+    game = campaign()
+    guardian = equipped(game)
+    target, attacker = ship(game, 'protected'), ship(game, 'missile', owner=1)
+    target.position = Position(250, 0)
+    assert activate(guardian, 'guardian_link', game.galaxy, target.id)
+    recorder = game._turn_effects = Recorder(game, guardian.owner)
+    combat_hit(target, 40, TurretType.MISSILE, attacker=attacker)
+    shot, redirect = recorder.events
+    assert redirect.parent is shot and redirect.start == shot.end
+    assert redirect.end.id == guardian.id and impact_time(redirect) == impact_time(shot) == .72
+
+
 def test_tractor_pull_cost_single_tick_break_and_order_preservation():
     game = campaign()
     caster, target = equipped(game), ship(game, 'tow', hull=HullSize.SMALL)

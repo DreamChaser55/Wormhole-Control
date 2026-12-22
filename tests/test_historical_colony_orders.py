@@ -253,9 +253,11 @@ def test_turn_processing_keeps_moving_toward_historical_targets(kind, unknown):
 
 @pytest.mark.parametrize('sensor_loss', ['damage', 'dust'])
 def test_suppressed_contact_waits_and_recovers_without_observation_effects(sensor_loss):
+    from turn_effects import Recorder
     from constants import NebulaType
     from domain.celestials import Nebula
     game, body, unit = scenario('colonize')
+    recorder = game._turn_effects = Recorder(game, unit.owner)
     sensors = unit.sensors_component
     sensors.short_range_radius = 200
     if sensor_loss == 'damage':
@@ -267,6 +269,7 @@ def test_suppressed_contact_waits_and_recovers_without_observation_effects(senso
     root = unit.commander_component.current_order
     root.update(game.galaxy)
     assert order_phase(root, game.galaxy) == 'waiting_for_contact'
+    assert not recorder.events
     if sensor_loss == 'damage':
         sensors.current_hit_points = sensors.max_hit_points
     else:
@@ -284,6 +287,7 @@ def test_suppressed_contact_waits_and_recovers_without_observation_effects(senso
     assert root.status == OrderStatus.IN_PROGRESS
     root.update(game.galaxy)
     assert root.status == OrderStatus.COMPLETED
+    assert [e.kind for e in recorder.events] == ['found']
 
 
 def test_commit_rejects_newly_disclosed_incompatible_owner_before_replacement(monkeypatch):
@@ -324,8 +328,10 @@ def test_immediate_colony_action_retries_after_contact_loss_without_double_effec
 
 @pytest.mark.parametrize('unknown', [False, True])
 def test_movement_reacquires_surface_contact_and_finishes_colonization(unknown):
+    from turn_effects import Recorder
     from turn_processor import TurnProcessor
     game, body, unit = scenario('colonize', approaching=True, unknown=unknown)
+    recorder = game._turn_effects = Recorder(game, unit.owner)
     unit.sensors_component.short_range_radius = 200
     unit.position = Position(body.collision_radius + 340, 0)
     assert issue(game, command(unit, body, 'colonize')).accepted
@@ -337,6 +343,7 @@ def test_movement_reacquires_surface_contact_and_finishes_colonization(unknown):
             break
     assert root.status == OrderStatus.COMPLETED
     assert body.owner == unit.owner and body.population == 20
+    assert [e.kind for e in recorder.events].count('found') == 1
     assert unit.colony_component.population_cargo == 0
     assert unit.owner.planetary_intel[body.id]['observed_turn'] == game.turn_number
 

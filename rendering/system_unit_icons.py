@@ -8,6 +8,7 @@ from constants import BLACK, HULL_BASE_ICON_SCALES, WHITE, HullSize
 from domain.units import Unit
 from geometry import Position
 from rendering.drawing_utils import darken_color, station_icon_rect
+from turn_effects import Marker
 
 
 _ICON_WIDTH_PER_RADIUS = 1.6
@@ -58,7 +59,7 @@ class _Glyph:
 
 @dataclass(frozen=True, slots=True)
 class _Icon:
-    unit: Unit
+    unit: Unit | Marker
     radius: float
     shape: str
     selected: bool
@@ -248,15 +249,20 @@ class SystemUnitIcons:
             return []
 
         icons = []
-        for unit in sorted(units, key=lambda unit: HULL_BASE_ICON_SCALES[unit.hull_size], reverse=True):
-            if unit.hull_size == HullSize.STRIKECRAFT_WING:
+        def hull(unit):
+            return unit.hull if isinstance(unit, Marker) else unit.hull_size
+
+        for unit in sorted(units, key=lambda unit: HULL_BASE_ICON_SCALES[hull(unit)], reverse=True):
+            mobile = unit.mobile if isinstance(unit, Marker) else unit.engines_component
+            if hull(unit) == HullSize.STRIKECRAFT_WING:
                 shape = "wing"
             else:
-                shape = "ship" if unit.engines_component else "station"
+                shape = "ship" if mobile else "station"
             # Keep the existing compressed hull-size range on the system map.
-            radius = 3 * scale * (0.7 + 0.3 * HULL_BASE_ICON_SCALES[unit.hull_size])
+            radius = 3 * scale * (0.7 + 0.3 * HULL_BASE_ICON_SCALES[hull(unit)])
             icons.append(_Icon(unit, radius, shape, unit in selected,
-                               viewer is not None and unit.has_infiltrating_agent_from(viewer)))
+                               viewer is not None and not isinstance(unit, Marker)
+                               and unit.has_infiltrating_agent_from(viewer)))
 
         placed = space.preferred(icons, scale)
         badge = None
@@ -278,7 +284,9 @@ class SystemUnitIcons:
             glyph = placed.get(icon.unit)
             if glyph is None:
                 continue
-            glyph.draw(surface, icon.unit.owner.color if icon.unit.owner else WHITE)
+            unit = icon.unit
+            color = unit.color if isinstance(unit, Marker) else unit.owner.color if unit.owner else WHITE
+            glyph.draw(surface, color)
             if glyph.brackets is not None:
                 selection.append((icon.unit, glyph.brackets))
 

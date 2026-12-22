@@ -244,7 +244,9 @@ def test_saved_override_validation_is_transactional(corruption):
 
 
 def test_lost_template_equipment_at_completion_fails_and_refunds_once(monkeypatch):
+    from turn_effects import Recorder
     game, builder = world()
+    recorder = game._turn_effects = Recorder(game, builder.owner)
     before = builder.owner.credits
     assert issue(game, builder.owner, command(builder)).accepted
     order = builder.commander_component.current_order
@@ -256,6 +258,7 @@ def test_lost_template_equipment_at_completion_fails_and_refunds_once(monkeypatc
     builder.constructor_component.finish_construction(game.galaxy)
     order.cancel()
     assert builder.owner.credits == before and len(list(iter_units(game.galaxy))) == 1
+    assert not recorder.events
 
 
 def test_queued_override_revalidates_before_payment(monkeypatch):

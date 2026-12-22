@@ -405,7 +405,7 @@ def process_pulls(galaxy, player, round_number):
         origin = turn_effects.before(target)
         target.position = Position(target.position.x+(end.x-target.position.x)*fraction,
                                    target.position.y+(end.y-target.position.y)*fraction)
-        turn_effects.moved(target, origin, 'pull')
+        turn_effects.moved(target, origin, 'pull', tug=source)
         # Existing waypoints remain order intent; restart navigation from the displaced position.
         if target.engines_component:
             target.engines_component.clear_move_target()
@@ -428,13 +428,14 @@ def process_pulls(galaxy, player, round_number):
 
 
 def combat_hit(target, amount, damage_type=None, *, component_type=None, is_splash=False, attacker=None,
-               effect_kind=None):
+               effect_kind=None, parent_effect=None):
     """Route once, then retain each recipient's existing mitigation and spillover rules."""
     from strikecraft_abilities import incoming_multiplier
     from turn_briefing import unit_event, snapshot_unit_observers, record_observed_unit_event
     observers = snapshot_unit_observers(target, actor=attacker)
     import turn_effects
-    shot = turn_effects.shot(attacker, target, effect_kind or getattr(damage_type, 'value', 'splash'))
+    shot = turn_effects.shot(attacker, target, effect_kind or getattr(damage_type, 'value', 'splash'),
+                             parent=parent_effect)
     hull_before = target.current_hit_points
     comp_before = None
     if component_type:
@@ -449,7 +450,7 @@ def combat_hit(target, amount, damage_type=None, *, component_type=None, is_spla
         redirected = min(amount * inst.redirect_fraction, inst.redirect_cap)
         amount -= redirected
         if redirected > 0:
-            turn_effects.hit(guardian, 'redirect')
+            turn_effects.hit(guardian, 'redirect', parent=shot)
         guardian.take_damage(redirected * inst.redirect_retained * incoming_multiplier(guardian), damage_type, is_splash=is_splash)
     if component_type:
         if link:

@@ -97,7 +97,10 @@ class ColonyComponent(UnitComponent):
             logger.debug(f"Error: Not enough population in cargo to unload {amount}.")
             return False
 
-        if planet.owner is None:
+        founding = planet.owner is None
+        if founding:
+            from turn_effects import before_landing, landing
+            prior = before_landing(self.unit, planet)
             planet.owner = self.unit.owner
             from turn_briefing import record
             record(self.unit.game, self.unit.owner, "development", "Colony established", subject=planet)
@@ -109,6 +112,8 @@ class ColonyComponent(UnitComponent):
 
         planet.population += amount
         self.population_cargo -= amount
+        if founding:
+            landing(self.unit, planet, 'found', prior)
         from planetary_intel import refresh
         refresh(self.unit.game)
         logger.debug(f"Unloaded {amount} population onto {planet.name}. Current cargo: {self.population_cargo}")

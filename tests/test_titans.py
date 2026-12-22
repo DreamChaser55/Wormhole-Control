@@ -186,7 +186,9 @@ def test_lance_charge_cost_and_one_round_interruption_window():
 
 @pytest.mark.parametrize('interruption', ['move', 'disable', 'capture', 'core', 'visibility', 'cancel'])
 def test_lance_aborts_without_refund(interruption):
+    from turn_effects import Recorder
     game = campaign()
+    recorder = game._turn_effects = Recorder(game, game.players[0])
     unit = titan(game)
     target = ship(game, owner=1)
     target.current_hit_points = target.max_hit_points = 1000
@@ -212,6 +214,7 @@ def test_lance_aborts_without_refund(interruption):
     assert unit.antimatter_component.current_amount == paid
     assert unit.titan_cooldowns['siege_lance'] > game.turn_number
     assert not instance(unit, 'siege_lance').is_active
+    assert [e.kind for e in recorder.events if e.kind in ('lance_charge', 'lance')] == ['lance_charge']
 
 
 def test_deep_scan_continuous_read_only_coverage_and_expiry():

@@ -498,6 +498,8 @@ class StrikecraftBayComponent(UnitComponent):
 
         # Direct dock
         self.docked_units.append(new_unit)
+        from turn_effects import action
+        action(self.unit, 'wing')
         self.construction_slot_index = None
         self.construction_progress = 0
         from turn_briefing import unit_event

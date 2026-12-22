@@ -98,9 +98,12 @@ class CaptureUnitAbility(AbilityInstance):
         from dismantling import interrupt
         interrupt(target_unit)
         old_owner = target_unit.owner
+        from turn_effects import action, before
+        prior = before(target_unit)
         from environmental_resistance import deactivate
         deactivate(target_unit)
         target_unit.owner = component.unit.owner
+        action(component.unit, 'capture_unit', target_unit, prior=prior)
         from titan_abilities import reconcile
         reconcile(galaxy)
 

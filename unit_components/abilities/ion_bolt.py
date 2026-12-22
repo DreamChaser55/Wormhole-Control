@@ -46,6 +46,8 @@ class IonBoltAbility(AbilityInstance):
 
         self.target_unit_id = target_unit_id
         self.restore_effect(component, galaxy)
+        from turn_effects import action
+        action(component.unit, 'ion_bolt', target_unit)
         from turn_briefing import unit_event
         unit_event(target_unit, "combat", "Disabled by Ion Bolt", actor=component.unit)
         logger.debug(f"[{format_unit_for_log(component.unit)}] Ion Bolt disabled {format_unit_for_log(target_unit)}.")
